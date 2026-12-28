@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>學霸冒險王</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; background: #f6f4fc; color: #292343; }
+    .topbar, .tabs, .actions, .packbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .btn { padding: 8px 14px; border: 0; border-radius: 10px; background: #6c4ce6; color: #fff; cursor: pointer; }
+    .btn.secondary { background: #e6e0f8; color: #292343; }
+    .btn.warn { background: #d9485f; color: #fff; }
+    .btn.green { background: #2b9348; color: #fff; }
+    .active { outline: 3px solid #292343; }
+    .hide { display: none !important; }
+    .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+    .level { padding: 12px; border-radius: 12px; border: 1px solid #d7cef0; background: #fff; text-align: left; cursor: pointer; }
+    .card { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 8px 24px #0001; }
+    .rank-track { height: 10px; background: #e6e0f8; border-radius: 999px; overflow: hidden; margin: 6px 0; }
+    .rank-fill { height: 100%; background: #6c4ce6; }
+  </style>
+</head>
+<body>
+  <div id="cloudPanel" style="display:none;"></div>
+
+  <header class="topbar">
+    <button id="sis" class="btn secondary" type="button" onclick="setProfile('sis')"><img src="assets/items/MIGU.jpg" alt="米菇" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"><span>米菇</span></button>
+    <button id="bro" class="btn secondary" type="button" onclick="setProfile('bro')"><img src="assets/items/TESLADIDI.jpg" alt="阿珠" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"><span>阿珠</span></button>
+    <button id="parent" class="btn secondary" type="button" onclick="setProfile('parent')"><img src="assets/items/mikelin8814.jpg" alt="家長" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"><span>家長</span></button>
+    <div id="parentSelect"></div>
+  </header>
+
+  <section class="card" style="margin-bottom:12px;">
+    <div style="display:flex;gap:12px;align-items:center;">
+      <div id="mascot"></div>
+      <div>
+        <h1 id="heroName" style="margin:0 0 6px;"></h1>
+        <div>
+          金幣：<b id="coins">0</b>｜
+          星星：<b id="stars">0</b>｜
+          單字：<b id="wordcount">0</b>｜
+          錯題：<b id="misscount">0</b>
+        </div>
+        <div id="heroRank"></div>
+      </div>
+    </div>
+    <div id="vipBanner" style="display:none;"></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="btn secondary" data-tab="map" onclick="tab('map')">🗺️ 冒險地圖</button>
+    <button class="btn secondary" data-tab="words" onclick="tab('words')">📚 單字卡片</button>
+    <button class="btn secondary" data-tab="daily" onclick="tab('daily')">📅 每日任務</button>
+    <button class="btn secondary" data-tab="review" onclick="tab('review')">🔁 錯題複習</button>
+    <button class="btn secondary" data-tab="shop" onclick="tab('shop')">🛍️ 商店</button>
+    <button class="btn secondary" data-tab="pet" onclick="tab('pet')">🐾 寵物</button>
+    <button class="btn secondary" data-tab="bag" onclick="tab('bag')">🎒 背包</button>
+    <button class="btn secondary" data-tab="settings" onclick="tab('settings')">⚙️ 設定</button>
+  </nav>
+
+  <main id="content" class="card"></main>
+
+  <script src="app.js" defer></script>
+  <script>
+    (function () {
+      const RIVALS_RANKS = [
+        { name: '青銅 I', tier: 'bronze', sub: 1 },
+        { name: '青銅 II', tier: 'bronze', sub: 2 },
+        { name: '青銅 III', tier: 'bronze', sub: 3 },
+        { name: '白銀 I', tier: 'silver', sub: 1 },
+        { name: '白銀 II', tier: 'silver', sub: 2 },
+        { name: '白銀 III', tier: 'silver', sub: 3 },
+        { name: '黃金 I', tier: 'gold', sub: 1 },
+        { name: '黃金 II', tier: 'gold', sub: 2 },
+        { name: '黃金 III', tier: 'gold', sub: 3 },
+        { name: '白金 I', tier: 'platinum', sub: 1 },
+        { name: '白金 II', tier: 'platinum', sub: 2 },
+        { name: '白金 III', tier: 'platinum', sub: 3 },
+        { name: '鑽石 I', tier: 'diamond', sub: 1 },
+        { name: '鑽石 II', tier: 'diamond', sub: 2 },
+        { name: '鑽石 III', tier: 'diamond', sub: 3 },
+        { name: '黑曜石 I', tier: 'onyx', sub: 1 },
+        { name: '黑曜石 II', tier: 'onyx', sub: 2 },
+        { name: '黑曜石 III', tier: 'onyx', sub: 3 },
+        { name: '宿敵 I', tier: 'nemesis', sub: 1 },
+        { name: '宿敵 II', tier: 'nemesis', sub: 2 },
+        { name: '宿敵 III', tier: 'nemesis', sub: 3 },
+        { name: '大宿敵 Top 200', tier: 'arch', sub: 3 }
+      ];
+
+      window.RIVALS_JHS9_MAP = [
+        { area: 1, tag: 'Area 1｜暖身靶場', subject: '數學', title: '科學記號與指數律（會考基礎）', rewardKeys: 2, rewardR: 15,
+          q: '若 3.2 × 10^-4 與 5 × 10^-5 相加，以科學記號表示最接近下列何者？',
+          opts: ['3.7 × 10^-4', '8.2 × 10^-5', '3.25 × 10^-4', '3.7 × 10^-5'], ans: 0 },
+        { area: 1, tag: 'Area 1｜暖身靶場', subject: '幾何', title: '平行線與折線角', rewardKeys: 2, rewardR: 15,
+          q: '已知 L1 // L2，折線向內夾角為 68° 與 42°，則轉折處外補角推算核心觀念為？',
+          opts: ['作平行輔助線拆成內錯角／同側內角', '直接用外角和 360° 減去', '用畢氏定理求斜邊', '三角函數正弦定理'], ans: 0 },
+        { area: 2, tag: 'Area 2｜競技場', subject: '數學', title: '線性函數與係數正負', rewardKeys: 3, rewardR: 25,
+          q: '直線 y = ax + b 通過第一、二、四象限，則 a、b 的符號為？',
+          opts: ['a > 0, b > 0', 'a < 0, b > 0', 'a < 0, b < 0', 'a > 0, b < 0'], ans: 1 },
+        { area: 2, tag: 'Area 2｜競技場', subject: '英文', title: '會考句型與時態陷阱', rewardKeys: 3, rewardR: 25,
+          q: 'By the time the bell _____, we had already finished the mock test.',
+          opts: ['rings', 'rang', 'had rung', 'will ring'], ans: 1 },
+        { area: 3, tag: 'Area 3｜突擊要塞', subject: '幾何', title: '畢氏定理與摺疊幾何', rewardKeys: 4, rewardR: 40,
+          q: '直角△ABC 中 ∠C=90°、AC=8、BC=15，沿 CD 摺疊使 C 落在斜邊 AB 上，AB 長為？',
+          opts: ['17', '23', '13', '12'], ans: 0 },
+        { area: 3, tag: 'Area 3｜突擊要塞', subject: '幾何', title: '相似三角形判定', rewardKeys: 4, rewardR: 40,
+          q: '下列哪一組條件「不一定」能保證兩三角形相似？',
+          opts: ['AA 相似', 'SAS 相似', 'SSS 相似', 'SSA（兩邊及非夾角）'], ans: 3 },
+        { area: 4, tag: 'Area 4｜宿敵巔峰', subject: '會考素養', title: '二次函數與圖形極值 Boss', rewardKeys: 6, rewardR: 70,
+          q: 'y = -2(x - 3)^2 + 11 的頂點座標與開口方向為？',
+          opts: ['(3, 11)，向上', '(-3, 11)，向下', '(3, 11)，向下', '(3, -11)，向上'], ans: 2 }
+      ];
+
+      window.RIVALS_JHS9_QUESTION_BANKS = {
+        chinese: [
+          { id: 'ch-1', topic: '修辭與句意', q: '「歲月是一把無聲的刻刀，在額角刻下深淺不一的年輪。」主要使用的修辭是？', opts: ['轉化（譬喻化）', '借代', '映襯', '誇飾'], ans: 0, explain: '把抽象歲月比擬成刻刀並賦予雕刻動作，屬轉化。' },
+          { id: 'ch-2', topic: '文言詞彙', q: '下列各組「 」中的字，何組意義相同？', opts: ['「卑」鄙／「卑」微', '「顧」問／三「顧」茅廬', '「勝」景／不「勝」枚舉', '「致」力／專心「致」志'], ans: 0, explain: '兩者皆指低下、微賤。' },
+          { id: 'ch-3', topic: '成語運用', q: '下列成語使用，何者最恰當？', opts: ['吹毛求疵地校對錯字', '考前臨渴掘井抱佛腳', '辯論賽巧言令色有理據', '師生敬而遠之感情好'], ans: 1, explain: '「臨渴掘井」指事到臨頭才想辦法。' },
+          { id: 'ch-4', topic: '國學常識', q: '祝賀店鋪開張，最適合使用下列哪一個題辭？', opts: ['弄璋之喜', '駿業宏開', '椿萱並茂', '金榜題名'], ans: 1, explain: '「駿業宏開」用於祝賀事業、店鋪開張。' },
+          { id: 'ch-5', topic: '文言判斷', q: '「學而不思則罔，思而不學則殆」中的「罔」最接近？', opts: ['欺騙', '迷惘', '懶惰', '荒廢'], ans: 1, explain: '只學不思會陷入迷惘、無所適從。' },
+          { id: 'ch-6', topic: '字音字形', q: '下列詞語字形何者完全正確？', opts: ['按部就班', '再接再勵', '共商國事', '一愁莫展'], ans: 2, explain: '「共商國事」正確；其餘為按部就班、再接再厲、一籌莫展。' }
+        ],
+        english: [
+          { id: 'en-1', topic: '時態陷阱', q: 'By the time the bell _____, we had already finished the test.', opts: ['rings', 'rang', 'had rung', 'will ring'], ans: 1, explain: '過去完成式對應過去簡單式時間點（rang）。' },
+          { id: 'en-2', topic: '關係子句', q: 'The museum _____ we visited last week has a huge dinosaur model.', opts: ['who', 'where', 'which', 'what'], ans: 2, explain: '先行詞為事物且作受詞，用 which 或 that。' },
+          { id: 'en-3', topic: '介系詞片語', q: 'Good sleep is essential _____ concentration during exams.', opts: ['to', 'at', 'in', 'with'], ans: 0, explain: 'be essential to + N 為固定搭配。' },
+          { id: 'en-4', topic: '語意推理', q: 'Although it rained heavily, the match wasn’t _____ off.', opts: ['put', 'turned', 'taken', 'kept'], ans: 0, explain: 'put off 表示延期、取消。' },
+          { id: 'en-5', topic: '假設語氣', q: 'If I _____ taller, I would join the school basketball team.', opts: ['am', 'was', 'were', 'had been'], ans: 2, explain: '與現在事實相反的假設語氣，be 動詞多用 were。' },
+          { id: 'en-6', topic: '被動語態', q: 'A lot of trees _____ along this road next month.', opts: ['plant', 'planted', 'will be planted', 'have planted'], ans: 2, explain: '未來時間搭配被動語態 will be + p.p.。' }
+        ],
+        math: [
+          { id: 'ma-1', topic: '科學記號', q: '3.2 × 10^-4 + 5 × 10^-5 以科學記號表示為？', opts: ['3.7 × 10^-4', '8.2 × 10^-5', '3.25 × 10^-4', '3.7 × 10^-5'], ans: 0, explain: '3.2×10^-4 + 0.5×10^-4 = 3.7×10^-4。' },
+          { id: 'ma-2', topic: '線性函數', q: '直線 y = ax + b 通過第一、二、四象限，則 a、b 符號為？', opts: ['a > 0, b > 0', 'a < 0, b > 0', 'a < 0, b < 0', 'a > 0, b < 0'], ans: 1, explain: '左上右下斜率 a < 0，交 y 軸正半軸故 b > 0。' },
+          { id: 'ma-3', topic: '畢氏定理', q: '直角三角形兩股為 8 與 15，斜邊長為？', opts: ['17', '23', '13', '12'], ans: 0, explain: '√(8² + 15²) = √289 = 17。' },
+          { id: 'ma-4', topic: '相似形', q: '下列哪組條件不一定保證兩三角形相似？', opts: ['AA', 'SAS', 'SSS', 'SSA'], ans: 3, explain: 'SSA 無法保證全等或相似。' },
+          { id: 'ma-5', topic: '二次函數', q: 'y = -2(x - 3)² + 11 的頂點與開口方向為？', opts: ['(3, 11)，向上', '(-3, 11)，向下', '(3, 11)，向下', '(3, -11)，向上'], ans: 2, explain: '頂點 (3, 11)，a = -2 < 0 開口向下。' },
+          { id: 'ma-6', topic: '機率統計', q: '投擲公正骰子一次，出現質數的機率為？', opts: ['1/6', '1/3', '1/2', '2/3'], ans: 2, explain: '質數有 2、3、5 共 3 種，3/6 = 1/2。' }
+        ],
+        science: [
+          { id: 'sc-1', topic: '理化變化', q: '下列何者屬於化學變化？', opts: ['冰塊融化', '酒精揮發', '鐵釘生鏽', '食鹽溶於水'], ans: 2, explain: '鐵氧化生成鐵鏽，有新物質產生。' },
+          { id: 'sc-2', topic: '電學基礎', q: '兩個相同電阻並聯後，總電阻會？', opts: ['變為 2 倍', '變為 1/2 倍', '不變', '變為 4 倍'], ans: 1, explain: '並聯等效電阻 R/n，n=2 時為 1/2。' },
+          { id: 'sc-3', topic: '力與運動', q: '物體受合力為零時，不可能處於下列哪種狀態？', opts: ['靜止', '等速度直線運動', '等速率圓周運動', '維持原運動狀態'], ans: 2, explain: '圓周運動速度方向持續改變，必有向心力（合力不為零）。' },
+          { id: 'sc-4', topic: '遺傳學', q: 'Aa × Aa 雜交，子代表現顯性性狀的理論比例為？', opts: ['1/4', '1/2', '3/4', '全部'], ans: 2, explain: 'AA、Aa、Aa 占 3/4，aa 占 1/4。' },
+          { id: 'sc-5', topic: '地質作用', q: '台灣地震頻繁，主要與哪兩個板塊碰撞擠壓有關？', opts: ['太平洋板塊與歐亞板塊', '菲律賓海板塊與歐亞板塊', '印澳板塊與歐亞板塊', '北美板塊與太平洋板塊'], ans: 1, explain: '台灣位於菲律賓海板塊與歐亞板塊交界帶。' },
+          { id: 'sc-6', topic: '酸鹼鹽', q: '石蕊試紙在酸性溶液中會呈現？', opts: ['藍色', '紅色', '綠色', '無色'], ans: 1, explain: '酸性使藍色石蕊試紙變紅。' }
+        ],
+        social: [
+          { id: 'so-1', topic: '台灣史', q: '日治時期台灣總督府專賣制度早期以哪兩項收入最為大宗？', opts: ['稻米與糖', '鴉片與樟腦', '茶葉與煤', '鹽與菸草'], ans: 1, explain: '1896–1906 年間專賣收入以鴉片、樟腦等為重要財源。' },
+          { id: 'so-2', topic: '中國史', q: '「中學為體，西學為用」最能代表下列哪一運動？', opts: ['戊戌變法', '自強運動（洋務運動）', '清末立憲', '新文化運動'], ans: 1, explain: '洋務運動主張保留制度與倫理，引進船堅砲利。' },
+          { id: 'so-3', topic: '地理氣候', q: '台灣南部夏雨冬乾的氣候特徵，主要受下列哪項影響？', opts: ['緯度較高', '季風與山脈地形阻隔', '洋流全為寒流', '盆地地形封閉'], ans: 1, explain: '夏季西南季風迎風多雨，冬季中央山脈阻擋東北季風。' },
+          { id: 'so-4', topic: '公民憲法', q: '我國憲法保障人民基本權利，下列何者屬於「參政權」？', opts: ['言論自由', '選舉與罷免權', '居住遷徙自由', '訴訟權'], ans: 1, explain: '選舉、罷免、創制、複決屬參政權。' },
+          { id: 'so-5', topic: '經濟學', q: '「機會成本」最精準的定義是？', opts: ['實際付出的現金總額', '放棄的其他選項中價值最高者', '稅金與手續費', '固定資產折舊'], ans: 1, explain: '選擇 A 時所放棄的最佳替代方案價值。' },
+          { id: 'so-6', topic: '世界史', q: '第一次世界大戰發生的年代區間為？', opts: ['1904–1905', '1914–1918', '1929–1933', '1939–1945'], ans: 1, explain: '一戰為 1914 年至 1918 年。' }
+        ]
+      };
+
+      window.RIVALS_ELEM4_QUESTION_BANKS = {
+        chinese: [
+          { id: 'e4-ch-1', topic: '形近字辨析', q: '下列哪一組字的讀音與意思都正確？', opts: ['「辨」認／「瓣」花', '「辯」論／「辨」解', '「瓣」論／「辯」花', '「辨」論／「瓣」認'], ans: 0, explain: '「辨」是分辨，「瓣」是花瓣或果瓣。' },
+          { id: 'e4-ch-2', topic: '修辭判讀', q: '「微風輕輕撫摸著稻浪，唱出秋天的歌。」這句話把微風當作人來寫，是哪一種修辭？', opts: ['譬喻', '擬人', '誇飾', '設問'], ans: 1, explain: '賦予微風「撫摸、唱歌」等人的動作，屬於擬人法。' },
+          { id: 'e4-ch-3', topic: '成語理解', q: '「一舉兩得」的意思最接近下列哪一個選項？', opts: ['做一件事得到兩種好處', '一次只能選兩個答案', '花了很久才完成一件事', '遇到困難就放棄'], ans: 0, explain: '一舉兩得指做一件事同時達到兩個目的或收穫。' },
+          { id: 'e4-ch-4', topic: '標點符號', q: '「你今天帶水壺了嗎？」句尾使用問號的原因是？', opts: ['表示疑問的語氣', '表示驚嘆與生氣', '表示停頓', '表示列舉'], ans: 0, explain: '這是一句詢問對方的問句，所以用問號。' },
+          { id: 'e4-ch-5', topic: '課文主旨', q: '讀完一篇介紹團隊合作的短文後，哪一句最適合當作心得？', opts: ['分工合作能讓任務更快完成', '自己做最省事，不用理別人', '只要跑得快就不用看方向', '犯錯時要推給隊友'], ans: 0, explain: '團隊合作強調互相支援與分工。' },
+          { id: 'e4-ch-6', topic: '詞語替換', q: '「這座公園的空氣非常『清新』。」畫線處可以換成哪個詞？', opts: ['新鮮', '吵雜', '混濁', '沉重'], ans: 0, explain: '清新指乾淨、清爽，與「新鮮」最接近。' }
+        ],
+        english: [
+          { id: 'e4-en-1', topic: 'Be Verbs', q: 'My sister and I _____ happy today.', opts: ['am', 'is', 'are', 'be'], ans: 2, explain: '主詞是複數（My sister and I），be 動詞用 are。' },
+          { id: 'e4-en-2', topic: 'Daily Vocabulary', q: 'I use a _____ to write on my notebook.', opts: ['pen', 'bus', 'soup', 'bed'], ans: 0, explain: 'pen 是原子筆／筆，適合寫字。' },
+          { id: 'e4-en-3', topic: 'Questions', q: '_____ is your favorite subject? — Math.', opts: ['Who', 'What', 'Where', 'When'], ans: 1, explain: '詢問「什麼科目」用 What。' },
+          { id: 'e4-en-4', topic: 'Prepositions', q: 'The cat is _____ the table.', opts: ['under', 'go', 'eat', 'play'], ans: 0, explain: 'under 表示「在……下方」。' },
+          { id: 'e4-en-5', topic: 'Present Continuous', q: 'Look! Tom is _____ a book.', opts: ['read', 'reads', 'reading', 'readed'], ans: 2, explain: 'Look! 提示現在進行式，用 be + V-ing。' },
+          { id: 'e4-en-6', topic: 'Phonics & Plural', q: 'There are three _____ in the box.', opts: ['apple', 'apples', 'an apple', 'applees'], ans: 1, explain: 'three 後面接複數名詞 apples。' }
+        ],
+        math: [
+          { id: 'e4-ma-1', topic: '大數概念', q: '「三百零五萬零四十」用數字寫出來是哪一個？', opts: ['3050040', '3050400', '3500040', '3005040'], ans: 0, explain: '305 萬是 3050000，加上 40 是 3050040。' },
+          { id: 'e4-ma-2', topic: '分數加減', q: '3/8 + 2/8 等於多少？', opts: ['5/16', '5/8', '1/8', '6/8'], ans: 1, explain: '同分母相加，分母維持 8，分子 3 + 2 = 5。' },
+          { id: 'e4-ma-3', topic: '小數比較', q: '下列哪一個小數最大？', opts: ['0.45', '0.5', '0.409', '0.099'], ans: 1, explain: '十分位 5 最大，所以 0.5 最大。' },
+          { id: 'e4-ma-4', topic: '周長計算', q: '一個邊長 9 公分的正方形，周長是多少公分？', opts: ['18', '27', '36', '81'], ans: 2, explain: '正方形周長＝邊長 × 4＝9 × 4＝36 公分。' },
+          { id: 'e4-ma-5', topic: '時間換算', q: '2 小時 25 分鐘等於幾分鐘？', opts: ['125', '145', '225', '85'], ans: 1, explain: '2 × 60 + 25 = 145 分鐘。' },
+          { id: 'e4-ma-6', topic: '乘除估算', q: '48 × 5 的結果最接近哪一個數？', opts: ['200', '240', '300', '480'], ans: 1, explain: '48 × 5 = 240。' }
+        ],
+        science: [
+          { id: 'e4-sc-1', topic: '水的三態', q: '把冰塊放在室溫下慢慢變成水，這個過程稱為？', opts: ['凝固', '熔化', '凝結', '昇華'], ans: 1, explain: '固態冰受熱變成液態水稱為熔化。' },
+          { id: 'e4-sc-2', topic: '昆蟲構造', q: '下列哪一種動物具有昆蟲「頭、胸、腹三部分與六隻腳」的特徵？', opts: ['蜘蛛', '蝴蝶', '螃蟹', '蚯蚓'], ans: 1, explain: '蝴蝶是昆蟲；蜘蛛有 8 隻腳，螃蟹有 10 隻腳。' },
+          { id: 'e4-sc-3', topic: '交通與能源', q: '騎腳踏車下坡時不踩踏板也會往前滑行，主要是因為？', opts: ['重力與慣性', '磁力吸引', '電池推動', '空氣浮力'], ans: 0, explain: '斜坡受重力分量拉動並維持慣性前進。' },
+          { id: 'e4-sc-4', topic: '天氣觀測', q: '測量風向時，風向標箭頭所指的方向代表？', opts: ['風吹來的方向', '風吹去的方向', '雲移動的高度', '氣溫的高低'], ans: 0, explain: '風向標箭頭指向「風吹來的方向」。' },
+          { id: 'e4-sc-5', topic: '光與影子', q: '手電筒離物體越近，牆上的影子通常會？', opts: ['變大', '變小', '完全消失', '變成彩色'], ans: 0, explain: '光源靠近物體時，遮擋角度變大，影子會變大。' },
+          { id: 'e4-sc-6', topic: '土壤與植物', q: '植物根部的主要功能不包含下列哪一項？', opts: ['吸收水分', '固定植物', '行光合作用製造養分', '吸收無機鹽'], ans: 2, explain: '光合作用主要在葉片進行。' }
+        ],
+        social: [
+          { id: 'e4-so-1', topic: '家鄉地圖', q: '看地圖時，如果沒有特別標示方向，通常上方代表？', opts: ['東方', '西方', '南方', '北方'], ans: 3, explain: '一般地圖慣例為上北、下南、左西、右東。' },
+          { id: 'e4-so-2', topic: '生活規範', q: '在班級投票決定戶外教學地點時，最重要的態度是？', opts: ['尊重多數決並遵守規則', '沒選到就鬧脾氣', '偷偷投兩次票', '不聽別人說明'], ans: 0, explain: '民主參與需要理性表達與尊重結果。' },
+          { id: 'e4-so-3', topic: '家鄉產業', q: '早期聚落常選在河川附近或平原形成，主要原因是？', opts: ['水源充足且交通方便', '完全沒有蚊蟲', '只能蓋高樓', '不能種任何作物'], ans: 0, explain: '取水、灌溉與運輸便利有利早期發展。' },
+          { id: 'e4-so-4', topic: '消費與理財', q: '逛夜市看到喜歡的玩具，先想「需要還是想要」是在練習？', opts: ['理性消費', '浪費資源', '借錢購物', '不看價格'], ans: 0, explain: '分辨需求與想要有助於做好預算管理。' },
+          { id: 'e4-so-5', topic: '多元文化', q: '面對不同族群或國家的節慶與飲食，應該抱持什麼態度？', opts: ['互相尊重與欣賞', '嘲笑與排斥', '強迫別人改掉', '假裝沒看見'], ans: 0, explain: '多元文化社會重視理解、尊重與包容。' },
+          { id: 'e4-so-6', topic: '防災安全', q: '遇到地震時，室內最基本的自我保護原則是？', opts: ['趴下、掩護、穩住', '立刻搭電梯下樓', '衝到陽台看熱鬧', '打開瓦斯爐煮水'], ans: 0, explain: '地震時應就地採取趴下、掩護、穩住姿勢。' }
+        ]
+      };
+
+      const SUBJECT_META = [
+        { key: 'chinese', label: '📖 國語', match: '國語' },
+        { key: 'english', label: '🇺🇸 英文', match: '英文' },
+        { key: 'math', label: '🔢 數學', match: '數學' },
+        { key: 'science', label: '🔬 自然', match: '自然' },
+        { key: 'social', label: '🌍 社會', match: '社會' }
+      ];
+
+      function getCurrentProfileKey() {
+        if (document.body.dataset.profile === 'parent') return 'parent';
+        if (typeof actualProfile === 'function') return actualProfile();
+        return document.body.dataset.themeChild || 'sis';
+      }
+
+      function getRivalsRankSvg(tier, sub) {
+        const dots = Array.from({ length: sub }, (_, i) => {
+          const cx = 32 + (i - (sub - 1) / 2) * 10;
+          return `<circle cx="${cx}" cy="57" r="3" fill="#fff" stroke="#1a1626" stroke-width="1.2"/>`;
+        }).join('');
+
+        const wings = (color1, color2) => `
+          <path d="M12 24 L2 14 L8 30 L3 34 L14 40 Z" fill="${color1}" stroke="${color2}" stroke-width="1.5"/>
+          <path d="M52 24 L62 14 L56 30 L61 34 L50 40 Z" fill="${color1}" stroke="${color2}" stroke-width="1.5"/>
+        `;
+
+        let shape = '';
+        if (tier === 'bronze') {
+          shape = `
+            <defs><linearGradient id="gBr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e5a979"/><stop offset="50%" stop-color="#a86538"/><stop offset="100%" stop-color="#5c3114"/></linearGradient></defs>
+            <rect x="14" y="12" width="36" height="36" rx="8" fill="url(#gBr)" stroke="#f5c69c" stroke-width="${1.5 + sub * 0.5}"/>
+            <rect x="21" y="19" width="22" height="22" rx="4" fill="#c98251" stroke="#ffe0c2" stroke-width="1.2"/>
+          `;
+        } else if (tier === 'silver') {
+          shape = `
+            <defs><linearGradient id="gSi" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#b8c2cc"/><stop offset="100%" stop-color="#64707d"/></linearGradient></defs>
+            <polygon points="32,8 54,30 32,52 10,30" fill="url(#gSi)" stroke="#eef4fa" stroke-width="${1.5 + sub * 0.5}"/>
+            <polygon points="32,17 45,30 32,43 19,30" fill="#dce3eb" stroke="#ffffff" stroke-width="1.2"/>
+          `;
+        } else if (tier === 'gold') {
+          shape = `
+            <defs><linearGradient id="gGo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff099"/><stop offset="50%" stop-color="#f2b729"/><stop offset="100%" stop-color="#9e6b08"/></linearGradient></defs>
+            <polygon points="32,6 40,22 56,30 40,38 32,54 24,38 8,30 24,22" fill="url(#gGo)" stroke="#fff6bd" stroke-width="${1.5 + sub * 0.4}"/>
+            <polygon points="32,15 37,25 47,30 37,35 32,45 27,35 17,30 27,25" fill="#ffe066"/>
+          `;
+        } else if (tier === 'platinum') {
+          shape = `
+            <defs><linearGradient id="gPl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9ef7ec"/><stop offset="50%" stop-color="#28b8a8"/><stop offset="100%" stop-color="#0e5c54"/></linearGradient></defs>
+            <polygon points="10,14 32,22 54,14 44,34 32,52 20,34" fill="url(#gPl)" stroke="#c7fff8" stroke-width="${1.5 + sub * 0.4}"/>
+            <polygon points="20,20 32,25 44,20 32,42" fill="#73ede0"/>
+          `;
+        } else if (tier === 'diamond') {
+          shape = `
+            <defs><linearGradient id="gDi" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a6d8ff"/><stop offset="50%" stop-color="#2d8cff"/><stop offset="100%" stop-color="#0d3b8c"/></linearGradient></defs>
+            <polygon points="20,10 44,10 55,24 32,52 9,24" fill="url(#gDi)" stroke="#cce8ff" stroke-width="${1.5 + sub * 0.4}"/>
+            <polygon points="23,14 41,14 47,24 32,43 17,24" fill="#7ac2ff" opacity="0.85"/>
+          `;
+        } else if (tier === 'onyx') {
+          shape = `
+            <defs><linearGradient id="gOn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#473654"/><stop offset="100%" stop-color="#17111c"/></linearGradient></defs>
+            <polygon points="32,7 53,28 32,49 11,28" fill="url(#gOn)" stroke="#ffb82e" stroke-width="${1.8 + sub * 0.4}"/>
+            <polygon points="32,14 36,24 46,28 36,32 32,42 28,32 18,28 28,24" fill="#ffae19"/>
+          `;
+        } else if (tier === 'nemesis') {
+          shape = `
+            <defs><linearGradient id="gNe" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e37dff"/><stop offset="50%" stop-color="#9029d9"/><stop offset="100%" stop-color="#470d75"/></linearGradient></defs>
+            ${wings('#d966ff', '#ffd24d')}
+            <path d="M16 12 H48 L45 36 L32 50 L19 36 Z" fill="url(#gNe)" stroke="#ffd24d" stroke-width="2.5"/>
+            <path d="M22 17 H42 L40 33 L32 43 L24 33 Z" fill="#b84dff"/>
+          `;
+        } else {
+          shape = `
+            <defs><linearGradient id="gAr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#285966"/><stop offset="50%" stop-color="#10252b"/><stop offset="100%" stop-color="#061014"/></linearGradient></defs>
+            ${wings('#1f3b42', '#38f2ff')}
+            <polygon points="24,8 32,3 40,8 32,13" fill="#38f2ff"/>
+            <path d="M15 14 H49 L45 38 L32 52 L19 38 Z" fill="url(#gAr)" stroke="#38f2ff" stroke-width="2.5"/>
+            <path d="M21 19 H43 L40 34 L32 44 L24 34 Z" fill="#16424d" stroke="#7af7ff" stroke-width="1.2"/>
+          `;
+        }
+
+        return `<svg viewBox="0 0 64 64" width="32" height="32" style="vertical-align:middle;margin-right:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.25));">${shape}${dots}</svg>`;
+      }
+
+      function replaceFamilyLabels(root) {
+        if (!root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (!node.nodeValue) continue;
+          if (
+            node.nodeValue.includes('姊姊') ||
+            node.nodeValue.includes('弟弟') ||
+            node.nodeValue.includes('金幣') ||
+            node.nodeValue.includes('星星')
+          ) {
+            node.nodeValue = node.nodeValue
+              .replaceAll('姊姊的魔法冒險', '米菇的競爭冒險')
+              .replaceAll('弟弟的勇者冒險', '阿珠的勇者冒險')
+              .replaceAll('姊姊', '米菇')
+              .replaceAll('弟弟', '阿珠')
+              .replaceAll('金幣', '鑰匙')
+              .replaceAll('星星', 'R幣');
+          }
+        }
+      }
+
+      function hideUnitTipBox() {
+        const target = document.body;
+        if (!target) return;
+
+        const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        const titleNodes = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && node.nodeValue.includes('單位換算小秘訣')) {
+            titleNodes.push(node.parentElement);
+          }
+        }
+
+        titleNodes.forEach((el) => {
+          if (!el) return;
+          let box = el;
+          let candidate = null;
+          while (box && box !== document.body && box.id !== 'content' && box.tagName !== 'MAIN') {
+            const txt = (box.textContent || '').replace(/\s+/g, '');
+            if (txt.includes('第一關') || txt.includes('長度單位換算30題')) break;
+            if (txt.includes('單位換算小秘訣')) {
+              candidate = box;
+            }
+            box = box.parentElement;
+          }
+          const hideEl = candidate || el;
+          if (hideEl.dataset.unitTipHidden !== '1') {
+            hideEl.dataset.unitTipHidden = '1';
+            hideEl.style.setProperty('display', 'none', 'important');
+          }
+        });
+      }
+
+      function enhanceAdventureMap(root) {
+        if (!root) return;
+        const levelsGrid = root.querySelector('.levels');
+        if (!levelsGrid || levelsGrid.dataset.rivalsMapReady === '1') return;
+
+        const cards = Array.from(levelsGrid.querySelectorAll('.level'));
+        if (!cards.length) return;
+
+        const zones = [
+          { title: '🎯 Area 1｜暖身靶場（青銅～白銀）', color: '#a86538' },
+          { title: '⚡ Area 2｜競技場（黃金～白金）', color: '#28b8a8' },
+          { title: '💎 Area 3｜突擊要塞（鑽石～黑曜石）', color: '#2d8cff' },
+          { title: '👑 Area 4｜宿敵巔峰（宿敵～大宿敵）', color: '#9029d9' }
+        ];
+
+        levelsGrid.dataset.rivalsMapReady = '1';
+        levelsGrid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(210px, 1fr))';
+
+        cards.forEach((card, idx) => {
+          const zone = zones[Math.min(zones.length - 1, Math.floor(idx / 6))];
+          card.style.borderLeft = `5px solid ${zone.color}`;
+          card.style.position = 'relative';
+
+          if (!card.querySelector('.rivals-zone-tag')) {
+            const tag = document.createElement('div');
+            tag.className = 'rivals-zone-tag';
+            tag.textContent = zone.title;
+            tag.style.cssText = `font-size:11px;font-weight:700;color:${zone.color};margin-bottom:6px;`;
+            card.prepend(tag);
+          }
+        });
+      }
+
+      function renderJhs9MapForMigu(root) {
+        if (!root) return;
+        const who = getCurrentProfileKey();
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        if (who !== 'sis' || activeTab !== 'map') return;
+
+        const levelsGrid = root.querySelector('.levels');
+        if (!levelsGrid || levelsGrid.dataset.jhs9Ready === '1') return;
+        levelsGrid.dataset.jhs9Ready = '1';
+
+        const storageKey = 'rivals_jhs9_migu_cleared';
+        const cleared = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+
+        levelsGrid.innerHTML = window.RIVALS_JHS9_MAP.map((item, idx) => {
+          const done = cleared.has(idx);
+          const color = ['#a86538', '#28b8a8', '#2d8cff', '#9029d9'][item.area - 1];
+          return `
+            <button type="button" class="level" data-jhs9-idx="${idx}" style="border-left:5px solid ${color};">
+              <div style="font-size:11px;font-weight:700;opacity:.8;">${item.tag}｜${item.subject}</div>
+              <div style="font-weight:700;margin:4px 0;">${item.title}</div>
+              <div style="font-size:12px;">${done ? '✅ 已通關' : '🎯 未通關'}・鑰匙+${item.rewardKeys} / R幣+${item.rewardR}</div>
+            </button>
+          `;
+        }).join('');
+
+        levelsGrid.querySelectorAll('[data-jhs9-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.jhs9Idx);
+            const item = window.RIVALS_JHS9_MAP[idx];
+            const pick = prompt(`${item.title}\n\n${item.q}\n` + item.opts.map((o, i) => `${i + 1}. ${o}`).join('\n') + '\n\n請輸入選項編號（1～4）：');
+            if (!pick) return;
+            if (Number(pick) - 1 === item.ans) {
+              cleared.add(idx);
+              localStorage.setItem(storageKey, JSON.stringify([...cleared]));
+              alert(`答對了！獲得 鑰匙 +${item.rewardKeys}、R幣 +${item.rewardR}`);
+              levelsGrid.dataset.jhs9Ready = '0';
+              renderJhs9MapForMigu(root);
+            } else {
+              alert(`再試一次！正確答案是 ${item.ans + 1}. ${item.opts[item.ans]}`);
+            }
+          });
+        });
+      }
+
+      function getBankConfigForProfile(profileKey) {
+        if (profileKey === 'bro') {
+          return {
+            gradeLabel: '國小四年級',
+            storagePrefix: 'rivals_elem4',
+            bank: window.RIVALS_ELEM4_QUESTION_BANKS
+          };
+        }
+        return {
+          gradeLabel: '國三會考',
+          storagePrefix: 'rivals_jhs9',
+          bank: window.RIVALS_JHS9_QUESTION_BANKS
+        };
+      }
+
+      function pickRandomQuestions(bank, subjectKey, count = 5) {
+        const list = (bank && bank[subjectKey]) || [];
+        const pool = [...list];
+        for (let i = pool.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        return pool.slice(0, Math.min(count, pool.length));
+      }
+
+      function renderSubjectQuizPanel(root, subjectKey, count = 5) {
+        if (!root) return;
+        const profileKey = getCurrentProfileKey();
+        const cfg = getBankConfigForProfile(profileKey);
+        const meta = SUBJECT_META.find((m) => m.key === subjectKey) || SUBJECT_META[0];
+
+        let panel = root.querySelector('#rivalsSubjectQuizPanel');
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'rivalsSubjectQuizPanel';
+          panel.className = 'card';
+          panel.style.cssText = 'margin-top:14px;border:1px solid #d7cef0;background:#faf8ff;';
+          root.appendChild(panel);
+        }
+
+        panel.dataset.subjectKey = subjectKey;
+        const questions = pickRandomQuestions(cfg.bank, subjectKey, count);
+        const storageKey = `${cfg.storagePrefix}_${subjectKey}_cleared`;
+        const cleared = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+
+        panel.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">${meta.label} ${cfg.gradeLabel}隨機複習</h3>
+              <div style="font-size:13px;opacity:.8;">本次抽 ${questions.length} 題｜已累積通關 ${cleared.size} 題</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <select id="quizCountSelect" style="padding:6px 8px;border-radius:8px;border:1px solid #cbbef0;">
+                <option value="3" ${count === 3 ? 'selected' : ''}>3 題</option>
+                <option value="5" ${count === 5 ? 'selected' : ''}>5 題</option>
+                <option value="6" ${count === 6 ? 'selected' : ''}>6 題</option>
+              </select>
+              <button type="button" class="btn secondary" id="btnReRollSubject">🎲 重新隨機出題</button>
+            </div>
+          </div>
+          <div style="display:grid;gap:12px;">
+            ${questions.map((item, idx) => `
+              <div class="card" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
+                <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:4px;">
+                  第 ${idx + 1} 題・${item.topic} ${cleared.has(item.id) ? '✅ 已通關' : ''}
+                </div>
+                <div style="font-weight:700;margin-bottom:8px;">${item.q}</div>
+                <div style="display:grid;gap:6px;">
+                  ${item.opts.map((opt, oIdx) => `
+                    <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
+                      <input type="radio" name="subj_q_${idx}" value="${oIdx}" />
+                      <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
+                    </label>
+                  `).join('')}
+                </div>
+                <div class="subj-feedback" data-qid="${item.id}" style="margin-top:8px;font-size:13px;display:none;"></div>
+              </div>
+            `).join('')}
+          </div>
+          <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn green" id="btnSubmitSubject">送出作答並看解析</button>
+            <span id="subjectScoreSummary" style="font-weight:700;"></span>
+          </div>
+        `;
+
+        panel.querySelector('#quizCountSelect').addEventListener('change', (e) => {
+          renderSubjectQuizPanel(root, subjectKey, Number(e.target.value));
+        });
+        panel.querySelector('#btnReRollSubject').addEventListener('click', () => {
+          const n = Number(panel.querySelector('#quizCountSelect')?.value || count);
+          renderSubjectQuizPanel(root, subjectKey, n);
+        });
+        panel.querySelector('#btnSubmitSubject').addEventListener('click', () => {
+          let correctCount = 0;
+          let newlyCleared = 0;
+
+          questions.forEach((item, idx) => {
+            const checked = panel.querySelector(`input[name="subj_q_${idx}"]:checked`);
+            const fb = panel.querySelector(`.subj-feedback[data-qid="${item.id}"]`);
+            const picked = checked ? Number(checked.value) : -1;
+
+            fb.style.display = 'block';
+            if (picked === item.ans) {
+              correctCount += 1;
+              if (!cleared.has(item.id)) {
+                cleared.add(item.id);
+                newlyCleared += 1;
+              }
+              fb.style.color = '#2b9348';
+              fb.textContent = `✅ 答對了！解析：${item.explain}`;
+            } else {
+              fb.style.color = '#d9485f';
+              fb.textContent = `❌ 正解為 ${['A', 'B', 'C', 'D'][item.ans]}。解析：${item.explain}`;
+            }
+          });
+
+          localStorage.setItem(storageKey, JSON.stringify([...cleared]));
+          const summary = panel.querySelector('#subjectScoreSummary');
+          summary.textContent =
+            `本次答對 ${correctCount} / ${questions.length} 題` +
+            (newlyCleared > 0 ? `（新增通關 ${newlyCleared} 題，鑰匙+${newlyCleared} / R幣+${newlyCleared * 10}）` : '');
+        });
+      }
+
+      function enhanceSubjectsPanel(root) {
+        if (!root) return;
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        if (activeTab !== 'words') return;
+
+        const profileKey = getCurrentProfileKey();
+        const cfg = getBankConfigForProfile(profileKey);
+
+        const btns = Array.from(root.querySelectorAll('button')).filter((b) => {
+          const t = (b.textContent || '').trim();
+          return t.includes('英文單字') || t.includes('數學');
+        });
+        if (!btns.length) return;
+
+        const container = btns[0].parentElement;
+        if (!container) return;
+
+        let bar = root.querySelector('#rivalsSubjectBar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'rivalsSubjectBar';
+          bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
+          container.parentElement.insertBefore(bar, container);
+        }
+
+        const activeKey = root.querySelector('#rivalsSubjectQuizPanel')?.dataset.subjectKey || 'chinese';
+        bar.innerHTML = '';
+
+        SUBJECT_META.forEach((meta) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn secondary${meta.key === activeKey ? ' active' : ''}`;
+          btn.innerHTML = `${meta.label} <small style="opacity:.75;">${cfg.gradeLabel}隨機複習</small>`;
+          btn.addEventListener('click', () => {
+            bar.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderSubjectQuizPanel(root, meta.key, 5);
+          });
+          bar.appendChild(btn);
+        });
+
+        if (profileKey === 'bro' && !root.querySelector('#rivalsSubjectQuizPanel')) {
+          renderSubjectQuizPanel(root, 'chinese', 5);
+        }
+      }
+
+      function applyCustomizations() {
+        const hero = document.getElementById('heroName');
+        if (hero) {
+          hero.textContent = hero.textContent
+            .replaceAll('姊姊的魔法冒險', '米菇的競爭冒險')
+            .replaceAll('米菇的魔法冒險', '米菇的競爭冒險')
+            .replaceAll('弟弟的勇者冒險', '阿珠的勇者冒險')
+            .replaceAll('姊姊', '米菇')
+            .replaceAll('弟弟', '阿珠');
+        }
+
+        const parentSelect = document.getElementById('parentSelect');
+        if (parentSelect) {
+          parentSelect.querySelectorAll('option').forEach((opt) => {
+            if (opt.value === 'sis') opt.textContent = '預覽米菇題庫';
+            if (opt.value === 'bro') opt.textContent = '預覽阿珠題庫';
+          });
+        }
+
+        const mascot = document.getElementById('mascot');
+        if (mascot) {
+          const who = getCurrentProfileKey();
+          const srcMap = {
+            sis: 'assets/items/MIGU.jpg',
+            bro: 'assets/items/TESLADIDI.jpg',
+            parent: 'assets/items/mikelin8814.jpg'
+          };
+          const src = srcMap[who] || srcMap.sis;
+          mascot.innerHTML = `<img src="${src}" alt="角色頭像" style="width:56px;height:56px;object-fit:cover;border-radius:12px;" onerror="this.style.display='none'">`;
+        }
+
+        const heroCard = document.getElementById('heroName')?.closest('section, div');
+        if (heroCard) {
+          const walker = document.createTreeWalker(heroCard, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (!node.nodeValue) continue;
+            if (node.nodeValue.includes('金幣') || node.nodeValue.includes('星星')) {
+              node.nodeValue = node.nodeValue
+                .replaceAll('金幣', '鑰匙')
+                .replaceAll('星星', 'R幣');
+            }
+          }
+        }
+
+        const rankEl = document.getElementById('heroRank');
+        if (rankEl) {
+          const walker = document.createTreeWalker(rankEl, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (node.nodeValue && node.nodeValue.includes('星星')) {
+              node.nodeValue = node.nodeValue.replaceAll('星星', 'R幣');
+            }
+          }
+        }
+
+        const heroRankEl = document.getElementById('heroRank');
+        if (heroRankEl) {
+          const lv = typeof vipLevel === 'function' ? vipLevel() : 1;
+          const idx = Math.min(RIVALS_RANKS.length - 1, Math.max(0, lv - 1));
+          const rankObj = RIVALS_RANKS[idx];
+          const rankLineSpan = heroRankEl.querySelector('.rank-line span:first-child');
+          if (rankLineSpan) {
+            rankLineSpan.innerHTML = `${getRivalsRankSvg(rankObj.tier, rankObj.sub)}<b>Lv.${lv} ${rankObj.name}</b>`;
+          }
+        }
+
+        const contentEl = document.getElementById('content');
+        replaceFamilyLabels(contentEl);
+        enhanceAdventureMap(contentEl);
+        renderJhs9MapForMigu(contentEl);
+        enhanceSubjectsPanel(contentEl);
+        hideUnitTipBox();
+
+        if (contentEl && !window.__familyLabelObserver) {
+          window.__familyLabelObserver = new MutationObserver(() => {
+            window.__familyLabelObserver.disconnect();
+            replaceFamilyLabels(contentEl);
+            enhanceAdventureMap(contentEl);
+            renderJhs9MapForMigu(contentEl);
+            enhanceSubjectsPanel(contentEl);
+            hideUnitTipBox();
+            window.__familyLabelObserver.observe(contentEl, { childList: true, subtree: true, characterData: true });
+          });
+          window.__familyLabelObserver.observe(contentEl, { childList: true, subtree: true, characterData: true });
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        if (typeof window.render === 'function') {
+          const origRender = window.render;
+          window.render = function (...args) {
+            const res = origRender.apply(this, args);
+            applyCustomizations();
+            return res;
+          };
+          window.render();
+        } else {
+          applyCustomizations();
+        }
+
+        if (!window.__unitTipInterval) {
+          window.__unitTipInterval = setInterval(() => {
+            if (document.body && document.body.textContent.includes('單位換算小秘訣')) {
+              hideUnitTipBox();
+            }
+          }, 400);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

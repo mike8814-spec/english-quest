@@ -1,0 +1,8 @@
+{
+  "version": "1.31.2",
+  "sourceIcon": "每週學習_icon_概念.png",
+  "starReference": "C:/Users/User/Downloads/ChatGPT 圖像 2026年11月9日 下午05_55_50.png",
+  "behavior": "1 star lights for each completed eligible study day; 5 of 5 enables the existing weekly diamond claim.",
+  "layout": ["small-left", "medium-left", "large-center", "medium-right", "small-right"],
+  "transparentAssets": ["badge-base.png", "star-1.png", "star-2.png", "star-3.png", "star-4.png", "star-5.png"]
+}

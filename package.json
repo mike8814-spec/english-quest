@@ -1,0 +1,9 @@
+{
+  "name": "english-adventure-voice",
+  "private": true,
+  "version": "1.7.0",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^9.1.0"
+  }
+}
