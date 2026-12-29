@@ -11,13 +11,19 @@
     .btn.secondary { background: #e6e0f8; color: #292343; }
     .btn.warn { background: #d9485f; color: #fff; }
     .btn.green { background: #2b9348; color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .active { outline: 3px solid #292343; }
     .hide { display: none !important; }
     .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
     .level { padding: 12px; border-radius: 12px; border: 1px solid #d7cef0; background: #fff; text-align: left; cursor: pointer; }
     .card { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 8px 24px #0001; }
     .rank-track { height: 10px; background: #e6e0f8; border-radius: 999px; overflow: hidden; margin: 6px 0; }
-    .rank-fill { height: 100%; background: #6c4ce6; }
+    .rank-fill { height: 100%; background: #6c4ce6; transition: width 0.25s ease; }
+    .vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 12px 0; }
+    .vocab-item { border: 1px solid #e6e0f8; border-radius: 12px; padding: 10px 12px; background: #fff; }
+    .vocab-pos { font-size: 12px; color: #6c4ce6; font-weight: 700; margin-left: 4px; }
+    .vocab-ex { font-size: 12px; color: #5b5378; margin-top: 4px; }
+    .quiz-input { width: 100%; max-width: 420px; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbbef0; font-size: 14px; box-sizing: border-box; }
   </style>
 </head>
 <body>
@@ -33,11 +39,11 @@
   <section class="card" style="margin-bottom:12px;">
     <div style="display:flex;gap:12px;align-items:center;">
       <div id="mascot"></div>
-      <div>
+      <div style="flex:1;min-width:0;">
         <h1 id="heroName" style="margin:0 0 6px;"></h1>
         <div>
-          金幣：<b id="coins">0</b>｜
-          星星：<b id="stars">0</b>｜
+          鑰匙：<b id="coins">0</b>｜
+          R幣：<b id="stars">0</b>｜
           單字：<b id="wordcount">0</b>｜
           錯題：<b id="misscount">0</b>
         </div>
@@ -88,6 +94,170 @@
         { name: '大宿敵 Top 200', tier: 'arch', sub: 3 }
       ];
 
+      // 22 級升級設定：每 100 R幣升 1 級，最高 Lv.22（2100 R幣）
+      const MAX_LEVEL = RIVALS_RANKS.length;
+      const R_PER_LEVEL = 100;
+      const PROGRESS_STORAGE_PREFIX = 'rivals_progress_v1_';
+
+      function getCurrentProfileKey() {
+        if (document.body.dataset.profile === 'parent') return 'parent';
+        if (typeof actualProfile === 'function') return actualProfile();
+        return document.body.dataset.themeChild || 'sis';
+      }
+
+      function getProgress(profileKey = getCurrentProfileKey()) {
+        try {
+          const raw = localStorage.getItem(PROGRESS_STORAGE_PREFIX + profileKey);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return {
+            keys: Number(parsed.keys) || 0,
+            rCoins: Number(parsed.rCoins) || 0
+          };
+        } catch (e) {
+          return { keys: 0, rCoins: 0 };
+        }
+      }
+
+      function saveProgress(profileKey, prog) {
+        localStorage.setItem(PROGRESS_STORAGE_PREFIX + profileKey, JSON.stringify({
+          keys: Math.max(0, Math.floor(prog.keys || 0)),
+          rCoins: Math.max(0, Math.floor(prog.rCoins || 0))
+        }));
+      }
+
+      function calcLevelInfo(rCoins) {
+        const safeR = Math.max(0, Number(rCoins) || 0);
+        const rawLv = Math.floor(safeR / R_PER_LEVEL) + 1;
+        const lv = Math.min(MAX_LEVEL, Math.max(1, rawLv));
+        const isMax = lv >= MAX_LEVEL;
+        const currentInLevel = isMax ? R_PER_LEVEL : (safeR % R_PER_LEVEL);
+        const needed = isMax ? 0 : (R_PER_LEVEL - currentInLevel);
+        const pct = isMax ? 100 : Math.min(100, Math.round((currentInLevel / R_PER_LEVEL) * 100));
+        const rankObj = RIVALS_RANKS[lv - 1];
+        return { lv, isMax, currentInLevel, needed, pct, rankObj, totalR: safeR };
+      }
+
+      function addRewards(addKeys, addR, sourceLabel = '') {
+        const profileKey = getCurrentProfileKey();
+        const before = getProgress(profileKey);
+        const beforeLv = calcLevelInfo(before.rCoins).lv;
+
+        const after = {
+          keys: before.keys + Math.max(0, Math.floor(addKeys || 0)),
+          rCoins: before.rCoins + Math.max(0, Math.floor(addR || 0))
+        };
+        saveProgress(profileKey, after);
+
+        const afterInfo = calcLevelInfo(after.rCoins);
+        updateHeaderStatsAndRank();
+
+        if (afterInfo.lv > beforeLv) {
+          alert(`🎉 恭喜升級！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+        }
+        return { beforeLv, afterInfo, after };
+      }
+
+      window.rivalsAddRewards = addRewards;
+      window.rivalsGetLevelInfo = () => calcLevelInfo(getProgress().rCoins);
+
+      // 米菇專屬：國中必考 2000 單字 + 常考片語精選池
+      window.RIVALS_JHS_VOCAB_POOL = [
+        { word: 'environment', pos: 'n.', zh: '環境', ex: 'We must protect our ____.' },
+        { word: 'make up one\'s mind', pos: 'phr.', zh: '下定決心', ex: 'Have you ____ ____ ____ ____ yet?' },
+        { word: 'turn off', pos: 'phr.', zh: '關掉（燈／電器）', ex: 'Please ____ ____ the lights before leaving.' },
+        { word: 'take care of', pos: 'phr.', zh: '照顧；照料', ex: 'Can you ____ ____ ____ my puppy?' },
+        { word: 'musician', pos: 'n.', zh: '音樂家', ex: 'Beethoven was a famous ____.' },
+        { word: 'prepare', pos: 'v.', zh: '準備', ex: 'Students ____ for the final exam.' },
+        { word: 'experience', pos: 'n./v.', zh: '經驗；經歷', ex: 'Traveling gives us rich ____.' },
+        { word: 'neighbor', pos: 'n.', zh: '鄰居', ex: 'Our new ____ is very friendly.' },
+        { word: 'encourage', pos: 'v.', zh: '鼓勵', ex: 'Teachers ____ us to ask questions.' },
+        { word: 'decision', pos: 'n.', zh: '決定', ex: 'It is not easy to make a wise ____.' },
+        { word: 'give up', pos: 'phr.', zh: '放棄', ex: 'Never ____ ____ on your dream.' },
+        { word: 'look forward to', pos: 'phr.', zh: '期待', ex: 'I ____ ____ ____ ____ the summer trip.' },
+        { word: 'run out of', pos: 'phr.', zh: '用完；耗盡', ex: 'We ____ ____ ____ milk this morning.' },
+        { word: 'instead of', pos: 'phr.', zh: '代替；而不是', ex: 'Drink water ____ ____ soda.' },
+        { word: 'passenger', pos: 'n.', zh: '乘客', ex: 'Every ____ must wear a seatbelt.' },
+        { word: 'pollution', pos: 'n.', zh: '污染', ex: 'Air ____ is bad for our health.' },
+        { word: 'succeed', pos: 'v.', zh: '成功', ex: 'Hard work helps you ____.' },
+        { word: 'borrow', pos: 'v.', zh: '借入', ex: 'May I ____ your eraser?' },
+        { word: 'invent', pos: 'v.', zh: '發明', ex: 'Who ____ the telephone?' },
+        { word: 'temperature', pos: 'n.', zh: '溫度', ex: 'The ____ dropped sharply tonight.' },
+        { word: 'communicate', pos: 'v.', zh: '溝通', ex: 'We ____ with friends online.' },
+        { word: 'describe', pos: 'v.', zh: '描述', ex: 'Can you ____ the man in black?' },
+        { word: 'as soon as', pos: 'phr.', zh: '一……就……', ex: 'Call me ____ ____ ____ you arrive.' },
+        { word: 'protect', pos: 'v.', zh: '保護', ex: 'Helmets ____ our heads.' },
+        { word: 'decide', pos: 'v.', zh: '決定', ex: 'They ____ to stay home.' },
+        { word: 'convenient', pos: 'adj.', zh: '方便的', ex: 'MRT is very ____ in Taipei.' },
+        { word: 'dangerous', pos: 'adj.', zh: '危險的', ex: 'Playing near the river is ____.' },
+        { word: 'invite', pos: 'v.', zh: '邀請', ex: 'Did you ____ Tom to the party?' },
+        { word: 'practice', pos: 'v./n.', zh: '練習', ex: 'You need to ____ speaking English.' },
+        { word: 'remember', pos: 'v.', zh: '記得', ex: 'Please ____ to lock the door.' },
+        { word: 'pay attention to', pos: 'phr.', zh: '注意；留心', ex: '____ ____ ____ the teacher.' },
+        { word: 'be famous for', pos: 'phr.', zh: '以……聞名', ex: 'Tainan ____ ____ ____ its snacks.' },
+        { word: 'be proud of', pos: 'phr.', zh: '以……為傲', ex: 'Parents ____ ____ ____ your effort.' },
+        { word: 'take part in', pos: 'phr.', zh: '參加；參與', ex: 'Will you ____ ____ ____ the race?' },
+        { word: 'get along with', pos: 'phr.', zh: '與……相處融洽', ex: 'She ____ ____ ____ her classmates.' }
+      ];
+
+      // 阿珠專屬：國小四年級英文單字池（共 30 筆，每次抽 20 字預習）
+      window.RIVALS_ELEM4_VOCAB_POOL = [
+        { word: 'apple', pos: 'n.', zh: '蘋果', ex: 'I eat an ____ every day.' },
+        { word: 'banana', pos: 'n.', zh: '香蕉', ex: 'Monkeys like to eat ____.' },
+        { word: 'strawberry', pos: 'n.', zh: '草莓', ex: 'The ____ cake is sweet.' },
+        { word: 'orange', pos: 'n./adj.', zh: '柳橙；橘色', ex: 'She drinks ____ juice.' },
+        { word: 'eraser', pos: 'n.', zh: '橡皮擦', ex: 'May I use your ____?' },
+        { word: 'pencil', pos: 'n.', zh: '鉛筆', ex: 'I write with a ____.' },
+        { word: 'ruler', pos: 'n.', zh: '尺', ex: 'Please draw a line with a ____.' },
+        { word: 'notebook', pos: 'n.', zh: '筆記本', ex: 'Open your ____ to page 5.' },
+        { word: 'classroom', pos: 'n.', zh: '教室', ex: 'Our ____ is very clean.' },
+        { word: 'teacher', pos: 'n.', zh: '老師', ex: 'The ____ is kind to us.' },
+        { word: 'giraffe', pos: 'n.', zh: '長頸鹿', ex: 'A ____ has a long neck.' },
+        { word: 'elephant', pos: 'n.', zh: '大象', ex: 'The ____ is very big.' },
+        { word: 'rabbit', pos: 'n.', zh: '兔子', ex: 'The white ____ can jump.' },
+        { word: 'monkey', pos: 'n.', zh: '猴子', ex: 'The ____ climbs the tree.' },
+        { word: 'sunny', pos: 'adj.', zh: '晴朗的', ex: 'It is ____ and warm today.' },
+        { word: 'rainy', pos: 'adj.', zh: '下雨的', ex: 'It is ____. Take an umbrella.' },
+        { word: 'windy', pos: 'adj.', zh: '颳風的', ex: 'It is ____. Let\'s fly a kite.' },
+        { word: 'cloudy', pos: 'adj.', zh: '多雲的', ex: 'The sky is ____ today.' },
+        { word: 'jacket', pos: 'n.', zh: '外套', ex: 'Put on your ____.' },
+        { word: 'shirt', pos: 'n.', zh: '襯衫', ex: 'He wears a blue ____.' },
+        { word: 'skirt', pos: 'n.', zh: '裙子', ex: 'She has a pink ____.' },
+        { word: 'shoes', pos: 'n.', zh: '鞋子', ex: 'My new ____ are white.' },
+        { word: 'purple', pos: 'adj.', zh: '紫色的', ex: 'I like the ____ bag.' },
+        { word: 'yellow', pos: 'adj.', zh: '黃色的', ex: 'The sun looks ____.' },
+        { word: 'bike', pos: 'n.', zh: '腳踏車', ex: 'I go to school by ____.' },
+        { word: 'subway', pos: 'n.', zh: '捷運／地鐵', ex: 'Dad takes the ____ to work.' },
+        { word: 'happy', pos: 'adj.', zh: '開心的', ex: 'We are ____ today.' },
+        { word: 'hungry', pos: 'adj.', zh: '飢餓的', ex: 'I am ____. Let\'s eat.' },
+        { word: 'soccer', pos: 'n.', zh: '足球', ex: 'They play ____ in the park.' },
+        { word: 'library', pos: 'n.', zh: '圖書館', ex: 'We read books in the ____.' }
+      ];
+
+      // 依角色分開存放 20 字預習與考題狀態，切換時不會互相汙染
+      const VOCAB_STATE_BY_PROFILE = {
+        sis: { study20: [], questions: [], hideStudy: false, lastSubmitted: false, rewardGranted: false, lastScore: 0 },
+        bro: { study20: [], questions: [], hideStudy: false, lastSubmitted: false, rewardGranted: false, lastScore: 0 }
+      };
+
+      function getVocabConfig(profileKey) {
+        if (profileKey === 'bro') {
+          return {
+            title: '🧒 國小四年級英文單字｜20 字預習 → 隨機出題',
+            pool: window.RIVALS_ELEM4_VOCAB_POOL,
+            borderColor: '#2b9348',
+            bgColor: '#f3fbf5',
+            rewardLabel: '每答對 1 題獲得鑰匙 +1、R幣 +5（直接計入 Lv.1～Lv.22 升級系統）'
+          };
+        }
+        return {
+          title: '🃏 國中 2000 單字＋常考片語｜20 字預習 → 隨機出題',
+          pool: window.RIVALS_JHS_VOCAB_POOL,
+          borderColor: '#6c4ce6',
+          bgColor: '#faf8ff',
+          rewardLabel: '每答對 1 題獲得鑰匙 +1、R幣 +5（直接計入 Lv.1～Lv.22 升級系統）'
+        };
+      }
+
       window.RIVALS_JHS9_MAP = [
         { area: 1, tag: 'Area 1｜暖身靶場', subject: '數學', title: '科學記號與指數律（會考基礎）', rewardKeys: 2, rewardR: 15,
           q: '若 3.2 × 10^-4 與 5 × 10^-5 相加，以科學記號表示最接近下列何者？',
@@ -110,6 +280,30 @@
         { area: 4, tag: 'Area 4｜宿敵巔峰', subject: '會考素養', title: '二次函數與圖形極值 Boss', rewardKeys: 6, rewardR: 70,
           q: 'y = -2(x - 3)^2 + 11 的頂點座標與開口方向為？',
           opts: ['(3, 11)，向上', '(-3, 11)，向下', '(3, 11)，向下', '(3, -11)，向上'], ans: 2 }
+      ];
+
+      window.RIVALS_ELEM4_MAP = [
+        { area: 1, tag: 'Area 1｜暖身靶場', subject: '小四英文', title: '第 1 關｜水果與點心', rewardKeys: 2, rewardR: 15,
+          q: '「草莓」的英文是哪一個？',
+          opts: ['strawberry', 'potato', 'carrot', 'onion'], ans: 0 },
+        { area: 1, tag: 'Area 1｜暖身靶場', subject: '小四英文', title: '第 2 關｜文具與教室', rewardKeys: 2, rewardR: 15,
+          q: 'I use an _____ to erase the wrong word.',
+          opts: ['eraser', 'apple', 'umbrella', 'orange'], ans: 0 },
+        { area: 2, tag: 'Area 2｜競技場', subject: '小四英文', title: '第 3 關｜動物世界', rewardKeys: 3, rewardR: 25,
+          q: '「長頸鹿」的英文是哪一個？',
+          opts: ['elephant', 'giraffe', 'monkey', 'rabbit'], ans: 1 },
+        { area: 2, tag: 'Area 2｜競技場', subject: '小四英文', title: '第 4 關｜天氣與季節', rewardKeys: 3, rewardR: 25,
+          q: 'It is _____ today. Let\'s take an umbrella.',
+          opts: ['sunny', 'rainy', 'windy', 'hot'], ans: 1 },
+        { area: 3, tag: 'Area 3｜突擊要塞', subject: '小四英文', title: '第 5 關｜顏色與衣物', rewardKeys: 4, rewardR: 40,
+          q: '「紫色的外套」英文怎麼說？',
+          opts: ['purple jacket', 'yellow shirt', 'green skirt', 'brown shoes'], ans: 0 },
+        { area: 3, tag: 'Area 3｜突擊要塞', subject: '小四英文', title: '第 6 關｜交通工具', rewardKeys: 4, rewardR: 40,
+          q: 'My father goes to work by _____.（捷運／地鐵）',
+          opts: ['bike', 'MRT / subway', 'boat', 'kite'], ans: 1 },
+        { area: 4, tag: 'Area 4｜宿敵巔峰', subject: '小四英文 Boss', title: '第 7 關｜日常動詞綜合 Boss', rewardKeys: 6, rewardR: 70,
+          q: 'Look! The kids are _____ soccer in the park.',
+          opts: ['play', 'plays', 'playing', 'played'], ans: 2 }
       ];
 
       window.RIVALS_JHS9_QUESTION_BANKS = {
@@ -206,10 +400,17 @@
         { key: 'social', label: '🌍 社會', match: '社會' }
       ];
 
-      function getCurrentProfileKey() {
-        if (document.body.dataset.profile === 'parent') return 'parent';
-        if (typeof actualProfile === 'function') return actualProfile();
-        return document.body.dataset.themeChild || 'sis';
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function normalizeAnswer(str) {
+        return String(str || '').toLowerCase().replace(/\s+/g, ' ').trim();
       }
 
       function getRivalsRankSvg(tier, sub) {
@@ -278,6 +479,32 @@
         }
 
         return `<svg viewBox="0 0 64 64" width="32" height="32" style="vertical-align:middle;margin-right:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.25));">${shape}${dots}</svg>`;
+      }
+
+      function updateHeaderStatsAndRank() {
+        const prog = getProgress();
+        const info = calcLevelInfo(prog.rCoins);
+
+        const coinsEl = document.getElementById('coins');
+        const starsEl = document.getElementById('stars');
+        if (coinsEl) coinsEl.textContent = String(prog.keys);
+        if (starsEl) starsEl.textContent = String(prog.rCoins);
+
+        const heroRankEl = document.getElementById('heroRank');
+        if (heroRankEl) {
+          heroRankEl.innerHTML = `
+            <div class="rank-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <span>${getRivalsRankSvg(info.rankObj.tier, info.rankObj.sub)}<b>Lv.${info.lv} / ${MAX_LEVEL} ${info.rankObj.name}</b></span>
+              <span style="font-size:13px;opacity:.85;">累積 ${info.totalR} 顆R幣</span>
+            </div>
+            <div class="rank-track"><div class="rank-fill" style="width:${info.pct}%;"></div></div>
+            <div style="font-size:12px;opacity:.8;">
+              ${info.isMax
+                ? '👑 已達最高等級 Lv.22 大宿敵 Top 200！'
+                : `再收集 ${info.needed} 顆R幣升級到 Lv.${info.lv + 1} ${RIVALS_RANKS[info.lv].name}`}
+            </div>
+          `;
+        }
       }
 
       function replaceFamilyLabels(root) {
@@ -369,24 +596,26 @@
         });
       }
 
-      function renderJhs9MapForMigu(root) {
+      function renderProfileAdventureMap(root) {
         if (!root) return;
         const who = getCurrentProfileKey();
         const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
-        if (who !== 'sis' || activeTab !== 'map') return;
+        if ((who !== 'sis' && who !== 'bro') || activeTab !== 'map') return;
 
         const levelsGrid = root.querySelector('.levels');
-        if (!levelsGrid || levelsGrid.dataset.jhs9Ready === '1') return;
-        levelsGrid.dataset.jhs9Ready = '1';
+        if (!levelsGrid || levelsGrid.dataset.mapProfile === who) return;
+        levelsGrid.dataset.mapProfile = who;
 
-        const storageKey = 'rivals_jhs9_migu_cleared';
+        const isBro = who === 'bro';
+        const mapData = isBro ? window.RIVALS_ELEM4_MAP : window.RIVALS_JHS9_MAP;
+        const storageKey = isBro ? 'rivals_elem4_bro_cleared' : 'rivals_jhs9_migu_cleared';
         const cleared = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
 
-        levelsGrid.innerHTML = window.RIVALS_JHS9_MAP.map((item, idx) => {
+        levelsGrid.innerHTML = mapData.map((item, idx) => {
           const done = cleared.has(idx);
           const color = ['#a86538', '#28b8a8', '#2d8cff', '#9029d9'][item.area - 1];
           return `
-            <button type="button" class="level" data-jhs9-idx="${idx}" style="border-left:5px solid ${color};">
+            <button type="button" class="level" data-map-idx="${idx}" style="border-left:5px solid ${color};">
               <div style="font-size:11px;font-weight:700;opacity:.8;">${item.tag}｜${item.subject}</div>
               <div style="font-weight:700;margin:4px 0;">${item.title}</div>
               <div style="font-size:12px;">${done ? '✅ 已通關' : '🎯 未通關'}・鑰匙+${item.rewardKeys} / R幣+${item.rewardR}</div>
@@ -394,18 +623,24 @@
           `;
         }).join('');
 
-        levelsGrid.querySelectorAll('[data-jhs9-idx]').forEach((btn) => {
+        levelsGrid.querySelectorAll('[data-map-idx]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const idx = Number(btn.dataset.jhs9Idx);
-            const item = window.RIVALS_JHS9_MAP[idx];
+            const idx = Number(btn.dataset.mapIdx);
+            const item = mapData[idx];
             const pick = prompt(`${item.title}\n\n${item.q}\n` + item.opts.map((o, i) => `${i + 1}. ${o}`).join('\n') + '\n\n請輸入選項編號（1～4）：');
             if (!pick) return;
             if (Number(pick) - 1 === item.ans) {
+              const firstClear = !cleared.has(idx);
               cleared.add(idx);
               localStorage.setItem(storageKey, JSON.stringify([...cleared]));
-              alert(`答對了！獲得 鑰匙 +${item.rewardKeys}、R幣 +${item.rewardR}`);
-              levelsGrid.dataset.jhs9Ready = '0';
-              renderJhs9MapForMigu(root);
+              if (firstClear) {
+                addRewards(item.rewardKeys, item.rewardR, `通關：${item.title}`);
+                alert(`答對了！獲得 鑰匙 +${item.rewardKeys}、R幣 +${item.rewardR}`);
+              } else {
+                alert('答對了！（此關已領過通關獎勵）');
+              }
+              levelsGrid.dataset.mapProfile = '';
+              runWithoutObserver(() => renderProfileAdventureMap(root));
             } else {
               alert(`再試一次！正確答案是 ${item.ans + 1}. ${item.opts[item.ans]}`);
             }
@@ -430,12 +665,244 @@
 
       function pickRandomQuestions(bank, subjectKey, count = 5) {
         const list = (bank && bank[subjectKey]) || [];
-        const pool = [...list];
-        for (let i = pool.length - 1; i > 0; i -= 1) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [pool[i], pool[j]] = [pool[j], pool[i]];
+        return shuffleArray(list).slice(0, Math.min(count, list.length));
+      }
+
+      function generateVocabQuizFrom20(list, pool, questionCount = 12) {
+        const selectedItems = shuffleArray(list).slice(0, Math.min(questionCount, list.length));
+        const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
+
+        return selectedItems.map((item, idx) => {
+          const type = types[idx % types.length];
+          const shuffledType = types[Math.floor(Math.random() * types.length)];
+          const finalType = idx < 4 ? type : shuffledType;
+
+          if (finalType === 'en2zh') {
+            return {
+              id: idx,
+              type: 'en2zh',
+              label: '英翻中',
+              prompt: `請寫出「${item.word}（${item.pos}）」的中文意思：`,
+              answer: item.zh,
+              keywords: item.zh.split(/[；、／]/).map((s) => s.trim()).filter(Boolean),
+              explain: `${item.word}（${item.pos}）＝ ${item.zh}`
+            };
+          }
+          if (finalType === 'zh2en') {
+            return {
+              id: idx,
+              type: 'zh2en',
+              label: '中翻英',
+              prompt: `請寫出「${item.zh}（${item.pos}）」的英文單字或片語：`,
+              answer: item.word,
+              explain: `${item.zh}（${item.pos}）＝ ${item.word}`
+            };
+          }
+          if (finalType === 'mcq') {
+            const distractors = shuffleArray(pool.filter((x) => x.word !== item.word)).slice(0, 3);
+            const options = shuffleArray([item, ...distractors]);
+            return {
+              id: idx,
+              type: 'mcq',
+              label: '選擇題',
+              prompt: `選出最適合填入句子的選項：${item.ex}`,
+              options: options.map((o) => o.word),
+              answer: item.word,
+              explain: `正確答案為 ${item.word}（${item.zh}）。`
+            };
+          }
+          return {
+            id: idx,
+            type: 'fill',
+            label: '填充題',
+            prompt: `依中文提示填入正確英文：${item.ex}（提示：${item.zh}）`,
+            answer: item.word,
+            explain: `正確答案為 ${item.word}。`
+          };
+        });
+      }
+
+      function renderVocab20Panel(root) {
+        if (!root) return;
+        const who = getCurrentProfileKey();
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        const existing = root.querySelector('#rivalsVocab20Panel');
+
+        // 只有米菇 (sis) 和阿珠 (bro) 在「單字卡片」頁才顯示各自的 20 字面板
+        if ((who !== 'sis' && who !== 'bro') || activeTab !== 'words') {
+          if (existing) existing.remove();
+          return;
         }
-        return pool.slice(0, Math.min(count, pool.length));
+
+        const cfg = getVocabConfig(who);
+        const state = VOCAB_STATE_BY_PROFILE[who];
+
+        let panel = existing;
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'rivalsVocab20Panel';
+          panel.className = 'card';
+          const subjectBar = root.querySelector('#rivalsSubjectBar');
+          if (subjectBar && subjectBar.parentElement) {
+            subjectBar.parentElement.insertBefore(panel, subjectBar);
+          } else {
+            root.prepend(panel);
+          }
+        }
+
+        panel.style.cssText = `margin-bottom:14px;border:2px solid ${cfg.borderColor};background:${cfg.bgColor};`;
+
+        const has20 = state.study20.length > 0;
+        const hasQuiz = state.questions.length > 0;
+        const showStudyList = has20 && !state.hideStudy;
+
+        panel.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">${cfg.title}</h3>
+              <div style="font-size:13px;opacity:.8;">${cfg.rewardLabel}</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn" id="btnDraw20Vocab">${has20 ? '🔄 重新抽 20 個單字' : '✨ 抽出 20 個單字'}</button>
+              <button type="button" class="btn green" id="btnQuizFrom20" ${has20 ? '' : 'disabled'}>🎯 依這 20 字隨機出考題</button>
+              <button type="button" class="btn secondary" id="btnReshuffle20Quiz" ${has20 ? '' : 'disabled'}>🎲 同批重洗考題</button>
+              ${has20 && hasQuiz ? `<button type="button" class="btn secondary" id="btnToggleStudy">${state.hideStudy ? '👁️ 顯示預習單字' : '🙈 隱藏預習單字'}</button>` : ''}
+            </div>
+          </div>
+
+          <div id="vocab20Stage">
+            ${!has20 ? `
+              <div style="padding:14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:14px;">
+                尚未抽出本回單字。點選上方「<b>抽出 20 個單字</b>」即可先看 20 張預習卡片。
+              </div>
+            ` : showStudyList ? `
+              <div style="font-weight:700;margin-bottom:6px;">📖 本回預習清單（共 ${state.study20.length} 筆）</div>
+              <div class="vocab-grid">
+                ${state.study20.map((v, i) => `
+                  <div class="vocab-item">
+                    <div><b>${i + 1}. ${v.word}</b><span class="vocab-pos">${v.pos}</span></div>
+                    <div style="margin-top:2px;">${v.zh}</div>
+                    <div class="vocab-ex">${v.ex}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div style="padding:10px 14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:13px;color:#5b5378;">
+                🙈 預習單字已隱藏，請專心作答！（如需複習可點上方「顯示預習單字」）
+              </div>
+            `}
+
+            ${hasQuiz ? `
+              <hr style="border:none;border-top:1px solid #e6e0f8;margin:16px 0;" />
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <h4 style="margin:0;">📝 本回隨機考題（共 ${state.questions.length} 題：英翻中／中翻英／選擇／填充）</h4>
+                <span id="vocabQuizScoreBadge" style="font-weight:700;color:#2b9348;">
+                  ${state.lastSubmitted ? `上次得分：${state.lastScore} / ${state.questions.length}` : ''}
+                </span>
+              </div>
+              <div style="display:grid;gap:12px;">
+                ${state.questions.map((q) => `
+                  <div class="card" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
+                    <div style="font-size:12px;font-weight:700;color:${cfg.borderColor};margin-bottom:4px;">第 ${q.id + 1} 題・${q.label}</div>
+                    <div style="font-weight:700;margin-bottom:8px;">${q.prompt}</div>
+                    ${q.type === 'mcq' ? `
+                      <div style="display:grid;gap:6px;">
+                        ${q.options.map((opt, oIdx) => `
+                          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
+                            <input type="radio" name="vq_${q.id}" value="${opt.replace(/"/g, '"')}" />
+                            <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    ` : `
+                      <input type="text" class="quiz-input" data-vq-text="${q.id}" placeholder="${q.type === 'en2zh' ? '輸入中文意思' : '輸入英文單字或片語'}" />
+                    `}
+                    <div class="vq-feedback" data-vqid="${q.id}" style="margin-top:8px;font-size:13px;display:none;"></div>
+                  </div>
+                `).join('')}
+              </div>
+              <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn green" id="btnGradeVocabQuiz">交卷批改並領取R幣</button>
+                <span id="vocabQuizSummary" style="font-weight:700;"></span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        panel.querySelector('#btnDraw20Vocab')?.addEventListener('click', () => {
+          state.study20 = shuffleArray(cfg.pool).slice(0, Math.min(20, cfg.pool.length));
+          state.questions = [];
+          state.hideStudy = false;
+          state.lastSubmitted = false;
+          state.rewardGranted = false;
+          state.lastScore = 0;
+          runWithoutObserver(() => renderVocab20Panel(root));
+        });
+
+        const startQuiz = () => {
+          if (!state.study20.length) return;
+          state.questions = generateVocabQuizFrom20(state.study20, cfg.pool, 12);
+          state.hideStudy = true;
+          state.lastSubmitted = false;
+          state.rewardGranted = false;
+          runWithoutObserver(() => renderVocab20Panel(root));
+        };
+
+        panel.querySelector('#btnQuizFrom20')?.addEventListener('click', startQuiz);
+        panel.querySelector('#btnReshuffle20Quiz')?.addEventListener('click', startQuiz);
+
+        panel.querySelector('#btnToggleStudy')?.addEventListener('click', () => {
+          state.hideStudy = !state.hideStudy;
+          runWithoutObserver(() => renderVocab20Panel(root));
+        });
+
+        panel.querySelector('#btnGradeVocabQuiz')?.addEventListener('click', () => {
+          let score = 0;
+          state.questions.forEach((q) => {
+            const fb = panel.querySelector(`.vq-feedback[data-vqid="${q.id}"]`);
+            let userAns = '';
+            let ok = false;
+
+            if (q.type === 'mcq') {
+              const checked = panel.querySelector(`input[name="vq_${q.id}"]:checked`);
+              userAns = checked ? checked.value : '';
+              ok = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
+            } else {
+              const input = panel.querySelector(`[data-vq-text="${q.id}"]`);
+              userAns = input ? input.value : '';
+              if (q.type === 'en2zh') {
+                const cleanUser = userAns.trim();
+                ok = cleanUser.length > 0 && q.keywords.some((kw) => q.answer.includes(cleanUser) || cleanUser.includes(kw));
+              } else {
+                ok = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
+              }
+            }
+
+            if (ok) score += 1;
+            if (fb) {
+              fb.style.display = 'block';
+              fb.style.color = ok ? '#2b9348' : '#d9485f';
+              fb.textContent = ok
+                ? `✅ 答對了！${q.explain}`
+                : `❌ 你的答案：「${userAns || '未作答'}」｜${q.explain}`;
+            }
+          });
+
+          state.lastSubmitted = true;
+          state.lastScore = score;
+          const summary = panel.querySelector('#vocabQuizSummary');
+          if (!state.rewardGranted && score > 0) {
+            state.rewardGranted = true;
+            addRewards(score, score * 5, `單字測驗答對 ${score} 題`);
+            if (summary) {
+              summary.textContent = `本次得分：${score} / ${state.questions.length}（已入帳：鑰匙+${score} / R幣+${score * 5}）`;
+            }
+          } else if (summary) {
+            summary.textContent = state.rewardGranted
+              ? `本次得分：${score} / ${state.questions.length}（本回獎勵已領取，點「同批重洗考題」可再挑戰）`
+              : `本次得分：0 / ${state.questions.length}`;
+          }
+        });
       }
 
       function renderSubjectQuizPanel(root, subjectKey, count = 5) {
@@ -462,7 +929,7 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px;">
             <div>
               <h3 style="margin:0;">${meta.label} ${cfg.gradeLabel}隨機複習</h3>
-              <div style="font-size:13px;opacity:.8;">本次抽 ${questions.length} 題｜已累積通關 ${cleared.size} 題</div>
+              <div style="font-size:13px;opacity:.8;">本次抽 ${questions.length} 題｜已累積通關 ${cleared.size} 題（每新增通關 1 題：鑰匙+1 / R幣+10）</div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <select id="quizCountSelect" style="padding:6px 8px;border-radius:8px;border:1px solid #cbbef0;">
@@ -493,17 +960,17 @@
             `).join('')}
           </div>
           <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn green" id="btnSubmitSubject">送出作答並看解析</button>
+            <button type="button" class="btn green" id="btnSubmitSubject">送出作答並領取R幣</button>
             <span id="subjectScoreSummary" style="font-weight:700;"></span>
           </div>
         `;
 
         panel.querySelector('#quizCountSelect').addEventListener('change', (e) => {
-          renderSubjectQuizPanel(root, subjectKey, Number(e.target.value));
+          runWithoutObserver(() => renderSubjectQuizPanel(root, subjectKey, Number(e.target.value)));
         });
         panel.querySelector('#btnReRollSubject').addEventListener('click', () => {
           const n = Number(panel.querySelector('#quizCountSelect')?.value || count);
-          renderSubjectQuizPanel(root, subjectKey, n);
+          runWithoutObserver(() => renderSubjectQuizPanel(root, subjectKey, n));
         });
         panel.querySelector('#btnSubmitSubject').addEventListener('click', () => {
           let correctCount = 0;
@@ -530,10 +997,13 @@
           });
 
           localStorage.setItem(storageKey, JSON.stringify([...cleared]));
+          if (newlyCleared > 0) {
+            addRewards(newlyCleared, newlyCleared * 10, `${meta.label} 新增通關 ${newlyCleared} 題`);
+          }
           const summary = panel.querySelector('#subjectScoreSummary');
           summary.textContent =
             `本次答對 ${correctCount} / ${questions.length} 題` +
-            (newlyCleared > 0 ? `（新增通關 ${newlyCleared} 題，鑰匙+${newlyCleared} / R幣+${newlyCleared * 10}）` : '');
+            (newlyCleared > 0 ? `（已入帳：鑰匙+${newlyCleared} / R幣+${newlyCleared * 10}）` : '（本批無新增通關題）');
         });
       }
 
@@ -549,17 +1019,17 @@
           const t = (b.textContent || '').trim();
           return t.includes('英文單字') || t.includes('數學');
         });
-        if (!btns.length) return;
-
-        const container = btns[0].parentElement;
-        if (!container) return;
 
         let bar = root.querySelector('#rivalsSubjectBar');
         if (!bar) {
           bar = document.createElement('div');
           bar.id = 'rivalsSubjectBar';
           bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
-          container.parentElement.insertBefore(bar, container);
+          if (btns.length && btns[0].parentElement && btns[0].parentElement.parentElement) {
+            btns[0].parentElement.parentElement.insertBefore(bar, btns[0].parentElement);
+          } else {
+            root.prepend(bar);
+          }
         }
 
         const activeKey = root.querySelector('#rivalsSubjectQuizPanel')?.dataset.subjectKey || 'chinese';
@@ -573,13 +1043,31 @@
           btn.addEventListener('click', () => {
             bar.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
             btn.classList.add('active');
-            renderSubjectQuizPanel(root, meta.key, 5);
+            runWithoutObserver(() => renderSubjectQuizPanel(root, meta.key, 5));
           });
           bar.appendChild(btn);
         });
 
+        renderVocab20Panel(root);
+
         if (profileKey === 'bro' && !root.querySelector('#rivalsSubjectQuizPanel')) {
           renderSubjectQuizPanel(root, 'chinese', 5);
+        }
+      }
+
+      function runWithoutObserver(fn) {
+        const contentEl = document.getElementById('content');
+        if (window.__familyLabelObserver) window.__familyLabelObserver.disconnect();
+        try {
+          fn();
+        } finally {
+          if (contentEl && window.__familyLabelObserver) {
+            window.__familyLabelObserver.observe(contentEl, {
+              childList: true,
+              subtree: true,
+              characterData: true
+            });
+          }
         }
       }
 
@@ -614,60 +1102,26 @@
           mascot.innerHTML = `<img src="${src}" alt="角色頭像" style="width:56px;height:56px;object-fit:cover;border-radius:12px;" onerror="this.style.display='none'">`;
         }
 
-        const heroCard = document.getElementById('heroName')?.closest('section, div');
-        if (heroCard) {
-          const walker = document.createTreeWalker(heroCard, NodeFilter.SHOW_TEXT);
-          let node;
-          while ((node = walker.nextNode())) {
-            if (!node.nodeValue) continue;
-            if (node.nodeValue.includes('金幣') || node.nodeValue.includes('星星')) {
-              node.nodeValue = node.nodeValue
-                .replaceAll('金幣', '鑰匙')
-                .replaceAll('星星', 'R幣');
-            }
-          }
-        }
-
-        const rankEl = document.getElementById('heroRank');
-        if (rankEl) {
-          const walker = document.createTreeWalker(rankEl, NodeFilter.SHOW_TEXT);
-          let node;
-          while ((node = walker.nextNode())) {
-            if (node.nodeValue && node.nodeValue.includes('星星')) {
-              node.nodeValue = node.nodeValue.replaceAll('星星', 'R幣');
-            }
-          }
-        }
-
-        const heroRankEl = document.getElementById('heroRank');
-        if (heroRankEl) {
-          const lv = typeof vipLevel === 'function' ? vipLevel() : 1;
-          const idx = Math.min(RIVALS_RANKS.length - 1, Math.max(0, lv - 1));
-          const rankObj = RIVALS_RANKS[idx];
-          const rankLineSpan = heroRankEl.querySelector('.rank-line span:first-child');
-          if (rankLineSpan) {
-            rankLineSpan.innerHTML = `${getRivalsRankSvg(rankObj.tier, rankObj.sub)}<b>Lv.${lv} ${rankObj.name}</b>`;
-          }
-        }
+        updateHeaderStatsAndRank();
 
         const contentEl = document.getElementById('content');
-        replaceFamilyLabels(contentEl);
-        enhanceAdventureMap(contentEl);
-        renderJhs9MapForMigu(contentEl);
-        enhanceSubjectsPanel(contentEl);
-        hideUnitTipBox();
+        runWithoutObserver(() => {
+          replaceFamilyLabels(contentEl);
+          enhanceAdventureMap(contentEl);
+          renderProfileAdventureMap(contentEl);
+          enhanceSubjectsPanel(contentEl);
+          hideUnitTipBox();
+        });
 
         if (contentEl && !window.__familyLabelObserver) {
           window.__familyLabelObserver = new MutationObserver(() => {
-            window.__familyLabelObserver.disconnect();
-            replaceFamilyLabels(contentEl);
-            enhanceAdventureMap(contentEl);
-            renderJhs9MapForMigu(contentEl);
-            enhanceSubjectsPanel(contentEl);
-            hideUnitTipBox();
-            window.__familyLabelObserver.observe(contentEl, { childList: true, subtree: true, characterData: true });
+            applyCustomizations();
           });
-          window.__familyLabelObserver.observe(contentEl, { childList: true, subtree: true, characterData: true });
+          window.__familyLabelObserver.observe(contentEl, {
+            childList: true,
+            subtree: true,
+            characterData: true
+          });
         }
       }
 
@@ -683,6 +1137,29 @@
         } else {
           applyCustomizations();
         }
+
+        // 切換使用者（米菇 / 阿珠 / 家長）時，自動切到「我的題庫」
+        if (typeof window.setProfile === 'function') {
+          const origSetProfile = window.setProfile;
+          window.setProfile = function (...args) {
+            const res = origSetProfile.apply(this, args);
+            if (typeof window.tab === 'function') {
+              window.tab('words');
+            } else {
+              document.querySelector('.tabs [data-tab="words"]')?.click();
+            }
+            return res;
+          };
+        }
+
+        // 初次進入頁面也預設開啟「我的題庫」
+        setTimeout(() => {
+          if (typeof window.tab === 'function') {
+            window.tab('words');
+          } else {
+            document.querySelector('.tabs [data-tab="words"]')?.click();
+          }
+        }, 50);
 
         if (!window.__unitTipInterval) {
           window.__unitTipInterval = setInterval(() => {
