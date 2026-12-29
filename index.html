@@ -55,7 +55,7 @@
 
   <nav class="tabs">
     <button class="btn secondary" data-tab="map" onclick="tab('map')">🗺️ 冒險地圖</button>
-    <button class="btn secondary" data-tab="words" onclick="tab('words')">📚 單字卡片</button>
+    <button class="btn secondary" data-tab="words" onclick="tab('words')">📚 我的題庫</button>
     <button class="btn secondary" data-tab="daily" onclick="tab('daily')">📅 每日任務</button>
     <button class="btn secondary" data-tab="review" onclick="tab('review')">🔁 錯題複習</button>
     <button class="btn secondary" data-tab="shop" onclick="tab('shop')">🛍️ 商店</button>
@@ -67,6 +67,7 @@
   <main id="content" class="card"></main>
 
   <script src="app.js" defer></script>
+  <script src="question_generator.js" defer></script>
   <script>
     (function () {
       const RIVALS_RANKS = [
@@ -94,10 +95,129 @@
         { name: '大宿敵 Top 200', tier: 'arch', sub: 3 }
       ];
 
-      // 22 級升級設定：每 100 R幣升 1 級，最高 Lv.22（2100 R幣）
+      // 階梯式升級門檻：Lv.k -> Lv.(k+1) 需 k * 100 R幣（100, 200, 300...）
       const MAX_LEVEL = RIVALS_RANKS.length;
-      const R_PER_LEVEL = 100;
       const PROGRESS_STORAGE_PREFIX = 'rivals_progress_v1_';
+      const WRONG_COOLDOWN_PREFIX = 'rivals_wrong_cooldown_v1_';
+
+      // ========== 雲端自動同步（Google Apps Script） ==========
+      const CLOUD_API_URL = '貼上你的_Apps_Script_exec_網址';
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function getWrongCooldownSet(profileKey = getCurrentProfileKey()) {
+        const key = `${WRONG_COOLDOWN_PREFIX}${profileKey}_${getTodayKey()}`;
+        try {
+          const arr = JSON.parse(localStorage.getItem(key) || '[]');
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function addWrongCooldownIds(ids, profileKey = getCurrentProfileKey()) {
+        const set = getWrongCooldownSet(profileKey);
+        ids.forEach((id) => {
+          if (id !== undefined && id !== null && String(id) !== '') {
+            set.add(String(id));
+          }
+        });
+        const key = `${WRONG_COOLDOWN_PREFIX}${profileKey}_${getTodayKey()}`;
+        localStorage.setItem(key, JSON.stringify([...set]));
+        return set;
+      }
+
+      function setCloudStatus(text, color = '#5b5378') {
+        const panel = document.getElementById('cloudPanel');
+        if (!panel) return;
+        panel.style.cssText = `display:block;font-size:12px;margin-bottom:8px;padding:6px 10px;border-radius:8px;background:#efeafd;color:${color};font-weight:700;`;
+        panel.textContent = text;
+      }
+
+      function buildProfileSnapshot(profileKey) {
+        const prog = getProgress(profileKey);
+        const today = getTodayKey();
+        const cooldownKey = `${WRONG_COOLDOWN_PREFIX}${profileKey}_${today}`;
+        let cooldownList = [];
+        try {
+          cooldownList = JSON.parse(localStorage.getItem(cooldownKey) || '[]');
+        } catch (e) {}
+
+        const extraCleared = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('rivals_') && k.endsWith('_cleared')) {
+            extraCleared[k] = localStorage.getItem(k);
+          }
+        }
+
+        return {
+          keys: prog.keys,
+          rCoins: prog.rCoins,
+          cooldownDate: today,
+          cooldownList,
+          extraCleared
+        };
+      }
+
+      async function pushProgressToCloud(profileKey = getCurrentProfileKey(), reason = '') {
+        if (!CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
+        try {
+          setCloudStatus(`☁️ 正在同步${reason ? `（${reason}）` : ''}...`, '#6c4ce6');
+          const snapshot = buildProfileSnapshot(profileKey);
+          await fetch(CLOUD_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ profile: profileKey, data: snapshot })
+          });
+          setCloudStatus(`✅ 雲端已同步（${new Date().toLocaleTimeString()}）`, '#2b9348');
+        } catch (err) {
+          setCloudStatus('⚠️ 雲端暫時離線，已先存於本機', '#d9485f');
+        }
+      }
+
+      async function pullProgressFromCloud(profileKey = getCurrentProfileKey()) {
+        if (!CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
+        try {
+          setCloudStatus('☁️ 正在讀取雲端進度...', '#6c4ce6');
+          const res = await fetch(`${CLOUD_API_URL}?profile=${encodeURIComponent(profileKey)}&_=${Date.now()}`);
+          const json = await res.json();
+          const record = json && json.records && json.records[profileKey];
+          if (record && record.data) {
+            const d = record.data;
+            saveProgress(profileKey, {
+              keys: Number(d.keys) || 0,
+              rCoins: Number(d.rCoins) || 0
+            });
+            const today = getTodayKey();
+            if (d.cooldownDate === today && Array.isArray(d.cooldownList)) {
+              localStorage.setItem(`${WRONG_COOLDOWN_PREFIX}${profileKey}_${today}`, JSON.stringify(d.cooldownList));
+            }
+            if (d.extraCleared && typeof d.extraCleared === 'object') {
+              Object.entries(d.extraCleared).forEach(([k, v]) => {
+                if (typeof v === 'string') localStorage.setItem(k, v);
+              });
+            }
+            updateHeaderStatsAndRank();
+            setCloudStatus(`✅ 已載入雲端最新等級（${new Date().toLocaleTimeString()}）`, '#2b9348');
+          } else {
+            setCloudStatus('☁️ 雲端尚無紀錄，答題後將自動建立存檔', '#5b5378');
+          }
+        } catch (err) {
+          setCloudStatus('⚠️ 無法連線雲端，目前使用本機進度', '#d9485f');
+        }
+      }
+
+      function getRequiredRForNextLevel(level) {
+        if (level >= MAX_LEVEL) return 0;
+        return level * 100;
+      }
 
       function getCurrentProfileKey() {
         if (document.body.dataset.profile === 'parent') return 'parent';
@@ -127,37 +247,59 @@
 
       function calcLevelInfo(rCoins) {
         const safeR = Math.max(0, Number(rCoins) || 0);
-        const rawLv = Math.floor(safeR / R_PER_LEVEL) + 1;
-        const lv = Math.min(MAX_LEVEL, Math.max(1, rawLv));
+        let lv = 1;
+        let spent = 0;
+
+        while (lv < MAX_LEVEL) {
+          const req = getRequiredRForNextLevel(lv);
+          if (safeR >= spent + req) {
+            spent += req;
+            lv += 1;
+          } else {
+            break;
+          }
+        }
+
         const isMax = lv >= MAX_LEVEL;
-        const currentInLevel = isMax ? R_PER_LEVEL : (safeR % R_PER_LEVEL);
-        const needed = isMax ? 0 : (R_PER_LEVEL - currentInLevel);
-        const pct = isMax ? 100 : Math.min(100, Math.round((currentInLevel / R_PER_LEVEL) * 100));
+        const reqNext = isMax ? 0 : getRequiredRForNextLevel(lv);
+        const currentInLevel = isMax ? reqNext : Math.max(0, safeR - spent);
+        const needed = isMax ? 0 : Math.max(0, reqNext - currentInLevel);
+        const pct = isMax ? 100 : Math.min(100, Math.round((currentInLevel / reqNext) * 100));
         const rankObj = RIVALS_RANKS[lv - 1];
-        return { lv, isMax, currentInLevel, needed, pct, rankObj, totalR: safeR };
+        return { lv, isMax, currentInLevel, reqNext, needed, pct, rankObj, totalR: safeR };
       }
 
-      function addRewards(addKeys, addR, sourceLabel = '') {
+      function adjustProgress(deltaKeys, deltaR, sourceLabel = '', options = {}) {
         const profileKey = getCurrentProfileKey();
         const before = getProgress(profileKey);
         const beforeLv = calcLevelInfo(before.rCoins).lv;
 
         const after = {
-          keys: before.keys + Math.max(0, Math.floor(addKeys || 0)),
-          rCoins: before.rCoins + Math.max(0, Math.floor(addR || 0))
+          keys: Math.max(0, before.keys + Math.floor(deltaKeys || 0)),
+          rCoins: Math.max(0, before.rCoins + Math.floor(deltaR || 0))
         };
         saveProgress(profileKey, after);
 
         const afterInfo = calcLevelInfo(after.rCoins);
         updateHeaderStatsAndRank();
+        pushProgressToCloud(profileKey, sourceLabel || '進度更新');
 
-        if (afterInfo.lv > beforeLv) {
-          alert(`🎉 恭喜升級！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+        if (!options.silent) {
+          if (afterInfo.lv > beforeLv) {
+            alert(`🎉 恭喜升級！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+          } else if (afterInfo.lv < beforeLv) {
+            alert(`⚠️ 等級下降！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+          }
         }
-        return { beforeLv, afterInfo, after };
+        return { beforeLv, afterInfo, after, deltaR: after.rCoins - before.rCoins, deltaKeys: after.keys - before.keys };
+      }
+
+      function addRewards(addKeys, addR, sourceLabel = '') {
+        return adjustProgress(addKeys, addR, sourceLabel);
       }
 
       window.rivalsAddRewards = addRewards;
+      window.rivalsAdjustProgress = adjustProgress;
       window.rivalsGetLevelInfo = () => calcLevelInfo(getProgress().rCoins);
 
       // 米菇專屬：國中必考 2000 單字 + 常考片語精選池
@@ -233,7 +375,6 @@
         { word: 'library', pos: 'n.', zh: '圖書館', ex: 'We read books in the ____.' }
       ];
 
-      // 依角色分開存放 20 字預習與考題狀態，切換時不會互相汙染
       const VOCAB_STATE_BY_PROFILE = {
         sis: { study20: [], questions: [], hideStudy: false, lastSubmitted: false, rewardGranted: false, lastScore: 0 },
         bro: { study20: [], questions: [], hideStudy: false, lastSubmitted: false, rewardGranted: false, lastScore: 0 }
@@ -246,7 +387,7 @@
             pool: window.RIVALS_ELEM4_VOCAB_POOL,
             borderColor: '#2b9348',
             bgColor: '#f3fbf5',
-            rewardLabel: '每答對 1 題獲得鑰匙 +1、R幣 +5（直接計入 Lv.1～Lv.22 升級系統）'
+            rewardLabel: '我的題庫規則：答對 +10 R幣（+1 鑰匙）｜答錯 -15 R幣且錯題今天不再出'
           };
         }
         return {
@@ -254,7 +395,7 @@
           pool: window.RIVALS_JHS_VOCAB_POOL,
           borderColor: '#6c4ce6',
           bgColor: '#faf8ff',
-          rewardLabel: '每答對 1 題獲得鑰匙 +1、R幣 +5（直接計入 Lv.1～Lv.22 升級系統）'
+          rewardLabel: '我的題庫規則：答對 +10 R幣（+1 鑰匙）｜答錯 -15 R幣且錯題今天不再出'
         };
       }
 
@@ -501,7 +642,7 @@
             <div style="font-size:12px;opacity:.8;">
               ${info.isMax
                 ? '👑 已達最高等級 Lv.22 大宿敵 Top 200！'
-                : `再收集 ${info.needed} 顆R幣升級到 Lv.${info.lv + 1} ${RIVALS_RANKS[info.lv].name}`}
+                : `本級進度 ${info.currentInLevel} / ${info.reqNext} R幣（再收集 ${info.needed} 顆R幣升級到 Lv.${info.lv + 1} ${RIVALS_RANKS[info.lv].name}）`}
             </div>
           `;
         }
@@ -663,13 +804,38 @@
         };
       }
 
-      function pickRandomQuestions(bank, subjectKey, count = 5) {
+            function pickRandomQuestions(bank, subjectKey, count = 5, profileKey = getCurrentProfileKey()) {
+        const cooldownSet = getWrongCooldownSet(profileKey);
         const list = (bank && bank[subjectKey]) || [];
-        return shuffleArray(list).slice(0, Math.min(count, list.length));
+        const available = list.filter((item) => !cooldownSet.has(`subj:${item.id}`));
+
+        // 如果 data/*.json 已經載入進來（題數 > 10），直接從完整題庫抽，不再經過舊的 6 題循環
+        if (available.length > 10) {
+          return {
+            items: shuffleArray(available).slice(0, Math.min(count, available.length)),
+            blockedCount: list.length - available.length
+          };
+        }
+
+        // 若尚未載入完畢，才退回動態產生器
+        if (typeof window.getDynamicQuestions === 'function') {
+          const dynamicResult = window.getDynamicQuestions(profileKey, subjectKey, count, cooldownSet);
+          if (dynamicResult && Array.isArray(dynamicResult.items) && dynamicResult.items.length > 0) {
+            return dynamicResult;
+          }
+        }
+
+        return {
+          items: shuffleArray(available).slice(0, Math.min(count, available.length)),
+          blockedCount: list.length - available.length
+        };
       }
 
-      function generateVocabQuizFrom20(list, pool, questionCount = 12) {
-        const selectedItems = shuffleArray(list).slice(0, Math.min(questionCount, list.length));
+
+      function generateVocabQuizFrom20(list, pool, questionCount = 12, profileKey = getCurrentProfileKey()) {
+        const cooldownSet = getWrongCooldownSet(profileKey);
+        const availableList = list.filter((item) => !cooldownSet.has(`vocab:${item.word.toLowerCase()}`));
+        const selectedItems = shuffleArray(availableList).slice(0, Math.min(questionCount, availableList.length));
         const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
 
         return selectedItems.map((item, idx) => {
@@ -680,6 +846,7 @@
           if (finalType === 'en2zh') {
             return {
               id: idx,
+              vocabKey: item.word.toLowerCase(),
               type: 'en2zh',
               label: '英翻中',
               prompt: `請寫出「${item.word}（${item.pos}）」的中文意思：`,
@@ -691,6 +858,7 @@
           if (finalType === 'zh2en') {
             return {
               id: idx,
+              vocabKey: item.word.toLowerCase(),
               type: 'zh2en',
               label: '中翻英',
               prompt: `請寫出「${item.zh}（${item.pos}）」的英文單字或片語：`,
@@ -703,6 +871,7 @@
             const options = shuffleArray([item, ...distractors]);
             return {
               id: idx,
+              vocabKey: item.word.toLowerCase(),
               type: 'mcq',
               label: '選擇題',
               prompt: `選出最適合填入句子的選項：${item.ex}`,
@@ -713,6 +882,7 @@
           }
           return {
             id: idx,
+            vocabKey: item.word.toLowerCase(),
             type: 'fill',
             label: '填充題',
             prompt: `依中文提示填入正確英文：${item.ex}（提示：${item.zh}）`,
@@ -728,7 +898,6 @@
         const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
         const existing = root.querySelector('#rivalsVocab20Panel');
 
-        // 只有米菇 (sis) 和阿珠 (bro) 在「單字卡片」頁才顯示各自的 20 字面板
         if ((who !== 'sis' && who !== 'bro') || activeTab !== 'words') {
           if (existing) existing.remove();
           return;
@@ -736,6 +905,8 @@
 
         const cfg = getVocabConfig(who);
         const state = VOCAB_STATE_BY_PROFILE[who];
+        const cooldownSet = getWrongCooldownSet(who);
+        const todayCooldownVocabCount = [...cooldownSet].filter((k) => k.startsWith('vocab:')).length;
 
         let panel = existing;
         if (!panel) {
@@ -760,7 +931,7 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;">
             <div>
               <h3 style="margin:0;">${cfg.title}</h3>
-              <div style="font-size:13px;opacity:.8;">${cfg.rewardLabel}</div>
+              <div style="font-size:13px;opacity:.8;">${cfg.rewardLabel}｜今日錯題鎖定：${todayCooldownVocabCount} 字</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <button type="button" class="btn" id="btnDraw20Vocab">${has20 ? '🔄 重新抽 20 個單字' : '✨ 抽出 20 個單字'}</button>
@@ -778,13 +949,16 @@
             ` : showStudyList ? `
               <div style="font-weight:700;margin-bottom:6px;">📖 本回預習清單（共 ${state.study20.length} 筆）</div>
               <div class="vocab-grid">
-                ${state.study20.map((v, i) => `
-                  <div class="vocab-item">
-                    <div><b>${i + 1}. ${v.word}</b><span class="vocab-pos">${v.pos}</span></div>
-                    <div style="margin-top:2px;">${v.zh}</div>
-                    <div class="vocab-ex">${v.ex}</div>
-                  </div>
-                `).join('')}
+                ${state.study20.map((v, i) => {
+                  const locked = cooldownSet.has(`vocab:${v.word.toLowerCase()}`);
+                  return `
+                    <div class="vocab-item" style="${locked ? 'opacity:.6;border-style:dashed;' : ''}">
+                      <div><b>${i + 1}. ${v.word}</b><span class="vocab-pos">${v.pos}</span> ${locked ? '<span style="font-size:11px;color:#d9485f;font-weight:700;">（今日錯題鎖定）</span>' : ''}</div>
+                      <div style="margin-top:2px;">${v.zh}</div>
+                      <div class="vocab-ex">${v.ex}</div>
+                    </div>
+                  `;
+                }).join('')}
               </div>
             ` : `
               <div style="padding:10px 14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:13px;color:#5b5378;">
@@ -822,7 +996,7 @@
                 `).join('')}
               </div>
               <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                <button type="button" class="btn green" id="btnGradeVocabQuiz">交卷批改並領取R幣</button>
+                <button type="button" class="btn green" id="btnGradeVocabQuiz">交卷批改並結算R幣</button>
                 <span id="vocabQuizSummary" style="font-weight:700;"></span>
               </div>
             ` : ''}
@@ -841,7 +1015,12 @@
 
         const startQuiz = () => {
           if (!state.study20.length) return;
-          state.questions = generateVocabQuizFrom20(state.study20, cfg.pool, 12);
+          const qs = generateVocabQuizFrom20(state.study20, cfg.pool, 12, who);
+          if (!qs.length) {
+            alert('這批 20 字今天都已進入錯題冷卻，請明天再考或重新抽一批單字！');
+            return;
+          }
+          state.questions = qs;
           state.hideStudy = true;
           state.lastSubmitted = false;
           state.rewardGranted = false;
@@ -857,7 +1036,15 @@
         });
 
         panel.querySelector('#btnGradeVocabQuiz')?.addEventListener('click', () => {
+          if (state.rewardGranted) {
+            alert('本回考卷已結算過，請按「同批重洗考題」再挑戰（今日錯題不會再出）。');
+            return;
+          }
+
           let score = 0;
+          let wrongCount = 0;
+          const newlyWrongKeys = [];
+
           state.questions.forEach((q) => {
             const fb = panel.querySelector(`.vq-feedback[data-vqid="${q.id}"]`);
             let userAns = '';
@@ -878,29 +1065,38 @@
               }
             }
 
-            if (ok) score += 1;
+            if (ok) {
+              score += 1;
+            } else {
+              wrongCount += 1;
+              newlyWrongKeys.push(`vocab:${q.vocabKey}`);
+            }
+
             if (fb) {
               fb.style.display = 'block';
               fb.style.color = ok ? '#2b9348' : '#d9485f';
               fb.textContent = ok
-                ? `✅ 答對了！${q.explain}`
-                : `❌ 你的答案：「${userAns || '未作答'}」｜${q.explain}`;
+                ? `✅ 答對了（+10 R幣）！${q.explain}`
+                : `❌ 答錯了（-15 R幣，今日鎖定）｜你的答案：「${userAns || '未作答'}」｜${q.explain}`;
             }
           });
 
+          if (newlyWrongKeys.length) {
+            addWrongCooldownIds(newlyWrongKeys, who);
+          }
+
+          const deltaKeys = score;
+          const deltaR = score * 10 - wrongCount * 15;
+          const result = adjustProgress(deltaKeys, deltaR, `單字測驗（對 ${score} / 錯 ${wrongCount}）`);
+
           state.lastSubmitted = true;
           state.lastScore = score;
+          state.rewardGranted = true;
+
           const summary = panel.querySelector('#vocabQuizSummary');
-          if (!state.rewardGranted && score > 0) {
-            state.rewardGranted = true;
-            addRewards(score, score * 5, `單字測驗答對 ${score} 題`);
-            if (summary) {
-              summary.textContent = `本次得分：${score} / ${state.questions.length}（已入帳：鑰匙+${score} / R幣+${score * 5}）`;
-            }
-          } else if (summary) {
-            summary.textContent = state.rewardGranted
-              ? `本次得分：${score} / ${state.questions.length}（本回獎勵已領取，點「同批重洗考題」可再挑戰）`
-              : `本次得分：0 / ${state.questions.length}`;
+          if (summary) {
+            const signR = result.deltaR >= 0 ? `+${result.deltaR}` : `${result.deltaR}`;
+            summary.textContent = `得分：${score} / ${state.questions.length}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜錯題 ${wrongCount} 題今日不再出`;
           }
         });
       }
@@ -921,7 +1117,8 @@
         }
 
         panel.dataset.subjectKey = subjectKey;
-        const questions = pickRandomQuestions(cfg.bank, subjectKey, count);
+        const pickedPack = pickRandomQuestions(cfg.bank, subjectKey, count, profileKey);
+        const questions = pickedPack.items;
         const storageKey = `${cfg.storagePrefix}_${subjectKey}_cleared`;
         const cleared = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
 
@@ -929,7 +1126,9 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px;">
             <div>
               <h3 style="margin:0;">${meta.label} ${cfg.gradeLabel}隨機複習</h3>
-              <div style="font-size:13px;opacity:.8;">本次抽 ${questions.length} 題｜已累積通關 ${cleared.size} 題（每新增通關 1 題：鑰匙+1 / R幣+10）</div>
+              <div style="font-size:13px;opacity:.8;">
+                本次抽 ${questions.length} 題（今日錯題鎖定 ${pickedPack.blockedCount} 題）｜答對 +10 R幣（+1 鑰匙），答錯 -15 R幣且今日不再出
+              </div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <select id="quizCountSelect" style="padding:6px 8px;border-radius:8px;border:1px solid #cbbef0;">
@@ -940,41 +1139,53 @@
               <button type="button" class="btn secondary" id="btnReRollSubject">🎲 重新隨機出題</button>
             </div>
           </div>
-          <div style="display:grid;gap:12px;">
-            ${questions.map((item, idx) => `
-              <div class="card" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
-                <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:4px;">
-                  第 ${idx + 1} 題・${item.topic} ${cleared.has(item.id) ? '✅ 已通關' : ''}
+          ${questions.length ? `
+            <div style="display:grid;gap:12px;">
+              ${questions.map((item, idx) => `
+                <div class="card" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
+                  <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:4px;">
+                    第 ${idx + 1} 題・${item.topic} ${cleared.has(item.id) ? '✅ 已通關' : ''}
+                  </div>
+                  <div style="font-weight:700;margin-bottom:8px;">${item.q}</div>
+                  <div style="display:grid;gap:6px;">
+                    ${item.opts.map((opt, oIdx) => `
+                      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
+                        <input type="radio" name="subj_q_${idx}" value="${oIdx}" />
+                        <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                  <div class="subj-feedback" data-qid="${item.id}" style="margin-top:8px;font-size:13px;display:none;"></div>
                 </div>
-                <div style="font-weight:700;margin-bottom:8px;">${item.q}</div>
-                <div style="display:grid;gap:6px;">
-                  ${item.opts.map((opt, oIdx) => `
-                    <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
-                      <input type="radio" name="subj_q_${idx}" value="${oIdx}" />
-                      <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
-                    </label>
-                  `).join('')}
-                </div>
-                <div class="subj-feedback" data-qid="${item.id}" style="margin-top:8px;font-size:13px;display:none;"></div>
-              </div>
-            `).join('')}
-          </div>
-          <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn green" id="btnSubmitSubject">送出作答並領取R幣</button>
-            <span id="subjectScoreSummary" style="font-weight:700;"></span>
-          </div>
+              `).join('')}
+            </div>
+            <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn green" id="btnSubmitSubject">送出作答並結算R幣</button>
+              <span id="subjectScoreSummary" style="font-weight:700;"></span>
+            </div>
+          ` : `
+            <div style="padding:14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:14px;">
+              這一科的題目今天都已進入錯題冷卻，請明天再來挑戰！
+            </div>
+          `}
         `;
 
-        panel.querySelector('#quizCountSelect').addEventListener('change', (e) => {
+        panel.querySelector('#quizCountSelect')?.addEventListener('change', (e) => {
           runWithoutObserver(() => renderSubjectQuizPanel(root, subjectKey, Number(e.target.value)));
         });
-        panel.querySelector('#btnReRollSubject').addEventListener('click', () => {
+        panel.querySelector('#btnReRollSubject')?.addEventListener('click', () => {
           const n = Number(panel.querySelector('#quizCountSelect')?.value || count);
           runWithoutObserver(() => renderSubjectQuizPanel(root, subjectKey, n));
         });
-        panel.querySelector('#btnSubmitSubject').addEventListener('click', () => {
+        panel.querySelector('#btnSubmitSubject')?.addEventListener('click', () => {
+          if (panel.dataset.submitted === '1') {
+            alert('本批考卷已結算過，請按「重新隨機出題」換下一批（今日錯題不會再出）。');
+            return;
+          }
+
           let correctCount = 0;
-          let newlyCleared = 0;
+          let wrongCount = 0;
+          const newlyWrongIds = [];
 
           questions.forEach((item, idx) => {
             const checked = panel.querySelector(`input[name="subj_q_${idx}"]:checked`);
@@ -984,26 +1195,32 @@
             fb.style.display = 'block';
             if (picked === item.ans) {
               correctCount += 1;
-              if (!cleared.has(item.id)) {
-                cleared.add(item.id);
-                newlyCleared += 1;
-              }
+              cleared.add(item.id);
               fb.style.color = '#2b9348';
-              fb.textContent = `✅ 答對了！解析：${item.explain}`;
+              fb.textContent = `✅ 答對了（+10 R幣）！解析：${item.explain}`;
             } else {
+              wrongCount += 1;
+              newlyWrongIds.push(`subj:${item.id}`);
               fb.style.color = '#d9485f';
-              fb.textContent = `❌ 正解為 ${['A', 'B', 'C', 'D'][item.ans]}。解析：${item.explain}`;
+              fb.textContent = `❌ 答錯了（-15 R幣，今日鎖定）｜正解為 ${['A', 'B', 'C', 'D'][item.ans]}。解析：${item.explain}`;
             }
           });
 
           localStorage.setItem(storageKey, JSON.stringify([...cleared]));
-          if (newlyCleared > 0) {
-            addRewards(newlyCleared, newlyCleared * 10, `${meta.label} 新增通關 ${newlyCleared} 題`);
+          if (newlyWrongIds.length) {
+            addWrongCooldownIds(newlyWrongIds, profileKey);
           }
+
+          panel.dataset.submitted = '1';
+          const result = adjustProgress(
+            correctCount,
+            correctCount * 10 - wrongCount * 15,
+            `${meta.label}（對 ${correctCount} / 錯 ${wrongCount}）`
+          );
+
           const summary = panel.querySelector('#subjectScoreSummary');
-          summary.textContent =
-            `本次答對 ${correctCount} / ${questions.length} 題` +
-            (newlyCleared > 0 ? `（已入帳：鑰匙+${newlyCleared} / R幣+${newlyCleared * 10}）` : '（本批無新增通關題）');
+          const signR = result.deltaR >= 0 ? `+${result.deltaR}` : `${result.deltaR}`;
+          summary.textContent = `對 ${correctCount} / 錯 ${wrongCount}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜錯題 ${wrongCount} 題今日不再出`;
         });
       }
 
@@ -1050,7 +1267,7 @@
 
         renderVocab20Panel(root);
 
-        if (profileKey === 'bro' && !root.querySelector('#rivalsSubjectQuizPanel')) {
+        if ((profileKey === 'bro' || profileKey === 'sis') && !root.querySelector('#rivalsSubjectQuizPanel')) {
           renderSubjectQuizPanel(root, 'chinese', 5);
         }
       }
@@ -1126,6 +1343,35 @@
       }
 
       window.addEventListener('DOMContentLoaded', () => {
+        // 非同步預載外部靜態 JSON 題庫並合併進內建題庫
+        const staticJsonMap = [
+          { profile: 'sis', subject: 'chinese', url: 'data/jhs9_chinese.json' },
+          { profile: 'sis', subject: 'english', url: 'data/jhs9_english.json' },
+          { profile: 'sis', subject: 'math', url: 'data/jhs9_math.json' },
+          { profile: 'sis', subject: 'science', url: 'data/jhs9_science.json' },
+          { profile: 'sis', subject: 'social', url: 'data/jhs9_social.json' },
+          { profile: 'bro', subject: 'chinese', url: 'data/e4_chinese.json' },
+          { profile: 'bro', subject: 'english', url: 'data/e4_english.json' },
+          { profile: 'bro', subject: 'math', url: 'data/e4_math.json' },
+          { profile: 'bro', subject: 'science', url: 'data/e4_science.json' },
+          { profile: 'bro', subject: 'social', url: 'data/e4_social.json' }
+        ];
+        staticJsonMap.forEach(({ profile, subject, url }) => {
+          fetch(url)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((items) => {
+              if (!Array.isArray(items) || !items.length) return;
+              const targetBank = profile === 'bro' ? window.RIVALS_ELEM4_QUESTION_BANKS : window.RIVALS_JHS9_QUESTION_BANKS;
+              if (targetBank && Array.isArray(targetBank[subject])) {
+                const existIds = new Set(targetBank[subject].map((x) => x.id));
+                items.forEach((it) => {
+                  if (!existIds.has(it.id)) targetBank[subject].push(it);
+                });
+              }
+            })
+            .catch(() => {});
+        });
+
         if (typeof window.render === 'function') {
           const origRender = window.render;
           window.render = function (...args) {
@@ -1138,11 +1384,11 @@
           applyCustomizations();
         }
 
-        // 切換使用者（米菇 / 阿珠 / 家長）時，自動切到「我的題庫」
         if (typeof window.setProfile === 'function') {
           const origSetProfile = window.setProfile;
           window.setProfile = function (...args) {
             const res = origSetProfile.apply(this, args);
+            pullProgressFromCloud(args[0] || getCurrentProfileKey());
             if (typeof window.tab === 'function') {
               window.tab('words');
             } else {
@@ -1152,8 +1398,8 @@
           };
         }
 
-        // 初次進入頁面也預設開啟「我的題庫」
         setTimeout(() => {
+          pullProgressFromCloud(getCurrentProfileKey());
           if (typeof window.tab === 'function') {
             window.tab('words');
           } else {
