@@ -30,6 +30,9 @@
     .buff-pill.neg { background: #fdecef; color: #b52b43; border-color: #f3b5c0; }
     .hw-box { margin-top: 8px; padding: 10px; border: 2px dashed #6c4ce6; border-radius: 12px; background: #fff; }
     .hw-canvas { width: 100%; max-width: 420px; height: 210px; border: 1px solid #d7cef0; border-radius: 8px; background: #faf9ff; touch-action: none; cursor: crosshair; display: block; }
+    .picker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+    .picker-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; border-radius: 14px; border: 2px solid #d7cef0; background: #faf8ff; cursor: pointer; font-size: 16px; font-weight: 700; color: #292343; }
+    .picker-card:hover { border-color: #6c4ce6; background: #efeafd; }
   </style>
 </head>
 <body>
@@ -38,7 +41,7 @@
   <header class="topbar">
     <button id="sis" class="btn secondary" type="button" onclick="setProfile('sis')"><img src="assets/items/MIGU.jpg" alt="米菇" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"><span>米菇</span></button>
     <button id="bro" class="btn secondary" type="button" onclick="setProfile('bro')"><img src="assets/items/TESLADIDI.jpg" alt="阿珠" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"><span>阿珠</span></button>
-    <button id="parent" class="btn secondary active" type="button" onclick="setProfile('parent')"><img src="assets/items/mikelin8814.jpg" alt="家長" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"><span>家長</span></button>
+    <button id="parent" class="btn secondary" type="button" onclick="setProfile('parent')"><img src="assets/items/mikelin8814.jpg" alt="家長" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"><span>家長</span></button>
     <div id="parentSelect"></div>
   </header>
 
@@ -46,7 +49,7 @@
     <div style="display:flex;gap:12px;align-items:center;">
       <div id="mascot"></div>
       <div style="flex:1;min-width:0;">
-        <h1 id="heroName" style="margin:0 0 6px;"></h1>
+        <h1 id="heroName" style="margin:0 0 6px;">請選擇身分</h1>
         <div>
           鑰匙：<b id="coins">0</b>｜
           R幣：<b id="stars">0</b>｜
@@ -112,8 +115,87 @@
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
       const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
       const RECENT_VOCAB_PREFIX = 'rivals_recent_vocab_v1_';
+      const BOUND_DEVICE_KEY = 'rivals_bound_device_v1';
+      const BOUND_DEVICE_STRICT_KEY = 'rivals_bound_device_strict_v1';
       const WAVE_SEEKER_PRICE_R = 200;
       const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
+
+      // ========== 裝置起始角色判斷（未綁定時回傳 ''，讓使用者自己選） ==========
+      function resolveInitialProfileForDevice() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const urlDev = (params.get('device') || params.get('profile') || '').toLowerCase();
+          if (urlDev === 'migu' || urlDev === 'sis') {
+            localStorage.setItem(BOUND_DEVICE_KEY, 'sis');
+          } else if (urlDev === 'azhu' || urlDev === 'bro') {
+            localStorage.setItem(BOUND_DEVICE_KEY, 'bro');
+          } else if (urlDev === 'clear' || urlDev === 'reset') {
+            localStorage.removeItem(BOUND_DEVICE_KEY);
+            localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
+          }
+
+          if (params.get('lock') === '1') {
+            localStorage.setItem(BOUND_DEVICE_STRICT_KEY, '1');
+          } else if (params.get('lock') === '0') {
+            localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
+          }
+        } catch (e) {}
+
+        const bound = localStorage.getItem(BOUND_DEVICE_KEY);
+        if (bound === 'sis') return 'sis';
+        if (bound === 'bro') return 'bro';
+        return '';
+      }
+
+      function isStrictDeviceLockedToMigu() {
+        return localStorage.getItem(BOUND_DEVICE_KEY) === 'sis' && localStorage.getItem(BOUND_DEVICE_STRICT_KEY) === '1';
+      }
+
+      function applyDeviceLockUi() {
+        const strict = isStrictDeviceLockedToMigu();
+        const broBtn = document.getElementById('bro');
+        const parentBtn = document.getElementById('parent');
+        if (broBtn) broBtn.style.display = strict ? 'none' : '';
+        if (parentBtn) parentBtn.style.display = strict ? 'none' : '';
+      }
+
+      function renderProfilePicker(root) {
+        if (!root) return;
+        const tabsEl = document.querySelector('.tabs');
+        if (tabsEl) tabsEl.classList.add('hide');
+        root.innerHTML = `
+          <div style="text-align:center;padding:8px 4px;">
+            <h2 style="margin:0 0 6px;">歡迎來到學霸冒險王</h2>
+            <div style="font-size:14px;color:#5b5378;">此裝置尚未指定預設身分，請點選下方角色開始（明天拿到米菇手機後可於「家長 → 設定」綁定）。</div>
+            <div class="picker-grid">
+              <button type="button" class="picker-card" data-pick="sis">
+                <img src="assets/items/MIGU.jpg" alt="米菇" style="width:68px;height:68px;object-fit:cover;border-radius:14px;" onerror="this.style.display='none'">
+                <span>米菇</span>
+              </button>
+              <button type="button" class="picker-card" data-pick="bro">
+                <img src="assets/items/TESLADIDI.jpg" alt="阿珠" style="width:68px;height:68px;object-fit:cover;border-radius:14px;" onerror="this.style.display='none'">
+                <span>阿珠</span>
+              </button>
+              <button type="button" class="picker-card" data-pick="parent">
+                <img src="assets/items/mikelin8814.jpg" alt="家長" style="width:68px;height:68px;object-fit:cover;border-radius:14px;" onerror="this.style.display='none'">
+                <span>家長</span>
+              </button>
+            </div>
+          </div>
+        `;
+        root.querySelectorAll('.picker-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const picked = card.dataset.pick;
+            if (typeof window.setProfile === 'function') {
+              window.setProfile(picked);
+            } else {
+              document.body.dataset.profile = picked;
+              syncTopProfileButtons();
+              applyCustomizations();
+            }
+          });
+        });
+      }
 
       // ========== 雲端自動同步（Google Apps Script） ==========
       const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxW7SNAx5KcvZXZEEc_RP5HHe-KAm0UhBHMtmMKf5EVHTThN35t8sZj5ZKpuIHBdDF1tQ/exec';
@@ -362,7 +444,7 @@
       }
 
       function getWrongCooldownSet(profileKey = getCurrentProfileKey()) {
-        const key = `${WRONG_COOLDOWN_PREFIX}${profileKey}_${getTodayKey()}`;
+        const key = `${WRONG_COOLDOWN_PREFIX}${profileKey || 'sis'}_${getTodayKey()}`;
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
           return new Set(Array.isArray(arr) ? arr : []);
@@ -385,7 +467,7 @@
 
       function getMistakeBook(profileKey = getCurrentProfileKey()) {
         try {
-          const raw = localStorage.getItem(MISTAKE_BOOK_PREFIX + profileKey);
+          const raw = localStorage.getItem(MISTAKE_BOOK_PREFIX + (profileKey || 'sis'));
           const list = raw ? JSON.parse(raw) : [];
           return Array.isArray(list) ? list : [];
         } catch (e) {
@@ -403,7 +485,7 @@
 
       function getMasteredSet(profileKey = getCurrentProfileKey()) {
         try {
-          const raw = localStorage.getItem(MASTERED_MISTAKE_PREFIX + profileKey);
+          const raw = localStorage.getItem(MASTERED_MISTAKE_PREFIX + (profileKey || 'sis'));
           const arr = raw ? JSON.parse(raw) : [];
           return new Set(Array.isArray(arr) ? arr : []);
         } catch (e) {
@@ -510,7 +592,7 @@
       }
 
       async function pushProgressToCloud(profileKey = getCurrentProfileKey(), reason = '') {
-        if (!CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
+        if (!profileKey || !CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
         try {
           setCloudStatus(`☁️ 正在同步${reason ? `（${reason}）` : ''}...`, '#6c4ce6');
           const snapshot = buildProfileSnapshot(profileKey);
@@ -526,7 +608,7 @@
       }
 
       async function pullProgressFromCloud(profileKey = getCurrentProfileKey()) {
-        if (!CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
+        if (!profileKey || !CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
         try {
           setCloudStatus('☁️ 正在讀取雲端進度...', '#6c4ce6');
           const res = await fetch(`${CLOUD_API_URL}?profile=${encodeURIComponent(profileKey)}&_=${Date.now()}`);
@@ -581,9 +663,9 @@
       }
 
       function getCurrentProfileKey() {
-        if (document.body.dataset.profile === 'parent') return 'parent';
-        if (typeof actualProfile === 'function') return actualProfile();
-        return document.body.dataset.themeChild || 'parent';
+        const p = document.body.dataset.profile;
+        if (p === 'parent' || p === 'sis' || p === 'bro') return p;
+        return '';
       }
 
       function getTargetStudentKey() {
@@ -596,7 +678,7 @@
 
       function getProgress(profileKey = getCurrentProfileKey()) {
         try {
-          const raw = localStorage.getItem(PROGRESS_STORAGE_PREFIX + profileKey);
+          const raw = localStorage.getItem(PROGRESS_STORAGE_PREFIX + (profileKey || 'sis'));
           const parsed = raw ? JSON.parse(raw) : {};
           return {
             keys: Number(parsed.keys) || 0,
@@ -639,7 +721,7 @@
       }
 
       function adjustProgress(deltaKeys, deltaR, sourceLabel = '', options = {}) {
-        const profileKey = options.targetProfile || getCurrentProfileKey();
+        const profileKey = options.targetProfile || getCurrentProfileKey() || 'sis';
         const before = getProgress(profileKey);
         const beforeLv = calcLevelInfo(before.rCoins).lv;
 
@@ -920,6 +1002,20 @@
 
       function updateHeaderStatsAndRank() {
         const who = getCurrentProfileKey();
+        const heroRankEl = document.getElementById('heroRank');
+        if (!who) {
+          const coinsEl = document.getElementById('coins');
+          const starsEl = document.getElementById('stars');
+          const missEl = document.getElementById('misscount');
+          if (coinsEl) coinsEl.textContent = '0';
+          if (starsEl) starsEl.textContent = '0';
+          if (missEl) missEl.textContent = '0';
+          if (heroRankEl) {
+            heroRankEl.innerHTML = `<div style="font-size:13px;color:#5b5378;margin-top:6px;">尚未選擇身分，請點選上方或下方角色按鈕。</div>`;
+          }
+          return;
+        }
+
         const prog = getProgress(who);
         const info = calcLevelInfo(prog.rCoins);
 
@@ -932,7 +1028,6 @@
           missEl.textContent = String(getMistakeBook(who).length);
         }
 
-        const heroRankEl = document.getElementById('heroRank');
         if (heroRankEl) {
           heroRankEl.innerHTML = `
             <div class="rank-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
@@ -1022,7 +1117,7 @@
 
       function pickRandomQuestions(bank, subjectKey, count = 5, profileKey = getCurrentProfileKey()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
-        const recentKey = `${profileKey}_${subjectKey}`;
+        const recentKey = `${profileKey || 'sis'}_${subjectKey}`;
         const recentSet = getRecentSet(RECENT_SUBJ_PREFIX, recentKey);
         const list = (bank && bank[subjectKey]) || [];
 
@@ -1069,7 +1164,7 @@
 
       function generateVocabQuizFrom20(list, pool, questionCount = 12, profileKey = getCurrentProfileKey()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
-        const recentSet = getRecentSet(RECENT_VOCAB_PREFIX, profileKey);
+        const recentSet = getRecentSet(RECENT_VOCAB_PREFIX, profileKey || 'sis');
         const availableList = list.filter((item) => !cooldownSet.has(`vocab:${item.word.toLowerCase()}`));
 
         const freshList = availableList.filter((item) => !recentSet.has(item.word.toLowerCase()));
@@ -1084,10 +1179,10 @@
             selectedItems.push(...rest.slice(0, needed));
           }
           const newRecent = new Set(selectedItems.map((x) => x.word.toLowerCase()));
-          saveRecentSet(RECENT_VOCAB_PREFIX, profileKey, newRecent);
+          saveRecentSet(RECENT_VOCAB_PREFIX, profileKey || 'sis', newRecent);
         } else {
           selectedItems = shuffleArray(freshList).slice(0, Math.min(questionCount, freshList.length));
-          addRecentIds(RECENT_VOCAB_PREFIX, profileKey, selectedItems.map((x) => x.word.toLowerCase()));
+          addRecentIds(RECENT_VOCAB_PREFIX, profileKey || 'sis', selectedItems.map((x) => x.word.toLowerCase()));
         }
 
         const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
@@ -1351,7 +1446,7 @@
       function renderSubjectQuizPanel(root, subjectKey, count = 5) {
         if (!root) return;
         const safeSubjectKey = isSubjectEnabled(subjectKey) ? subjectKey : 'chinese';
-        const profileKey = getCurrentProfileKey();
+        const profileKey = getCurrentProfileKey() || 'sis';
         const cfg = getBankConfigForProfile(profileKey);
         const meta = SUBJECT_META.find((m) => m.key === safeSubjectKey) || SUBJECT_META[0];
         const lvInfo = calcLevelInfo(getProgress(profileKey).rCoins);
@@ -1866,6 +1961,10 @@
         const targetProg = getProgress(targetStudent);
         const buffs = getSubjectBuffs(targetStudent);
         const options = [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 80, 100];
+        const boundDev = localStorage.getItem(BOUND_DEVICE_KEY);
+        const isStrict = isStrictDeviceLockedToMigu();
+        const miguDirectUrl = `${window.location.origin}${window.location.pathname}?device=migu`;
+        const miguStrictUrl = `${window.location.origin}${window.location.pathname}?device=migu&lock=1`;
 
         let panel = existing;
         if (!panel) {
@@ -1879,7 +1978,7 @@
         panel.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
             <div>
-              <h3 style="margin:0;">⚡ 家長設定：R幣修改與課目 BUFF</h3>
+              <h3 style="margin:0;">⚡ 家長設定：裝置綁定、R幣修改與課目 BUFF</h3>
               <div style="font-size:13px;opacity:.8;">基礎：答對 +${BASE_CORRECT_R} R幣、答錯固定 ${BASE_WRONG_R} R幣。BUFF 只乘在答對 R幣，答錯不受影響。</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
@@ -1888,6 +1987,23 @@
                 <option value="bro" ${targetStudent === 'bro' ? 'selected' : ''}>阿珠（小四）</option>
               </select>
               <button type="button" class="btn green" id="btnSaveParentBuffs">儲存課目 BUFF</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="font-weight:700;margin-bottom:6px;">📱 本機起始角色綁定（目前本機狀態：<b>${boundDev === 'sis' ? (isStrict ? '綁定米菇＋鎖定切換' : '綁定米菇') : boundDev === 'bro' ? '綁定阿珠' : '未綁定（初始讓使用者自選）'}</b>）</div>
+            <div style="font-size:12px;color:#5b5378;margin-bottom:8px;">
+              明天拿到米菇手機後，開啟 <code>?device=migu</code> 或點下方按鈕即可綁定米菇；未綁定裝置則先顯示選角畫面。
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" class="btn" id="btnBindThisDeviceMigu">📱 設本機為米菇專用</button>
+              <button type="button" class="btn warn" id="btnBindThisDeviceMiguStrict">🔒 設本機為米菇專用（並隱藏其他切換鈕）</button>
+              <button type="button" class="btn secondary" id="btnUnbindThisDevice">🔄 解除本機綁定（恢復自選）</button>
+              <button type="button" class="btn secondary" id="btnCopyMiguUrl">📋 複製米菇手機專用網址</button>
+            </div>
+            <div style="font-size:11px;color:#5b5378;margin-top:6px;word-break:break-all;">
+              米菇手機網址：<code>${miguDirectUrl}</code><br/>
+              米菇手機鎖定版網址：<code>${miguStrictUrl}</code>
             </div>
           </div>
 
@@ -1923,6 +2039,38 @@
             }).join('')}
           </div>
         `;
+
+        panel.querySelector('#btnBindThisDeviceMigu')?.addEventListener('click', () => {
+          localStorage.setItem(BOUND_DEVICE_KEY, 'sis');
+          localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
+          applyDeviceLockUi();
+          alert('已將此裝置設為「米菇專用」，下次開啟將自動進入米菇！');
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
+        panel.querySelector('#btnBindThisDeviceMiguStrict')?.addEventListener('click', () => {
+          localStorage.setItem(BOUND_DEVICE_KEY, 'sis');
+          localStorage.setItem(BOUND_DEVICE_STRICT_KEY, '1');
+          alert('已將此裝置鎖定為「米菇專用」，即將切換至米菇畫面。');
+          if (typeof window.setProfile === 'function') window.setProfile('sis');
+        });
+
+        panel.querySelector('#btnUnbindThisDevice')?.addEventListener('click', () => {
+          localStorage.removeItem(BOUND_DEVICE_KEY);
+          localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
+          applyDeviceLockUi();
+          alert('已解除本機綁定，下次開啟將先顯示選角畫面！');
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
+        panel.querySelector('#btnCopyMiguUrl')?.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(miguDirectUrl);
+            alert(`已複製米菇手機專用網址：\n${miguDirectUrl}`);
+          } catch (_) {
+            prompt('請複製以下網址到米菇手機開啟：', miguDirectUrl);
+          }
+        });
 
         panel.querySelector('#parentBuffStudentSelect')?.addEventListener('change', (e) => {
           const sel = document.querySelector('#parentSelect select');
@@ -1976,6 +2124,7 @@
         if (activeTab !== 'words') return;
 
         const profileKey = getCurrentProfileKey();
+        if (!profileKey) return;
         const targetStudent = getTargetStudentKey();
         const cfg = getBankConfigForProfile(targetStudent);
         const buffs = getSubjectBuffs(targetStudent);
@@ -2053,8 +2202,9 @@
         const who = getCurrentProfileKey();
         ['sis', 'bro', 'parent'].forEach((id) => {
           const btn = document.getElementById(id);
-          if (btn) btn.classList.toggle('active', id === who);
+          if (btn) btn.classList.toggle('active', Boolean(who) && id === who);
         });
+        applyDeviceLockUi();
       }
 
       function applyCustomizations() {
@@ -2062,9 +2212,26 @@
         removeDailyTaskTab();
         syncTopProfileButtons();
 
+        const who = getCurrentProfileKey();
+        const contentEl = document.getElementById('content');
+        const tabsEl = document.querySelector('.tabs');
+
+        if (!who) {
+          const hero = document.getElementById('heroName');
+          if (hero) hero.textContent = '請選擇身分';
+          const mascot = document.getElementById('mascot');
+          if (mascot) mascot.innerHTML = '';
+          updateHeaderStatsAndRank();
+          runWithoutObserver(() => renderProfilePicker(contentEl));
+          return;
+        }
+
+        if (tabsEl) tabsEl.classList.remove('hide');
+
         const hero = document.getElementById('heroName');
         if (hero) {
           hero.textContent = hero.textContent
+            .replaceAll('請選擇身分', who === 'sis' ? '米菇的競爭冒險' : who === 'bro' ? '阿珠的勇者冒險' : '家長後台')
             .replaceAll('姊姊的魔法冒險', '米菇的競爭冒險')
             .replaceAll('米菇的魔法冒險', '米菇的競爭冒險')
             .replaceAll('弟弟的勇者冒險', '阿珠的勇者冒險')
@@ -2082,19 +2249,19 @@
 
         const mascot = document.getElementById('mascot');
         if (mascot) {
-          const who = getCurrentProfileKey();
           const srcMap = {
             sis: 'assets/items/MIGU.jpg',
             bro: 'assets/items/TESLADIDI.jpg',
             parent: 'assets/items/mikelin8814.jpg'
           };
-          const src = srcMap[who] || srcMap.parent;
-          mascot.innerHTML = `<img src="${src}" alt="角色頭像" style="width:56px;height:56px;object-fit:cover;border-radius:12px;" onerror="this.style.display='none'">`;
+          const src = srcMap[who] || '';
+          mascot.innerHTML = src
+            ? `<img src="${src}" alt="角色頭像" style="width:56px;height:56px;object-fit:cover;border-radius:12px;" onerror="this.style.display='none'">`
+            : '';
         }
 
         updateHeaderStatsAndRank();
 
-        const contentEl = document.getElementById('content');
         runWithoutObserver(() => {
           replaceFamilyLabels(contentEl);
           enhanceSubjectsPanel(contentEl);
@@ -2119,7 +2286,9 @@
       window.addEventListener('DOMContentLoaded', () => {
         removeAdventureMapTab();
         removeDailyTaskTab();
-        document.body.dataset.profile = 'parent';
+
+        const initialProfile = resolveInitialProfileForDevice();
+        document.body.dataset.profile = initialProfile;
         syncTopProfileButtons();
 
         const staticJsonMap = [
@@ -2176,9 +2345,17 @@
         if (typeof window.setProfile === 'function') {
           const origSetProfile = window.setProfile;
           window.setProfile = function (...args) {
-            const nextProfile = args[0] || 'parent';
-            document.body.dataset.profile = nextProfile === 'parent' ? 'parent' : '';
-            const res = origSetProfile.apply(this, args);
+            let nextProfile = args[0];
+            if (!nextProfile) {
+              document.body.dataset.profile = '';
+              applyCustomizations();
+              return;
+            }
+            if (isStrictDeviceLockedToMigu() && nextProfile !== 'sis') {
+              nextProfile = 'sis';
+            }
+            document.body.dataset.profile = nextProfile;
+            const res = origSetProfile.apply(this, [nextProfile, ...args.slice(1)]);
             syncTopProfileButtons();
             pullProgressFromCloud(nextProfile);
             if (typeof window.tab === 'function') {
@@ -2193,22 +2370,33 @@
         if (typeof window.render === 'function') {
           const origRender = window.render;
           window.render = function (...args) {
+            if (!getCurrentProfileKey()) {
+              applyCustomizations();
+              return;
+            }
             const res = origRender.apply(this, args);
             applyCustomizations();
             return res;
           };
-          window.render();
+          applyCustomizations();
         } else {
           applyCustomizations();
         }
 
         setTimeout(() => {
-          if (typeof window.setProfile === 'function') {
-            window.setProfile('parent');
-          } else {
-            document.body.dataset.profile = 'parent';
+          const bootProfile = resolveInitialProfileForDevice();
+          if (!bootProfile) {
+            document.body.dataset.profile = '';
             syncTopProfileButtons();
-            pullProgressFromCloud('parent');
+            applyCustomizations();
+            return;
+          }
+          if (typeof window.setProfile === 'function') {
+            window.setProfile(bootProfile);
+          } else {
+            document.body.dataset.profile = bootProfile;
+            syncTopProfileButtons();
+            pullProgressFromCloud(bootProfile);
             if (typeof window.tab === 'function') {
               window.tab('words');
             } else {
