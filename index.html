@@ -106,6 +106,9 @@
       const MASTERED_MISTAKE_PREFIX = 'rivals_mastered_mistakes_v1_';
       const SUBJECT_BUFF_PREFIX = 'rivals_subject_buff_v1_';
       const ATTACK_BOOST_PREFIX = 'rivals_rank_attack_boost_v1_';
+      const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
+      const WAVE_SEEKER_PRICE_R = 200;
+      const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
 
       // ========== 雲端自動同步（Google Apps Script） ==========
       const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxW7SNAx5KcvZXZEEc_RP5HHe-KAm0UhBHMtmMKf5EVHTThN35t8sZj5ZKpuIHBdDF1tQ/exec';
@@ -327,6 +330,26 @@
         saveMistakeBook(profileKey, remaining);
       }
 
+      function getShopRedemptions(profileKey) {
+        try {
+          const raw = localStorage.getItem(SHOP_REDEEM_PREFIX + profileKey);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function appendShopRedemption(profileKey, entry) {
+        const list = getShopRedemptions(profileKey);
+        list.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          ...entry
+        });
+        localStorage.setItem(SHOP_REDEEM_PREFIX + profileKey, JSON.stringify(list.slice(0, 50)));
+      }
+
       function setCloudStatus(text, color = '#5b5378') {
         const panel = document.getElementById('cloudPanel');
         if (!panel) return;
@@ -361,7 +384,8 @@
           masteredMistakes: [...getMasteredSet(profileKey)],
           subjectBuffs: getSubjectBuffs(profileKey),
           attackBoostDate: today,
-          attackBoostMap: getAttackBoostMap(profileKey, today).map
+          attackBoostMap: getAttackBoostMap(profileKey, today).map,
+          shopRedemptions: getShopRedemptions(profileKey)
         };
       }
 
@@ -417,6 +441,9 @@
                 lockedSubject: typeof d.attackBoostMap.lockedSubject === 'string' ? d.attackBoostMap.lockedSubject : '',
                 used: Math.max(0, Number(d.attackBoostMap.used) || 0)
               }));
+            }
+            if (Array.isArray(d.shopRedemptions)) {
+              localStorage.setItem(SHOP_REDEEM_PREFIX + profileKey, JSON.stringify(d.shopRedemptions.slice(0, 50)));
             }
             updateHeaderStatsAndRank();
             setCloudStatus(`✅ 已載入雲端最新等級（${new Date().toLocaleTimeString()}）`, '#2b9348');
@@ -492,7 +519,7 @@
       }
 
       function adjustProgress(deltaKeys, deltaR, sourceLabel = '', options = {}) {
-        const profileKey = getCurrentProfileKey();
+        const profileKey = options.targetProfile || getCurrentProfileKey();
         const before = getProgress(profileKey);
         const beforeLv = calcLevelInfo(before.rCoins).lv;
 
@@ -514,6 +541,19 @@
           }
         }
         return { beforeLv, afterInfo, after, deltaR: after.rCoins - before.rCoins, deltaKeys: after.keys - before.keys };
+      }
+
+      function setExactRCoins(profileKey, newRCoins, sourceLabel = '家長修改R幣') {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const before = getProgress(target);
+        const beforeLv = calcLevelInfo(before.rCoins).lv;
+        const cleanR = Math.max(0, Math.round(Number(newRCoins) || 0));
+
+        saveProgress(target, { keys: before.keys, rCoins: cleanR });
+        const afterInfo = calcLevelInfo(cleanR);
+        updateHeaderStatsAndRank();
+        pushProgressToCloud(target, sourceLabel);
+        return { before, cleanR, beforeLv, afterInfo };
       }
 
       function addRewards(addKeys, addR, sourceLabel = '') {
@@ -1396,6 +1436,147 @@
         });
       }
 
+      function hideLegacyShopContent(root, keepPanel) {
+        if (!root) return;
+        Array.from(root.children).forEach((child) => {
+          if (child === keepPanel) {
+            child.style.removeProperty('display');
+            return;
+          }
+          if (child.id && child.id.startsWith('rivals')) return;
+          child.style.setProperty('display', 'none', 'important');
+        });
+      }
+
+      function restoreLegacyShopContent(root) {
+        if (!root) return;
+        Array.from(root.children).forEach((child) => {
+          if (child.style && child.style.getPropertyValue('display') === 'none') {
+            child.style.removeProperty('display');
+          }
+        });
+      }
+
+      function renderShopRedeemPanel(root) {
+        if (!root) return;
+        const who = getCurrentProfileKey();
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        const existing = root.querySelector('#rivalsShopRedeemPanel');
+
+        if (activeTab !== 'shop') {
+          if (existing) existing.remove();
+          restoreLegacyShopContent(root);
+          return;
+        }
+
+        if (who !== 'sis' && who !== 'bro') {
+          if (existing) existing.remove();
+          restoreLegacyShopContent(root);
+          return;
+        }
+
+        const prog = getProgress(who);
+        const records = getShopRedemptions(who);
+
+        let panel = existing;
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'rivalsShopRedeemPanel';
+          panel.className = 'card';
+          panel.style.cssText = 'margin-bottom:14px;border:2px solid #6c4ce6;background:#faf8ff;';
+          root.prepend(panel);
+        }
+
+        hideLegacyShopContent(root, panel);
+
+        panel.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">🎁 R幣兌換專區</h3>
+              <div style="font-size:13px;color:#5b5378;">目前可用 R幣：<b>${prog.rCoins}</b> 顆</div>
+            </div>
+          </div>
+
+          <div style="display:grid;gap:12px;">
+            <div class="card" style="padding:12px;box-shadow:none;border:1px solid #d7cef0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+              <div style="display:flex;align-items:center;gap:12px;min-width:240px;">
+                <img src="${WAVE_SEEKER_IMG_SRC}" alt="波導探求者" style="width:52px;height:72px;object-fit:contain;border-radius:8px;background:#f6f4fc;padding:2px;" onerror="this.style.display='none'">
+                <div>
+                  <div style="font-weight:700;font-size:15px;">1. 買入 波導探求者</div>
+                  <div style="font-size:13px;color:#5b5378;">買一份要 <b>${WAVE_SEEKER_PRICE_R}</b> R幣</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label style="font-size:13px;font-weight:700;">份數：</label>
+                <input id="waveSeekerQtyInput" type="number" min="1" max="50" value="1" class="quiz-input" style="width:84px;text-align:center;" />
+                <button id="btnConfirmWaveSeeker" type="button" class="btn green">確認兌換</button>
+              </div>
+            </div>
+
+            <div class="card" style="padding:12px;box-shadow:none;border:1px solid #d7cef0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <div style="font-weight:700;font-size:15px;">2. R幣兌換實體R幣</div>
+                <div style="font-size:13px;color:#5b5378;">在後方方格自行填入要兌換的 R幣數量（1:1 扣除）</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <input id="physicalRCoinInput" type="number" min="1" step="1" placeholder="輸入數量" class="quiz-input" style="width:120px;text-align:center;" />
+                <button id="btnConfirmPhysicalRCoin" type="button" class="btn">確認兌換</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="shopRedeemStatus" style="margin-top:10px;font-size:13px;font-weight:700;color:#2b9348;"></div>
+
+          ${records.length ? `
+            <div style="margin-top:12px;font-size:12px;color:#5b5378;">
+              <b>近期兌換紀錄：</b>
+              ${records.slice(0, 5).map((r) => `<div style="margin-top:2px;">• ${r.time}｜${r.label}（-${r.costR} R幣）</div>`).join('')}
+            </div>
+          ` : ''}
+        `;
+
+        const statusEl = panel.querySelector('#shopRedeemStatus');
+
+        panel.querySelector('#btnConfirmWaveSeeker')?.addEventListener('click', () => {
+          const qty = Math.floor(Number(panel.querySelector('#waveSeekerQtyInput')?.value || 0));
+          if (!Number.isFinite(qty) || qty <= 0) {
+            alert('請先輸入有效的購買份數（至少 1 份）。');
+            return;
+          }
+          const cost = qty * WAVE_SEEKER_PRICE_R;
+          const current = getProgress(who);
+          if (current.rCoins < cost) {
+            alert(`R幣不足！買 ${qty} 份波導探求者需要 ${cost} R幣，目前只有 ${current.rCoins} R幣。`);
+            return;
+          }
+          if (!confirm(`確認花費 ${cost} R幣買入「波導探求者」${qty} 份？`)) return;
+
+          adjustProgress(0, -cost, `買入波導探求者 x${qty}`);
+          appendShopRedemption(who, { type: 'wave_seeker', qty, costR: cost, label: `買入 波導探求者 x${qty}` });
+          if (statusEl) statusEl.textContent = `✅ 已兌換「波導探求者」x${qty}（扣除 ${cost} R幣）。`;
+          runWithoutObserver(() => renderShopRedeemPanel(root));
+        });
+
+        panel.querySelector('#btnConfirmPhysicalRCoin')?.addEventListener('click', () => {
+          const qty = Math.floor(Number(panel.querySelector('#physicalRCoinInput')?.value || 0));
+          if (!Number.isFinite(qty) || qty <= 0) {
+            alert('請在方格中填入要兌換的實體R幣數量（至少 1）。');
+            return;
+          }
+          const current = getProgress(who);
+          if (current.rCoins < qty) {
+            alert(`R幣不足！兌換 ${qty} 顆實體R幣需要 ${qty} R幣，目前只有 ${current.rCoins} R幣。`);
+            return;
+          }
+          if (!confirm(`確認將 ${qty} R幣兌換為實體R幣 ${qty} 顆？`)) return;
+
+          adjustProgress(0, -qty, `兌換實體R幣 x${qty}`);
+          appendShopRedemption(who, { type: 'physical_rcoin', qty, costR: qty, label: `R幣兌換實體R幣 x${qty}` });
+          if (statusEl) statusEl.textContent = `✅ 已兌換實體R幣 ${qty} 顆（扣除 ${qty} R幣）。`;
+          runWithoutObserver(() => renderShopRedeemPanel(root));
+        });
+      }
+
       function renderSubjectBuffBanner(root, profileKey) {
         if (!root) return;
         const buffs = getSubjectBuffs(profileKey);
@@ -1437,6 +1618,8 @@
         }
 
         const targetStudent = getTargetStudentKey();
+        const targetLabel = targetStudent === 'bro' ? '阿珠（小四）' : '米菇（國三）';
+        const targetProg = getProgress(targetStudent);
         const buffs = getSubjectBuffs(targetStudent);
         const options = [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 80, 100];
 
@@ -1452,7 +1635,7 @@
         panel.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
             <div>
-              <h3 style="margin:0;">⚡ 家長設定：課目 R幣 BUFF</h3>
+              <h3 style="margin:0;">⚡ 家長設定：R幣修改與課目 BUFF</h3>
               <div style="font-size:13px;opacity:.8;">基礎：答對 +${BASE_CORRECT_R} R幣、答錯固定 ${BASE_WRONG_R} R幣。BUFF 只乘在答對 R幣，答錯不受影響。</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
@@ -1463,6 +1646,23 @@
               <button type="button" class="btn green" id="btnSaveParentBuffs">儲存課目 BUFF</button>
             </div>
           </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="font-weight:700;margin-bottom:8px;">💰 修改 ${targetLabel} 的 R幣（目前：<b>${targetProg.rCoins}</b> 顆）</div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
+                <span>直接設為：</span>
+                <input id="parentSetRCoinInput" type="number" min="0" step="1" value="${targetProg.rCoins}" class="quiz-input" style="width:120px;text-align:center;" />
+                <button id="btnApplySetRCoin" type="button" class="btn">套用總數</button>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
+                <span>增減調整（可負數）：</span>
+                <input id="parentDeltaRCoinInput" type="number" step="1" placeholder="例如 +50 或 -20" class="quiz-input" style="width:140px;text-align:center;" />
+                <button id="btnApplyDeltaRCoin" type="button" class="btn green">套用增減</button>
+              </label>
+            </div>
+          </div>
+
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
             ${SUBJECT_META.map((m) => {
               const cur = buffs[m.key] || 0;
@@ -1486,6 +1686,31 @@
             sel.value = e.target.value;
             sel.dispatchEvent(new Event('change'));
           }
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
+        panel.querySelector('#btnApplySetRCoin')?.addEventListener('click', () => {
+          const raw = Number(panel.querySelector('#parentSetRCoinInput')?.value);
+          if (!Number.isFinite(raw) || raw < 0) {
+            alert('請輸入 0 以上的 R幣數量。');
+            return;
+          }
+          const res = setExactRCoins(targetStudent, raw, `家長設定R幣為 ${Math.round(raw)}`);
+          alert(`已將 ${targetLabel} 的 R幣從 ${res.before.rCoins} 修改為 ${res.cleanR}（Lv.${res.afterInfo.lv} ${res.afterInfo.rankObj.name}）。`);
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
+        panel.querySelector('#btnApplyDeltaRCoin')?.addEventListener('click', () => {
+          const raw = Number(panel.querySelector('#parentDeltaRCoinInput')?.value);
+          if (!Number.isFinite(raw) || Math.round(raw) === 0) {
+            alert('請輸入非 0 的增減數量（例如 50 或 -20）。');
+            return;
+          }
+          const delta = Math.round(raw);
+          const beforeR = getProgress(targetStudent).rCoins;
+          const nextR = Math.max(0, beforeR + delta);
+          const res = setExactRCoins(targetStudent, nextR, `家長調整R幣 ${delta >= 0 ? '+' : ''}${delta}`);
+          alert(`已調整 ${targetLabel} 的 R幣：${beforeR} → ${res.cleanR}（Lv.${res.afterInfo.lv} ${res.afterInfo.rankObj.name}）。`);
           runWithoutObserver(() => renderParentBuffSettings(root));
         });
 
@@ -1612,6 +1837,7 @@
           replaceFamilyLabels(contentEl);
           enhanceSubjectsPanel(contentEl);
           renderMistakeBookPanel(contentEl);
+          renderShopRedeemPanel(contentEl);
           renderParentBuffSettings(contentEl);
           hideUnitTipBox();
         });
