@@ -107,6 +107,8 @@
       const SUBJECT_BUFF_PREFIX = 'rivals_subject_buff_v1_';
       const ATTACK_BOOST_PREFIX = 'rivals_rank_attack_boost_v1_';
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
+      const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
+      const RECENT_VOCAB_PREFIX = 'rivals_recent_vocab_v1_';
       const WAVE_SEEKER_PRICE_R = 200;
       const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
 
@@ -120,6 +122,30 @@
         { key: 'science', label: '🔬 自然', match: '自然' },
         { key: 'social', label: '🌍 社會', match: '社會' }
       ];
+
+      function getRecentSet(prefix, key) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(prefix + key) || '[]');
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function saveRecentSet(prefix, key, set) {
+        localStorage.setItem(prefix + key, JSON.stringify([...set]));
+      }
+
+      function addRecentIds(prefix, key, ids) {
+        const set = getRecentSet(prefix, key);
+        ids.forEach((id) => {
+          if (id !== undefined && id !== null && String(id) !== '') {
+            set.add(String(id));
+          }
+        });
+        saveRecentSet(prefix, key, set);
+        return set;
+      }
 
       function removeAdventureMapTab() {
         document.querySelectorAll('.tabs [data-tab="map"]').forEach((el) => el.remove());
@@ -900,35 +926,75 @@
 
       function pickRandomQuestions(bank, subjectKey, count = 5, profileKey = getCurrentProfileKey()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
+        const recentKey = `${profileKey}_${subjectKey}`;
+        const recentSet = getRecentSet(RECENT_SUBJ_PREFIX, recentKey);
         const list = (bank && bank[subjectKey]) || [];
-        const available = list.filter((item) => !cooldownSet.has(`subj:${item.id}`));
 
-        if (available.length > 10) {
+        const notWrong = list.filter((item) => !cooldownSet.has(`subj:${item.id}`));
+        const freshPool = notWrong.filter((item) => !recentSet.has(String(item.id)));
+
+        if (freshPool.length < count && notWrong.length > 0) {
+          const newRecent = new Set();
+          const picked = [...shuffleArray(freshPool)];
+          const needed = Math.min(count, notWrong.length) - picked.length;
+
+          if (needed > 0) {
+            const usedIds = new Set(picked.map((x) => String(x.id)));
+            const rest = shuffleArray(notWrong.filter((x) => !usedIds.has(String(x.id))));
+            picked.push(...rest.slice(0, needed));
+          }
+
+          picked.forEach((x) => newRecent.add(String(x.id)));
+          saveRecentSet(RECENT_SUBJ_PREFIX, recentKey, newRecent);
+
           return {
-            items: shuffleArray(available).slice(0, Math.min(count, available.length)),
-            blockedCount: list.length - available.length
+            items: picked,
+            blockedCount: list.length - notWrong.length,
+            cycleReset: true
           };
         }
 
-        if (typeof window.getDynamicQuestions === 'function') {
+        if (freshPool.length < count && typeof window.getDynamicQuestions === 'function') {
           const dynamicResult = window.getDynamicQuestions(profileKey, subjectKey, count, cooldownSet);
           if (dynamicResult && Array.isArray(dynamicResult.items) && dynamicResult.items.length > 0) {
             return dynamicResult;
           }
         }
 
+        const picked = shuffleArray(freshPool).slice(0, Math.min(count, freshPool.length));
+        addRecentIds(RECENT_SUBJ_PREFIX, recentKey, picked.map((x) => String(x.id)));
+
         return {
-          items: shuffleArray(available).slice(0, Math.min(count, available.length)),
-          blockedCount: list.length - available.length
+          items: picked,
+          blockedCount: list.length - notWrong.length,
+          cycleReset: false
         };
       }
 
       function generateVocabQuizFrom20(list, pool, questionCount = 12, profileKey = getCurrentProfileKey()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
+        const recentSet = getRecentSet(RECENT_VOCAB_PREFIX, profileKey);
         const availableList = list.filter((item) => !cooldownSet.has(`vocab:${item.word.toLowerCase()}`));
-        const selectedItems = shuffleArray(availableList).slice(0, Math.min(questionCount, availableList.length));
-        const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
 
+        const freshList = availableList.filter((item) => !recentSet.has(item.word.toLowerCase()));
+        let selectedItems = [];
+
+        if (freshList.length < questionCount && availableList.length > 0) {
+          selectedItems = [...shuffleArray(freshList)];
+          const needed = Math.min(questionCount, availableList.length) - selectedItems.length;
+          if (needed > 0) {
+            const usedWords = new Set(selectedItems.map((x) => x.word.toLowerCase()));
+            const rest = shuffleArray(availableList.filter((x) => !usedWords.has(x.word.toLowerCase())));
+            selectedItems.push(...rest.slice(0, needed));
+          }
+          const newRecent = new Set(selectedItems.map((x) => x.word.toLowerCase()));
+          saveRecentSet(RECENT_VOCAB_PREFIX, profileKey, newRecent);
+        } else {
+          selectedItems = shuffleArray(freshList).slice(0, Math.min(questionCount, freshList.length));
+          addRecentIds(RECENT_VOCAB_PREFIX, profileKey, selectedItems.map((x) => x.word.toLowerCase()));
+        }
+
+        const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
         return selectedItems.map((item, idx) => {
           const type = types[idx % types.length];
           const shuffledType = types[Math.floor(Math.random() * types.length)];
@@ -1234,7 +1300,7 @@
                 </span>
               </div>
               <div style="font-size:13px;opacity:.8;margin-top:4px;">
-                本次抽 ${questions.length} 題（今日錯題鎖定 ${pickedPack.blockedCount} 題）｜答對 +${rewardR} R幣（基礎 5 × ${1 + eff.totalPct / 100}，+1 鑰匙），答錯固定 ${BASE_WRONG_R} R幣
+                本次抽 ${questions.length} 題（今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜答對 +${rewardR} R幣（基礎 5 × ${1 + eff.totalPct / 100}，+1 鑰匙），答錯固定 ${BASE_WRONG_R} R幣
               </div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -1871,19 +1937,42 @@
           { profile: 'bro', subject: 'social', url: 'data/e4_social.json' }
         ];
         staticJsonMap.forEach(({ profile, subject, url }) => {
-          fetch(url)
+          fetch(`${url}?v=${Date.now()}`)
             .then((r) => (r.ok ? r.json() : null))
-            .then((items) => {
-              if (!Array.isArray(items) || !items.length) return;
-              const targetBank = profile === 'bro' ? window.RIVALS_ELEM4_QUESTION_BANKS : window.RIVALS_JHS9_QUESTION_BANKS;
+            .then((data) => {
+              const items = Array.isArray(data)
+                ? data
+                : (data && Array.isArray(data.questions) ? data.questions : []);
+              if (!items.length) return;
+
+              const targetBank = profile === 'bro'
+                ? window.RIVALS_ELEM4_QUESTION_BANKS
+                : window.RIVALS_JHS9_QUESTION_BANKS;
+
               if (targetBank && Array.isArray(targetBank[subject])) {
                 const existIds = new Set(targetBank[subject].map((x) => x.id));
+                let added = 0;
                 items.forEach((it) => {
-                  if (!existIds.has(it.id)) targetBank[subject].push(it);
+                  if (!it || !it.id || existIds.has(it.id)) return;
+                  const normalized = {
+                    ...it,
+                    explain: it.explain ?? it.exp ?? ''
+                  };
+                  targetBank[subject].push(normalized);
+                  existIds.add(it.id);
+                  added += 1;
                 });
+
+                const curWho = getCurrentProfileKey();
+                const curPanel = document.querySelector('#rivalsSubjectQuizPanel');
+                if (added > 0 && curWho === profile && curPanel && curPanel.dataset.subjectKey === subject) {
+                  const contentEl = document.getElementById('content');
+                  const count = Number(curPanel.querySelector('#quizCountSelect')?.value || 5);
+                  runWithoutObserver(() => renderSubjectQuizPanel(contentEl, subject, count));
+                }
               }
             })
-            .catch(() => {});
+            .catch((err) => console.warn(`載入題庫失敗: ${url}`, err));
         });
 
         if (typeof window.render === 'function') {
