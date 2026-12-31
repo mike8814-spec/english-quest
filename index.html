@@ -115,12 +115,12 @@
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
       const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
       const RECENT_VOCAB_PREFIX = 'rivals_recent_vocab_v1_';
+      const RECENT_QUEUE_LIMIT = 12;
       const BOUND_DEVICE_KEY = 'rivals_bound_device_v1';
       const BOUND_DEVICE_STRICT_KEY = 'rivals_bound_device_strict_v1';
       const WAVE_SEEKER_PRICE_R = 200;
       const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
 
-      // ========== 裝置起始角色判斷（未綁定時回傳 ''，讓使用者自己選） ==========
       function resolveInitialProfileForDevice() {
         try {
           const params = new URLSearchParams(window.location.search);
@@ -197,7 +197,6 @@
         });
       }
 
-      // ========== 雲端自動同步（Google Apps Script） ==========
       const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxW7SNAx5KcvZXZEEc_RP5HHe-KAm0UhBHMtmMKf5EVHTThN35t8sZj5ZKpuIHBdDF1tQ/exec';
 
       const SUBJECT_META = [
@@ -207,7 +206,7 @@
         { key: 'science', label: '🔬 自然', match: '自然' },
         { key: 'social', label: '🌍 社會', match: '社會' }
       ];
-      const ENABLED_SUBJECT_KEYS = new Set(['chinese']);
+      const ENABLED_SUBJECT_KEYS = new Set(['chinese', 'english', 'science']);
 
       function isSubjectEnabled(subjectKey) {
         return ENABLED_SUBJECT_KEYS.has(subjectKey);
@@ -299,28 +298,17 @@
         drawGrid();
       }
 
-      function getRecentSet(prefix, key) {
+      function getRecentQueue(prefix, key) {
         try {
           const arr = JSON.parse(localStorage.getItem(prefix + key) || '[]');
-          return new Set(Array.isArray(arr) ? arr : []);
+          return Array.isArray(arr) ? arr.map(String) : [];
         } catch (e) {
-          return new Set();
+          return [];
         }
       }
 
-      function saveRecentSet(prefix, key, set) {
-        localStorage.setItem(prefix + key, JSON.stringify([...set]));
-      }
-
-      function addRecentIds(prefix, key, ids) {
-        const set = getRecentSet(prefix, key);
-        ids.forEach((id) => {
-          if (id !== undefined && id !== null && String(id) !== '') {
-            set.add(String(id));
-          }
-        });
-        saveRecentSet(prefix, key, set);
-        return set;
+      function saveRecentQueue(prefix, key, queue) {
+        localStorage.setItem(prefix + key, JSON.stringify(queue.slice(-RECENT_QUEUE_LIMIT)));
       }
 
       function removeAdventureMapTab() {
@@ -766,7 +754,7 @@
       window.rivalsAdjustProgress = adjustProgress;
       window.rivalsGetLevelInfo = () => calcLevelInfo(getProgress().rCoins);
 
-      // 米菇專屬：國中必考 2000 單字 + 常考片語精選池
+      // 米菇專屬：國中必考 2000 單字 + 常考片語精選池（完整保留）
       window.RIVALS_JHS_VOCAB_POOL = [
         { word: 'environment', pos: 'n.', zh: '環境', ex: 'We must protect our ____.' },
         { word: 'make up one\'s mind', pos: 'phr.', zh: '下定決心', ex: 'Have you ____ ____ ____ ____ yet?' },
@@ -1115,75 +1103,89 @@
         };
       }
 
-      function pickRandomQuestions(bank, subjectKey, count = 5, profileKey = getCurrentProfileKey()) {
+      function pickRandomQuestions(bank, subjectKey, count = 5, profileKey = getCurrentProfileKey(), excludeIds = new Set()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
         const recentKey = `${profileKey || 'sis'}_${subjectKey}`;
-        const recentSet = getRecentSet(RECENT_SUBJ_PREFIX, recentKey);
+        const queue = getRecentQueue(RECENT_SUBJ_PREFIX, recentKey);
         const list = (bank && bank[subjectKey]) || [];
 
         const notWrong = list.filter((item) => !cooldownSet.has(`subj:${item.id}`));
-        const freshPool = notWrong.filter((item) => !recentSet.has(String(item.id)));
+        const safeWindow = Math.max(0, notWrong.length - Math.min(count, Math.max(1, notWrong.length - 1)));
+        const blockedByHistory = new Set(queue.slice(-safeWindow));
 
-        if (freshPool.length < count && notWrong.length > 0) {
-          const newRecent = new Set();
-          const picked = [...shuffleArray(freshPool)];
-          const needed = Math.min(count, notWrong.length) - picked.length;
+        let candidates = notWrong.filter(
+          (item) => !excludeIds.has(String(item.id)) && !blockedByHistory.has(String(item.id))
+        );
 
-          if (needed > 0) {
-            const usedIds = new Set(picked.map((x) => String(x.id)));
-            const rest = shuffleArray(notWrong.filter((x) => !usedIds.has(String(x.id))));
-            picked.push(...rest.slice(0, needed));
-          }
+        let cycleReset = false;
 
-          picked.forEach((x) => newRecent.add(String(x.id)));
-          saveRecentSet(RECENT_SUBJ_PREFIX, recentKey, newRecent);
-
-          return {
-            items: picked,
-            blockedCount: list.length - notWrong.length,
-            cycleReset: true
-          };
+        if (candidates.length < count) {
+          const fallback = notWrong.filter((item) => !excludeIds.has(String(item.id)));
+          const existingIds = new Set(candidates.map((x) => String(x.id)));
+          candidates = [...candidates, ...shuffleArray(fallback.filter((x) => !existingIds.has(String(x.id))))];
         }
 
-        if (freshPool.length < count && typeof window.getDynamicQuestions === 'function') {
-          const dynamicResult = window.getDynamicQuestions(profileKey, subjectKey, count, cooldownSet);
-          if (dynamicResult && Array.isArray(dynamicResult.items) && dynamicResult.items.length > 0) {
-            return dynamicResult;
-          }
+        if (candidates.length < count && typeof window.getDynamicQuestions === 'function') {
+          const dynamicResult = window.getDynamicQuestions(profileKey, subjectKey, count * 2, cooldownSet);
+          const dynItems = (dynamicResult && Array.isArray(dynamicResult.items)) ? dynamicResult.items : [];
+          const existingIds = new Set(candidates.map((x) => String(x.id)));
+          dynItems.forEach((it) => {
+            if (it && !existingIds.has(String(it.id)) && !excludeIds.has(String(it.id))) {
+              candidates.push(it);
+              existingIds.add(String(it.id));
+            }
+          });
         }
 
-        const picked = shuffleArray(freshPool).slice(0, Math.min(count, freshPool.length));
-        addRecentIds(RECENT_SUBJ_PREFIX, recentKey, picked.map((x) => String(x.id)));
+        if (candidates.length === 0 && notWrong.length > 0) {
+          candidates = shuffleArray(notWrong);
+          cycleReset = true;
+        }
+
+        const picked = shuffleArray(candidates).slice(0, Math.min(count, candidates.length));
+        const nextQueue = [
+          ...queue.filter((id) => !picked.some((p) => String(p.id) === id)),
+          ...picked.map((p) => String(p.id))
+        ];
+        saveRecentQueue(RECENT_SUBJ_PREFIX, recentKey, nextQueue);
 
         return {
           items: picked,
           blockedCount: list.length - notWrong.length,
-          cycleReset: false
+          cycleReset
         };
       }
 
-      function generateVocabQuizFrom20(list, pool, questionCount = 12, profileKey = getCurrentProfileKey()) {
+      function generateVocabQuizFrom20(list, pool, questionCount = 12, profileKey = getCurrentProfileKey(), excludeWords = new Set()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
-        const recentSet = getRecentSet(RECENT_VOCAB_PREFIX, profileKey || 'sis');
+        const recentKey = profileKey || 'sis';
+        const queue = getRecentQueue(RECENT_VOCAB_PREFIX, recentKey);
         const availableList = list.filter((item) => !cooldownSet.has(`vocab:${item.word.toLowerCase()}`));
 
-        const freshList = availableList.filter((item) => !recentSet.has(item.word.toLowerCase()));
-        let selectedItems = [];
+        const safeWindow = Math.max(0, availableList.length - Math.min(questionCount, Math.max(1, availableList.length - 1)));
+        const blockedByHistory = new Set(queue.slice(-safeWindow));
 
-        if (freshList.length < questionCount && availableList.length > 0) {
-          selectedItems = [...shuffleArray(freshList)];
-          const needed = Math.min(questionCount, availableList.length) - selectedItems.length;
-          if (needed > 0) {
-            const usedWords = new Set(selectedItems.map((x) => x.word.toLowerCase()));
-            const rest = shuffleArray(availableList.filter((x) => !usedWords.has(x.word.toLowerCase())));
-            selectedItems.push(...rest.slice(0, needed));
-          }
-          const newRecent = new Set(selectedItems.map((x) => x.word.toLowerCase()));
-          saveRecentSet(RECENT_VOCAB_PREFIX, profileKey || 'sis', newRecent);
-        } else {
-          selectedItems = shuffleArray(freshList).slice(0, Math.min(questionCount, freshList.length));
-          addRecentIds(RECENT_VOCAB_PREFIX, profileKey || 'sis', selectedItems.map((x) => x.word.toLowerCase()));
+        let candidates = availableList.filter((item) => {
+          const w = item.word.toLowerCase();
+          return !excludeWords.has(w) && !blockedByHistory.has(w);
+        });
+
+        if (candidates.length < questionCount) {
+          const fallback = availableList.filter((item) => !excludeWords.has(item.word.toLowerCase()));
+          const existing = new Set(candidates.map((x) => x.word.toLowerCase()));
+          candidates = [...candidates, ...shuffleArray(fallback.filter((x) => !existing.has(x.word.toLowerCase())))];
         }
+
+        if (!candidates.length && availableList.length) {
+          candidates = shuffleArray(availableList);
+        }
+
+        const selectedItems = shuffleArray(candidates).slice(0, Math.min(questionCount, candidates.length));
+        const nextQueue = [
+          ...queue.filter((w) => !selectedItems.some((item) => item.word.toLowerCase() === w)),
+          ...selectedItems.map((item) => item.word.toLowerCase())
+        ];
+        saveRecentQueue(RECENT_VOCAB_PREFIX, recentKey, nextQueue);
 
         const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
         return selectedItems.map((item, idx) => {
@@ -1347,7 +1349,8 @@
 
         const startQuiz = () => {
           if (!state.study20.length) return;
-          const qs = generateVocabQuizFrom20(state.study20, cfg.pool, 12, who);
+          const prevWords = new Set(state.questions.map((q) => String(q.vocabKey || '').toLowerCase()).filter(Boolean));
+          const qs = generateVocabQuizFrom20(state.study20, cfg.pool, 12, who, prevWords);
           if (!qs.length) {
             alert('這批 20 字今天都已進入錯題冷卻，請明天再考或重新抽一批單字！');
             return;
@@ -1470,10 +1473,17 @@
           root.appendChild(panel);
         }
 
+        const prevIds = new Set(
+          String(panel.dataset.lastIds || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        );
         panel.dataset.subjectKey = safeSubjectKey;
         delete panel.dataset.submitted;
-        const pickedPack = pickRandomQuestions(cfg.bank, safeSubjectKey, count, profileKey);
+        const pickedPack = pickRandomQuestions(cfg.bank, safeSubjectKey, count, profileKey, prevIds);
         const questions = pickedPack.items;
+        panel.dataset.lastIds = questions.map((q) => q.id).join(',');
         const storageKey = `${cfg.storagePrefix}_${safeSubjectKey}_cleared`;
         const cleared = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
 
@@ -1509,13 +1519,22 @@
             <div style="display:grid;gap:12px;">
               ${questions.map((item, idx) => {
                 const isHw = isHandwritingQuestion(item);
-                const ansDisplay = item.ansText || (Array.isArray(item.opts) ? `${['A', 'B', 'C', 'D'][item.ans]}. ${item.opts[item.ans]}` : '');
+                const isTF = item.type === 'true_false';
+                const optsList = Array.isArray(item.opts) && item.opts.length
+                  ? item.opts
+                  : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : []));
+                const ansIdx = typeof item.ans === 'number'
+                  ? item.ans
+                  : (typeof item.answer_index === 'number' ? item.answer_index : optsList.indexOf(item.answer));
+                const ansDisplay = isTF
+                  ? (item.answer || (typeof item.answer_bool === 'boolean' ? (item.answer_bool ? '是' : '非') : (optsList[ansIdx] || '是')))
+                  : (item.ansText || (ansIdx >= 0 && optsList[ansIdx] !== undefined ? `${['A', 'B', 'C', 'D'][ansIdx]}. ${optsList[ansIdx]}` : (item.answer || '')));
                 return `
                   <div class="card hw-q-card" data-qidx="${idx}" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
                     <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:4px;">
-                      第 ${idx + 1} 題・${item.topic} ${isHw ? '✍️ 手寫題' : ''} ${cleared.has(item.id) ? '✅ 已通關' : ''}
+                      第 ${idx + 1} 題・${item.topic || '綜合'} ${isTF ? '⭕❌ 是非題' : ''} ${isHw ? '✍️ 手寫題' : ''} ${cleared.has(item.id) ? '✅ 已通關' : ''}
                     </div>
-                    <div style="font-weight:700;margin-bottom:8px;">${item.q}</div>
+                    <div style="font-weight:700;margin-bottom:8px;">${item.q || item.question || ''}</div>
                     ${isHw ? `
                       <div class="hw-box">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
@@ -1536,12 +1555,21 @@
                           <span class="hw-judge-state" style="font-size:12px;font-weight:700;align-self:center;color:#5b5378;">尚未自評</span>
                         </div>
                       </div>
+                    ` : isTF ? `
+                      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        ${['是', '非'].map((tfLabel) => `
+                          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:8px 16px;border-radius:10px;background:#f6f4fc;font-weight:700;">
+                            <input type="radio" name="subj_q_${idx}" value="${tfLabel}" />
+                            <span>${tfLabel === '是' ? '⭕ 是' : '❌ 非'}</span>
+                          </label>
+                        `).join('')}
+                      </div>
                     ` : `
                       <div style="display:grid;gap:6px;">
-                        ${(item.opts || []).map((opt, oIdx) => `
+                        ${optsList.map((opt, oIdx) => `
                           <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
                             <input type="radio" name="subj_q_${idx}" value="${oIdx}" />
-                            <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
+                            <span>${['A', 'B', 'C', 'D'][oIdx] || (oIdx + 1)}. ${opt}</span>
                           </label>
                         `).join('')}
                       </div>
@@ -1652,28 +1680,52 @@
             }
 
             const checked = panel.querySelector(`input[name="subj_q_${idx}"]:checked`);
-            const picked = checked ? Number(checked.value) : -1;
+            const isTF = item.type === 'true_false';
+            const optsList = Array.isArray(item.opts) && item.opts.length
+              ? item.opts
+              : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : []));
+            const qText = item.q || item.question || '';
+            const explainText = item.explain || item.exp || item.explanation || '';
+
+            let isCorrect = false;
+            let correctLabel = '';
+
+            if (isTF) {
+              const pickedTF = checked ? checked.value : '';
+              const expectedTF = item.answer || (typeof item.answer_bool === 'boolean' ? (item.answer_bool ? '是' : '非') : '是');
+              correctLabel = expectedTF;
+              isCorrect = pickedTF === expectedTF;
+            } else {
+              const picked = checked ? Number(checked.value) : -1;
+              const expectedIdx = typeof item.ans === 'number'
+                ? item.ans
+                : (typeof item.answer_index === 'number' ? item.answer_index : optsList.indexOf(item.answer));
+              correctLabel = expectedIdx >= 0 && optsList[expectedIdx] !== undefined
+                ? `${['A', 'B', 'C', 'D'][expectedIdx] || (expectedIdx + 1)}. ${optsList[expectedIdx]}`
+                : (item.answer || '');
+              isCorrect = expectedIdx >= 0 && picked === expectedIdx;
+            }
 
             fb.style.display = 'block';
-            if (picked === item.ans) {
+            if (isCorrect) {
               correctCount += 1;
               cleared.add(item.id);
               fb.style.color = '#2b9348';
-              fb.textContent = `✅ 答對了（+${rewardR} R幣）！解析：${item.explain}`;
+              fb.textContent = `✅ 答對了（+${rewardR} R幣）！解析：${explainText}`;
             } else {
               wrongCount += 1;
               newlyWrongIds.push(`subj:${item.id}`);
               newlyWrongEntries.push({
                 key: `subj:${item.id}`,
                 subject: meta.label,
-                topic: item.topic,
-                q: item.q,
-                opts: item.opts,
-                ansText: `${['A', 'B', 'C', 'D'][item.ans]}. ${item.opts[item.ans]}`,
-                explain: item.explain
+                topic: item.topic || '綜合',
+                q: qText,
+                opts: optsList,
+                ansText: correctLabel,
+                explain: explainText
               });
               fb.style.color = '#d9485f';
-              fb.textContent = `❌ 答錯了（${BASE_WRONG_R} R幣，今日鎖定）｜正解為 ${['A', 'B', 'C', 'D'][item.ans]}。解析：${item.explain}`;
+              fb.textContent = `❌ 答錯了（${BASE_WRONG_R} R幣，今日鎖定）｜正解為 ${correctLabel}。解析：${explainText}`;
             }
           });
 
@@ -2321,9 +2373,20 @@
                 let added = 0;
                 items.forEach((it) => {
                   if (!it || !it.id || existIds.has(it.id)) return;
+                  const optsNorm = Array.isArray(it.opts)
+                    ? it.opts
+                    : (Array.isArray(it.options) ? it.options : (it.type === 'true_false' ? ['是', '非'] : []));
+                  const ansNorm = typeof it.ans === 'number'
+                    ? it.ans
+                    : (typeof it.answer_index === 'number'
+                      ? it.answer_index
+                      : (optsNorm.length ? optsNorm.indexOf(it.answer) : -1));
                   const normalized = {
                     ...it,
-                    explain: it.explain ?? it.exp ?? ''
+                    q: it.q ?? it.question ?? '',
+                    opts: optsNorm,
+                    ans: ansNorm,
+                    explain: it.explain ?? it.exp ?? it.explanation ?? ''
                   };
                   targetBank[subject].push(normalized);
                   existIds.add(it.id);
