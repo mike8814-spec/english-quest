@@ -62,7 +62,7 @@
     <div id="vipBanner" style="display:none;"></div>
   </section>
 
-  <nav class="tabs">
+  <nav class="tabs hide">
     <button class="btn secondary active" data-tab="words" onclick="tab('words')">📚 我的題庫</button>
     <button class="btn secondary" data-tab="review" onclick="tab('review')">🔁 錯題複習</button>
     <button class="btn secondary" data-tab="shop" onclick="tab('shop')">🛍️ 商店</button>
@@ -123,34 +123,42 @@
       const WAVE_SEEKER_PRICE_R = 200;
       const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
 
+      let userSelectedProfile = false;
+
       function resolveInitialProfileForDevice() {
         try {
           const params = new URLSearchParams(window.location.search);
           const urlDev = (params.get('device') || params.get('profile') || '').toLowerCase();
-          if (urlDev === 'migu' || urlDev === 'sis') {
-            localStorage.setItem(BOUND_DEVICE_KEY, 'sis');
-          } else if (urlDev === 'azhu' || urlDev === 'bro') {
-            localStorage.setItem(BOUND_DEVICE_KEY, 'bro');
-          } else if (urlDev === 'clear' || urlDev === 'reset') {
+          if (urlDev === 'clear' || urlDev === 'reset') {
             localStorage.removeItem(BOUND_DEVICE_KEY);
             localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
+            return '';
           }
 
-          if (params.get('lock') === '1') {
+          if (params.get('lock') === '1' && (urlDev === 'migu' || urlDev === 'sis')) {
+            localStorage.setItem(BOUND_DEVICE_KEY, 'sis');
             localStorage.setItem(BOUND_DEVICE_STRICT_KEY, '1');
           } else if (params.get('lock') === '0') {
             localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
           }
+
+          if (urlDev === 'migu' || urlDev === 'sis') return 'sis';
+          if (urlDev === 'azhu' || urlDev === 'bro') return 'bro';
+          if (urlDev === 'parent') return 'parent';
         } catch (e) {}
 
-        const bound = localStorage.getItem(BOUND_DEVICE_KEY);
-        if (bound === 'sis') return 'sis';
-        if (bound === 'bro') return 'bro';
+        // 初始畫面不預設任何身分，讓孩子自己選擇
         return '';
       }
 
       function isStrictDeviceLockedToMigu() {
-        return localStorage.getItem(BOUND_DEVICE_KEY) === 'sis' && localStorage.getItem(BOUND_DEVICE_STRICT_KEY) === '1';
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const urlDev = (params.get('device') || params.get('profile') || '').toLowerCase();
+          return (urlDev === 'migu' || urlDev === 'sis') && params.get('lock') === '1';
+        } catch (e) {
+          return false;
+        }
       }
 
       function applyDeviceLockUi() {
@@ -168,7 +176,7 @@
         root.innerHTML = `
           <div style="text-align:center;padding:8px 4px;">
             <h2 style="margin:0 0 6px;">歡迎來到學霸冒險王</h2>
-            <div style="font-size:14px;color:#5b5378;">此裝置尚未指定預設身分，請點選下方角色開始（明天拿到米菇手機後可於「家長 → 設定」綁定）。</div>
+            <div style="font-size:14px;color:#5b5378;">此裝置尚未指定預設身分，請點選下方角色開始（也可於「家長 → 設定」複製專屬網址）。</div>
             <div class="picker-grid">
               <button type="button" class="picker-card" data-pick="sis">
                 <img src="assets/items/MIGU.jpg" alt="米菇" style="width:68px;height:68px;object-fit:cover;border-radius:14px;" onerror="this.style.display='none'">
@@ -188,6 +196,7 @@
         root.querySelectorAll('.picker-card').forEach((card) => {
           card.addEventListener('click', () => {
             const picked = card.dataset.pick;
+            userSelectedProfile = true;
             if (typeof window.setProfile === 'function') {
               window.setProfile(picked);
             } else {
@@ -778,11 +787,9 @@
 
         if (!options.silent) {
           if (afterInfo.lv > beforeLv) {
-            alert(`🎉 恭喜升級！${sourceLabel ? `（${sourceLabel}）
-` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+            alert(`🎉 恭喜升級！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
           } else if (afterInfo.lv < beforeLv) {
-            alert(`⚠️ 等級下降！${sourceLabel ? `（${sourceLabel}）
-` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+            alert(`⚠️ 等級下降！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
           }
         }
         return { beforeLv, afterInfo, after, deltaR: after.rCoins - before.rCoins, deltaKeys: after.keys - before.keys };
@@ -811,7 +818,7 @@
 
       window.RIVALS_JHS_VOCAB_POOL = [
         { word: 'environment', pos: 'n.', zh: '環境', ex: 'We must protect our ____.' },
-        { word: 'make up one's mind', pos: 'phr.', zh: '下定決心', ex: 'Have you ____ ____ ____ ____ yet?' },
+        { word: "make up one's mind", pos: 'phr.', zh: '下定決心', ex: 'Have you ____ ____ ____ ____ yet?' },
         { word: 'turn off', pos: 'phr.', zh: '關掉（燈／電器）', ex: 'Please ____ ____ the lights before leaving.' },
         { word: 'take care of', pos: 'phr.', zh: '照顧；照料', ex: 'Can you ____ ____ ____ my puppy?' },
         { word: 'musician', pos: 'n.', zh: '音樂家', ex: 'Beethoven was a famous ____.' },
@@ -864,7 +871,7 @@
         { word: 'monkey', pos: 'n.', zh: '猴子', ex: 'The ____ climbs the tree.' },
         { word: 'sunny', pos: 'adj.', zh: '晴朗的', ex: 'It is ____ and warm today.' },
         { word: 'rainy', pos: 'adj.', zh: '下雨的', ex: 'It is ____. Take an umbrella.' },
-        { word: 'windy', pos: 'adj.', zh: '颳風的', ex: 'It is ____. Let's fly a kite.' },
+        { word: 'windy', pos: 'adj.', zh: '颳風的', ex: 'It is ____. Let\'s fly a kite.' },
         { word: 'cloudy', pos: 'adj.', zh: '多雲的', ex: 'The sky is ____ today.' },
         { word: 'jacket', pos: 'n.', zh: '外套', ex: 'Put on your ____.' },
         { word: 'shirt', pos: 'n.', zh: '襯衫', ex: 'He wears a blue ____.' },
@@ -875,7 +882,7 @@
         { word: 'bike', pos: 'n.', zh: '腳踏車', ex: 'I go to school by ____.' },
         { word: 'subway', pos: 'n.', zh: '捷運／地鐵', ex: 'Dad takes the ____ to work.' },
         { word: 'happy', pos: 'adj.', zh: '開心的', ex: 'We are ____ today.' },
-        { word: 'hungry', pos: 'adj.', zh: '飢餓的', ex: 'I am ____. Let's eat.' },
+        { word: 'hungry', pos: 'adj.', zh: '飢餓的', ex: 'I am ____. Let\'s eat.' },
         { word: 'soccer', pos: 'n.', zh: '足球', ex: 'They play ____ in the park.' },
         { word: 'library', pos: 'n.', zh: '圖書館', ex: 'We read books in the ____.' }
       ];
@@ -1359,7 +1366,7 @@
                       <div style="display:grid;gap:6px;">
                         ${q.options.map((opt, oIdx) => `
                           <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
-                            <input type="radio" name="vq_${q.id}" value="${opt.replace(/"/g, '&quot;')}" />
+                            <input type="radio" name="vq_${q.id}" value="${opt.replace(/"/g, '"')}" />
                             <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
                           </label>
                         `).join('')}
@@ -1834,7 +1841,7 @@
                     ${m.explain ? `<div style="font-size:12px;color:#5b5378;margin-top:2px;">解析：${m.explain}</div>` : ''}
                   </div>
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 10px;border-radius:8px;background:#f6f4fc;white-space:nowrap;font-weight:700;">
-                    <input type="checkbox" class="mistake-done-cb" data-mkey="${String(m.key).replace(/"/g, '&quot;')}" />
+                    <input type="checkbox" class="mistake-done-cb" data-mkey="${String(m.key).replace(/"/g, '"')}" />
                     <span>已學會</span>
                   </label>
                 </div>
@@ -2055,7 +2062,6 @@
         const targetProg = getProgress(targetStudent);
         const buffs = getSubjectBuffs(targetStudent);
         const options = [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 80, 100];
-        const boundDev = localStorage.getItem(BOUND_DEVICE_KEY);
         const isStrict = isStrictDeviceLockedToMigu();
         const miguDirectUrl = `${window.location.origin}${window.location.pathname}?device=migu`;
         const miguStrictUrl = `${window.location.origin}${window.location.pathname}?device=migu&lock=1`;
@@ -2085,15 +2091,13 @@
           </div>
 
           <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
-            <div style="font-weight:700;margin-bottom:6px;">📱 本機起始角色綁定（目前本機狀態：<b>${boundDev === 'sis' ? (isStrict ? '綁定米菇＋鎖定切換' : '綁定米菇') : boundDev === 'bro' ? '綁定阿珠' : '未綁定（初始讓使用者自選）'}</b>）</div>
+            <div style="font-weight:700;margin-bottom:6px;">📱 起始角色設定（目前：<b>${isStrict ? '網址鎖定米菇' : '未預設（初始讓使用者自選）'}</b>）</div>
             <div style="font-size:12px;color:#5b5378;margin-bottom:8px;">
-              明天拿到米菇手機後，開啟 <code>?device=migu</code> 或點下方按鈕即可綁定米菇；未綁定裝置則先顯示選角畫面。
+              預設不綁定任何身分；若要讓米菇手機直接進入，可使用下方網址開啟。
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <button type="button" class="btn" id="btnBindThisDeviceMigu">📱 設本機為米菇專用</button>
-              <button type="button" class="btn warn" id="btnBindThisDeviceMiguStrict">🔒 設本機為米菇專用（並隱藏其他切換鈕）</button>
-              <button type="button" class="btn secondary" id="btnUnbindThisDevice">🔄 解除本機綁定（恢復自選）</button>
               <button type="button" class="btn secondary" id="btnCopyMiguUrl">📋 複製米菇手機專用網址</button>
+              <button type="button" class="btn secondary" id="btnCopyMiguStrictUrl">🔒 複製米菇鎖定版網址</button>
             </div>
             <div style="font-size:11px;color:#5b5378;margin-top:6px;word-break:break-all;">
               米菇手機網址：<code>${miguDirectUrl}</code><br/>
@@ -2134,35 +2138,21 @@
           </div>
         `;
 
-        panel.querySelector('#btnBindThisDeviceMigu')?.addEventListener('click', () => {
-          localStorage.setItem(BOUND_DEVICE_KEY, 'sis');
-          localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
-          applyDeviceLockUi();
-          alert('已將此裝置設為「米菇專用」，下次開啟將自動進入米菇！');
-          runWithoutObserver(() => renderParentBuffSettings(root));
-        });
-
-        panel.querySelector('#btnBindThisDeviceMiguStrict')?.addEventListener('click', () => {
-          localStorage.setItem(BOUND_DEVICE_KEY, 'sis');
-          localStorage.setItem(BOUND_DEVICE_STRICT_KEY, '1');
-          alert('已將此裝置鎖定為「米菇專用」，即將切換至米菇畫面。');
-          if (typeof window.setProfile === 'function') window.setProfile('sis');
-        });
-
-        panel.querySelector('#btnUnbindThisDevice')?.addEventListener('click', () => {
-          localStorage.removeItem(BOUND_DEVICE_KEY);
-          localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
-          applyDeviceLockUi();
-          alert('已解除本機綁定，下次開啟將先顯示選角畫面！');
-          runWithoutObserver(() => renderParentBuffSettings(root));
-        });
-
         panel.querySelector('#btnCopyMiguUrl')?.addEventListener('click', async () => {
           try {
             await navigator.clipboard.writeText(miguDirectUrl);
             alert(`已複製米菇手機專用網址：\n${miguDirectUrl}`);
           } catch (_) {
             prompt('請複製以下網址到米菇手機開啟：', miguDirectUrl);
+          }
+        });
+
+        panel.querySelector('#btnCopyMiguStrictUrl')?.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(miguStrictUrl);
+            alert(`已複製米菇鎖定版網址：\n${miguStrictUrl}`);
+          } catch (_) {
+            prompt('請複製以下網址到米菇手機開啟：', miguStrictUrl);
           }
         });
 
@@ -2384,6 +2374,9 @@
         const initialProfile = resolveInitialProfileForDevice();
         document.body.dataset.profile = initialProfile;
         syncTopProfileButtons();
+        if (!initialProfile) {
+          renderProfilePicker(document.getElementById('content'));
+        }
 
         const staticJsonMap = [
           { profile: 'sis', subject: 'chinese', url: 'data/jhs9_chinese.json' },
@@ -2452,6 +2445,12 @@
           window.setProfile = function (...args) {
             let nextProfile = args[0];
             if (!nextProfile) {
+              userSelectedProfile = false;
+              document.body.dataset.profile = '';
+              applyCustomizations();
+              return;
+            }
+            if (!userSelectedProfile && !resolveInitialProfileForDevice()) {
               document.body.dataset.profile = '';
               applyCustomizations();
               return;
@@ -2459,6 +2458,7 @@
             if (isStrictDeviceLockedToMigu() && nextProfile !== 'sis') {
               nextProfile = 'sis';
             }
+            userSelectedProfile = true;
             document.body.dataset.profile = nextProfile;
             const res = origSetProfile.apply(this, [nextProfile, ...args.slice(1)]);
             syncTopProfileButtons();
@@ -2496,6 +2496,7 @@
             applyCustomizations();
             return;
           }
+          userSelectedProfile = true;
           if (typeof window.setProfile === 'function') {
             window.setProfile(bootProfile);
           } else {
