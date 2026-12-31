@@ -115,6 +115,8 @@
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
       const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
       const RECENT_VOCAB_PREFIX = 'rivals_recent_vocab_v1_';
+      const SEEN_ORDER_SUBJ_PREFIX = 'rivals_seen_order_subj_v1_';
+      const SEEN_ORDER_VOCAB_PREFIX = 'rivals_seen_order_vocab_v1_';
       const RECENT_QUEUE_LIMIT = 12;
       const BOUND_DEVICE_KEY = 'rivals_bound_device_v1';
       const BOUND_DEVICE_STRICT_KEY = 'rivals_bound_device_strict_v1';
@@ -309,6 +311,57 @@
 
       function saveRecentQueue(prefix, key, queue) {
         localStorage.setItem(prefix + key, JSON.stringify(queue.slice(-RECENT_QUEUE_LIMIT)));
+      }
+
+      function getSeenOrder(prefix, key) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(prefix + key) || '[]');
+          return Array.isArray(arr) ? arr.map(String) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveSeenOrder(prefix, key, order) {
+        const seen = new Set();
+        const deduped = [];
+        for (let i = order.length - 1; i >= 0; i -= 1) {
+          const id = String(order[i]);
+          if (!seen.has(id)) {
+            seen.add(id);
+            deduped.unshift(id);
+          }
+        }
+        localStorage.setItem(prefix + key, JSON.stringify(deduped.slice(-500)));
+      }
+
+      function pushSeenToBack(prefix, key, ids) {
+        const current = getSeenOrder(prefix, key).filter((id) => !ids.includes(id));
+        ids.forEach((id) => current.push(String(id)));
+        saveSeenOrder(prefix, key, current);
+      }
+
+      function sortBySeenOrderToBack(items, getIdFn, seenOrder) {
+        const rankMap = new Map();
+        seenOrder.forEach((id, idx) => rankMap.set(String(id), idx));
+        const buckets = new Map();
+        const unseen = [];
+        items.forEach((item) => {
+          const id = String(getIdFn(item));
+          if (rankMap.has(id)) {
+            const r = rankMap.get(id);
+            if (!buckets.has(r)) buckets.set(r, []);
+            buckets.get(r).push(item);
+          } else {
+            unseen.push(item);
+          }
+        });
+        const sortedRanks = [...buckets.keys()].sort((a, b) => a - b);
+        const seenSorted = [];
+        sortedRanks.forEach((r) => {
+          seenSorted.push(...shuffleArray(buckets.get(r)));
+        });
+        return [...shuffleArray(unseen), ...seenSorted];
       }
 
       function removeAdventureMapTab() {
@@ -725,9 +778,11 @@
 
         if (!options.silent) {
           if (afterInfo.lv > beforeLv) {
-            alert(`🎉 恭喜升級！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+            alert(`🎉 恭喜升級！${sourceLabel ? `（${sourceLabel}）
+` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
           } else if (afterInfo.lv < beforeLv) {
-            alert(`⚠️ 等級下降！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+            alert(`⚠️ 等級下降！${sourceLabel ? `（${sourceLabel}）
+` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
           }
         }
         return { beforeLv, afterInfo, after, deltaR: after.rCoins - before.rCoins, deltaKeys: after.keys - before.keys };
@@ -754,10 +809,9 @@
       window.rivalsAdjustProgress = adjustProgress;
       window.rivalsGetLevelInfo = () => calcLevelInfo(getProgress().rCoins);
 
-      // 米菇專屬：國中必考 2000 單字 + 常考片語精選池（完整保留）
       window.RIVALS_JHS_VOCAB_POOL = [
         { word: 'environment', pos: 'n.', zh: '環境', ex: 'We must protect our ____.' },
-        { word: 'make up one\'s mind', pos: 'phr.', zh: '下定決心', ex: 'Have you ____ ____ ____ ____ yet?' },
+        { word: 'make up one's mind', pos: 'phr.', zh: '下定決心', ex: 'Have you ____ ____ ____ ____ yet?' },
         { word: 'turn off', pos: 'phr.', zh: '關掉（燈／電器）', ex: 'Please ____ ____ the lights before leaving.' },
         { word: 'take care of', pos: 'phr.', zh: '照顧；照料', ex: 'Can you ____ ____ ____ my puppy?' },
         { word: 'musician', pos: 'n.', zh: '音樂家', ex: 'Beethoven was a famous ____.' },
@@ -793,7 +847,6 @@
         { word: 'get along with', pos: 'phr.', zh: '與……相處融洽', ex: 'She ____ ____ ____ her classmates.' }
       ];
 
-      // 阿珠專屬：國小四年級英文單字池
       window.RIVALS_ELEM4_VOCAB_POOL = [
         { word: 'apple', pos: 'n.', zh: '蘋果', ex: 'I eat an ____ every day.' },
         { word: 'banana', pos: 'n.', zh: '香蕉', ex: 'Monkeys like to eat ____.' },
@@ -811,7 +864,7 @@
         { word: 'monkey', pos: 'n.', zh: '猴子', ex: 'The ____ climbs the tree.' },
         { word: 'sunny', pos: 'adj.', zh: '晴朗的', ex: 'It is ____ and warm today.' },
         { word: 'rainy', pos: 'adj.', zh: '下雨的', ex: 'It is ____. Take an umbrella.' },
-        { word: 'windy', pos: 'adj.', zh: '颳風的', ex: 'It is ____. Let\'s fly a kite.' },
+        { word: 'windy', pos: 'adj.', zh: '颳風的', ex: 'It is ____. Let's fly a kite.' },
         { word: 'cloudy', pos: 'adj.', zh: '多雲的', ex: 'The sky is ____ today.' },
         { word: 'jacket', pos: 'n.', zh: '外套', ex: 'Put on your ____.' },
         { word: 'shirt', pos: 'n.', zh: '襯衫', ex: 'He wears a blue ____.' },
@@ -822,7 +875,7 @@
         { word: 'bike', pos: 'n.', zh: '腳踏車', ex: 'I go to school by ____.' },
         { word: 'subway', pos: 'n.', zh: '捷運／地鐵', ex: 'Dad takes the ____ to work.' },
         { word: 'happy', pos: 'adj.', zh: '開心的', ex: 'We are ____ today.' },
-        { word: 'hungry', pos: 'adj.', zh: '飢餓的', ex: 'I am ____. Let\'s eat.' },
+        { word: 'hungry', pos: 'adj.', zh: '飢餓的', ex: 'I am ____. Let's eat.' },
         { word: 'soccer', pos: 'n.', zh: '足球', ex: 'They play ____ in the park.' },
         { word: 'library', pos: 'n.', zh: '圖書館', ex: 'We read books in the ____.' }
       ];
@@ -1107,47 +1160,41 @@
         const cooldownSet = getWrongCooldownSet(profileKey);
         const recentKey = `${profileKey || 'sis'}_${subjectKey}`;
         const queue = getRecentQueue(RECENT_SUBJ_PREFIX, recentKey);
+        const seenOrder = getSeenOrder(SEEN_ORDER_SUBJ_PREFIX, recentKey);
         const list = (bank && bank[subjectKey]) || [];
 
         const notWrong = list.filter((item) => !cooldownSet.has(`subj:${item.id}`));
-        const safeWindow = Math.max(0, notWrong.length - Math.min(count, Math.max(1, notWrong.length - 1)));
-        const blockedByHistory = new Set(queue.slice(-safeWindow));
 
-        let candidates = notWrong.filter(
-          (item) => !excludeIds.has(String(item.id)) && !blockedByHistory.has(String(item.id))
-        );
-
+        let pool = notWrong.filter((item) => !excludeIds.has(String(item.id)));
         let cycleReset = false;
 
-        if (candidates.length < count) {
-          const fallback = notWrong.filter((item) => !excludeIds.has(String(item.id)));
-          const existingIds = new Set(candidates.map((x) => String(x.id)));
-          candidates = [...candidates, ...shuffleArray(fallback.filter((x) => !existingIds.has(String(x.id))))];
-        }
-
-        if (candidates.length < count && typeof window.getDynamicQuestions === 'function') {
+        if (pool.length < count && typeof window.getDynamicQuestions === 'function') {
           const dynamicResult = window.getDynamicQuestions(profileKey, subjectKey, count * 2, cooldownSet);
           const dynItems = (dynamicResult && Array.isArray(dynamicResult.items)) ? dynamicResult.items : [];
-          const existingIds = new Set(candidates.map((x) => String(x.id)));
+          const existingIds = new Set(pool.map((x) => String(x.id)));
           dynItems.forEach((it) => {
             if (it && !existingIds.has(String(it.id)) && !excludeIds.has(String(it.id))) {
-              candidates.push(it);
+              pool.push(it);
               existingIds.add(String(it.id));
             }
           });
         }
 
-        if (candidates.length === 0 && notWrong.length > 0) {
-          candidates = shuffleArray(notWrong);
+        if (pool.length === 0 && notWrong.length > 0) {
+          pool = [...notWrong];
           cycleReset = true;
         }
 
-        const picked = shuffleArray(candidates).slice(0, Math.min(count, candidates.length));
+        const orderedPool = sortBySeenOrderToBack(pool, (item) => item.id, seenOrder);
+        const picked = orderedPool.slice(0, Math.min(count, orderedPool.length));
+
+        const pickedIds = picked.map((p) => String(p.id));
         const nextQueue = [
-          ...queue.filter((id) => !picked.some((p) => String(p.id) === id)),
-          ...picked.map((p) => String(p.id))
+          ...queue.filter((id) => !pickedIds.includes(id)),
+          ...pickedIds
         ];
         saveRecentQueue(RECENT_SUBJ_PREFIX, recentKey, nextQueue);
+        pushSeenToBack(SEEN_ORDER_SUBJ_PREFIX, recentKey, pickedIds);
 
         return {
           items: picked,
@@ -1160,32 +1207,27 @@
         const cooldownSet = getWrongCooldownSet(profileKey);
         const recentKey = profileKey || 'sis';
         const queue = getRecentQueue(RECENT_VOCAB_PREFIX, recentKey);
+        const seenOrder = getSeenOrder(SEEN_ORDER_VOCAB_PREFIX, recentKey);
         const availableList = list.filter((item) => !cooldownSet.has(`vocab:${item.word.toLowerCase()}`));
 
-        const safeWindow = Math.max(0, availableList.length - Math.min(questionCount, Math.max(1, availableList.length - 1)));
-        const blockedByHistory = new Set(queue.slice(-safeWindow));
-
-        let candidates = availableList.filter((item) => {
-          const w = item.word.toLowerCase();
-          return !excludeWords.has(w) && !blockedByHistory.has(w);
-        });
-
-        if (candidates.length < questionCount) {
-          const fallback = availableList.filter((item) => !excludeWords.has(item.word.toLowerCase()));
-          const existing = new Set(candidates.map((x) => x.word.toLowerCase()));
-          candidates = [...candidates, ...shuffleArray(fallback.filter((x) => !existing.has(x.word.toLowerCase())))];
-        }
-
+        let candidates = availableList.filter((item) => !excludeWords.has(item.word.toLowerCase()));
         if (!candidates.length && availableList.length) {
-          candidates = shuffleArray(availableList);
+          candidates = [...availableList];
         }
 
-        const selectedItems = shuffleArray(candidates).slice(0, Math.min(questionCount, candidates.length));
+        const orderedCandidates = sortBySeenOrderToBack(
+          candidates,
+          (item) => item.word.toLowerCase(),
+          seenOrder
+        );
+        const selectedItems = orderedCandidates.slice(0, Math.min(questionCount, orderedCandidates.length));
+        const pickedWords = selectedItems.map((item) => item.word.toLowerCase());
         const nextQueue = [
-          ...queue.filter((w) => !selectedItems.some((item) => item.word.toLowerCase() === w)),
-          ...selectedItems.map((item) => item.word.toLowerCase())
+          ...queue.filter((w) => !pickedWords.includes(w)),
+          ...pickedWords
         ];
         saveRecentQueue(RECENT_VOCAB_PREFIX, recentKey, nextQueue);
+        pushSeenToBack(SEEN_ORDER_VOCAB_PREFIX, recentKey, pickedWords);
 
         const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
         return selectedItems.map((item, idx) => {
@@ -1317,7 +1359,7 @@
                       <div style="display:grid;gap:6px;">
                         ${q.options.map((opt, oIdx) => `
                           <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
-                            <input type="radio" name="vq_${q.id}" value="${opt.replace(/"/g, '"')}" />
+                            <input type="radio" name="vq_${q.id}" value="${opt.replace(/"/g, '&quot;')}" />
                             <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
                           </label>
                         `).join('')}
@@ -1792,7 +1834,7 @@
                     ${m.explain ? `<div style="font-size:12px;color:#5b5378;margin-top:2px;">解析：${m.explain}</div>` : ''}
                   </div>
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 10px;border-radius:8px;background:#f6f4fc;white-space:nowrap;font-weight:700;">
-                    <input type="checkbox" class="mistake-done-cb" data-mkey="${String(m.key).replace(/"/g, '"')}" />
+                    <input type="checkbox" class="mistake-done-cb" data-mkey="${String(m.key).replace(/"/g, '&quot;')}" />
                     <span>已學會</span>
                   </label>
                 </div>
