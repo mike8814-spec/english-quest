@@ -33,6 +33,9 @@
     .picker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
     .picker-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; border-radius: 14px; border: 2px solid #d7cef0; background: #faf8ff; cursor: pointer; font-size: 16px; font-weight: 700; color: #292343; }
     .picker-card:hover { border-color: #6c4ce6; background: #efeafd; }
+    .report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .report-table th, .report-table td { border-bottom: 1px solid #e6e0f8; padding: 8px 6px; text-align: left; }
+    .report-table th { color: #5b5378; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -113,6 +116,7 @@
       const SUBJECT_BUFF_PREFIX = 'rivals_subject_buff_v1_';
       const ATTACK_BOOST_PREFIX = 'rivals_rank_attack_boost_v1_';
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
+      const STUDY_LOG_PREFIX = 'rivals_study_logs_v1_';
       const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
       const RECENT_VOCAB_PREFIX = 'rivals_recent_vocab_v1_';
       const SEEN_ORDER_SUBJ_PREFIX = 'rivals_seen_order_subj_v1_';
@@ -146,8 +150,6 @@
           if (urlDev === 'azhu' || urlDev === 'bro') return 'bro';
           if (urlDev === 'parent') return 'parent';
         } catch (e) {}
-
-        // 初始畫面不預設任何身分，讓孩子自己選擇
         return '';
       }
 
@@ -221,6 +223,52 @@
 
       function isSubjectEnabled(subjectKey) {
         return ENABLED_SUBJECT_KEYS.has(subjectKey);
+      }
+
+      function getStudyLogs(profileKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        try {
+          const raw = localStorage.getItem(STUDY_LOG_PREFIX + target);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveStudyLogs(profileKey, list) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        localStorage.setItem(STUDY_LOG_PREFIX + target, JSON.stringify(list.slice(0, 100)));
+      }
+
+      function appendStudyLog(profileKey, entry) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const list = getStudyLogs(target);
+        list.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          date: getTodayKey(),
+          ...entry
+        });
+        saveStudyLogs(target, list);
+      }
+
+      function summarizeStudyBySubject(logs) {
+        const map = new Map();
+        logs.forEach((log) => {
+          const key = log.subjectKey || log.subjectLabel || 'other';
+          const label = log.subjectLabel || key;
+          if (!map.has(key)) {
+            map.set(key, { key, label, sessions: 0, totalQ: 0, correct: 0, wrong: 0, deltaR: 0 });
+          }
+          const row = map.get(key);
+          row.sessions += 1;
+          row.totalQ += Number(log.totalQ) || 0;
+          row.correct += Number(log.correct) || 0;
+          row.wrong += Number(log.wrong) || 0;
+          row.deltaR += Number(log.deltaR) || 0;
+        });
+        return [...map.values()];
       }
 
       function isHandwritingQuestion(item) {
@@ -637,7 +685,8 @@
           subjectBuffs: getSubjectBuffs(profileKey),
           attackBoostDate: today,
           attackBoostMap: getAttackBoostMap(profileKey, today).map,
-          shopRedemptions: getShopRedemptions(profileKey)
+          shopRedemptions: getShopRedemptions(profileKey),
+          studyLogs: getStudyLogs(profileKey)
         };
       }
 
@@ -696,6 +745,9 @@
             }
             if (Array.isArray(d.shopRedemptions)) {
               localStorage.setItem(SHOP_REDEEM_PREFIX + profileKey, JSON.stringify(d.shopRedemptions.slice(0, 50)));
+            }
+            if (Array.isArray(d.studyLogs)) {
+              saveStudyLogs(profileKey, d.studyLogs);
             }
             updateHeaderStatsAndRank();
             setCloudStatus(`✅ 已載入雲端最新等級（${new Date().toLocaleTimeString()}）`, '#2b9348');
@@ -1481,6 +1533,14 @@
 
           const deltaKeys = score;
           const deltaR = score * enRewardR + wrongCount * BASE_WRONG_R;
+          appendStudyLog(who, {
+            subjectKey: 'vocab',
+            subjectLabel: '🃏 單字測驗',
+            totalQ: state.questions.length,
+            correct: score,
+            wrong: wrongCount,
+            deltaR
+          });
           const result = adjustProgress(deltaKeys, deltaR, `單字測驗（對 ${score} / 錯 ${wrongCount}）`);
 
           state.lastSubmitted = true;
@@ -1785,9 +1845,18 @@
           }
 
           panel.dataset.submitted = '1';
+          const deltaR = correctCount * rewardR + wrongCount * BASE_WRONG_R;
+          appendStudyLog(profileKey, {
+            subjectKey: safeSubjectKey,
+            subjectLabel: meta.label,
+            totalQ: questions.length,
+            correct: correctCount,
+            wrong: wrongCount,
+            deltaR
+          });
           const result = adjustProgress(
             correctCount,
-            correctCount * rewardR + wrongCount * BASE_WRONG_R,
+            deltaR,
             `${meta.label}（對 ${correctCount} / 錯 ${wrongCount}）`
           );
 
@@ -2066,6 +2135,12 @@
         const miguDirectUrl = `${window.location.origin}${window.location.pathname}?device=migu`;
         const miguStrictUrl = `${window.location.origin}${window.location.pathname}?device=migu&lock=1`;
 
+        const studyLogs = getStudyLogs(targetStudent);
+        const subjectSummary = summarizeStudyBySubject(studyLogs);
+        const totalQuestionsDone = studyLogs.reduce((s, x) => s + (Number(x.totalQ) || 0), 0);
+        const totalCorrectDone = studyLogs.reduce((s, x) => s + (Number(x.correct) || 0), 0);
+        const redemptions = getShopRedemptions(targetStudent);
+
         let panel = existing;
         if (!panel) {
           panel = document.createElement('section');
@@ -2078,7 +2153,7 @@
         panel.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
             <div>
-              <h3 style="margin:0;">⚡ 家長設定：裝置綁定、R幣修改與課目 BUFF</h3>
+              <h3 style="margin:0;">⚡ 家長設定：學習報告、兌換紀錄、R幣修改與課目 BUFF</h3>
               <div style="font-size:13px;opacity:.8;">基礎：答對 +${BASE_CORRECT_R} R幣、答錯固定 ${BASE_WRONG_R} R幣。BUFF 只乘在答對 R幣，答錯不受影響。</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
@@ -2088,6 +2163,75 @@
               </select>
               <button type="button" class="btn green" id="btnSaveParentBuffs">儲存課目 BUFF</button>
             </div>
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <div>
+                <div style="font-weight:700;font-size:15px;">📊 ${targetLabel} 作答科目與題數總覽</div>
+                <div style="font-size:12px;color:#5b5378;">
+                  累計作答 <b>${studyLogs.length}</b> 次｜總題數 <b>${totalQuestionsDone}</b> 題｜答對 <b>${totalCorrectDone}</b> 題
+                  ${totalQuestionsDone ? `（正確率 <b>${Math.round((totalCorrectDone / totalQuestionsDone) * 100)}%</b>）` : ''}
+                </div>
+              </div>
+              <button type="button" class="btn secondary" id="btnRefreshParentReport">🔄 同步雲端並更新</button>
+            </div>
+            ${subjectSummary.length ? `
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>科目</th>
+                    <th>作答次數</th>
+                    <th>題數</th>
+                    <th>答對／答錯</th>
+                    <th>正確率</th>
+                    <th>R幣淨變</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${subjectSummary.map((row) => {
+                    const acc = row.totalQ ? `${Math.round((row.correct / row.totalQ) * 100)}%` : '-';
+                    const signR = row.deltaR >= 0 ? `+${row.deltaR}` : `${row.deltaR}`;
+                    return `
+                      <tr>
+                        <td><b>${row.label}</b></td>
+                        <td>${row.sessions}</td>
+                        <td><b>${row.totalQ}</b></td>
+                        <td>${row.correct} / ${row.wrong}</td>
+                        <td>${acc}</td>
+                        <td>${signR}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            ` : `<div style="font-size:13px;color:#5b5378;">尚無作答紀錄（孩子在「我的題庫」送出作答後會自動記錄）。</div>`}
+
+            ${studyLogs.length ? `
+              <details style="margin-top:10px;">
+                <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#6c4ce6;">查看最近 ${Math.min(20, studyLogs.length)} 筆作答明細</summary>
+                <div style="margin-top:6px;display:grid;gap:4px;font-size:12px;color:#5b5378;">
+                  ${studyLogs.slice(0, 20).map((log) => {
+                    const signR = (log.deltaR || 0) >= 0 ? `+${log.deltaR || 0}` : `${log.deltaR || 0}`;
+                    return `<div>• ${log.time}｜<b>${log.subjectLabel}</b>｜${log.totalQ} 題（對 ${log.correct} / 錯 ${log.wrong}）｜R幣 ${signR}</div>`;
+                  }).join('')}
+                </div>
+              </details>
+            ` : ''}
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">🎁 ${targetLabel} 兌換紀錄（共 ${redemptions.length} 筆）</div>
+            ${redemptions.length ? `
+              <div style="display:grid;gap:6px;font-size:13px;">
+                ${redemptions.slice(0, 30).map((r) => `
+                  <div style="padding:6px 10px;border-radius:8px;background:#f6f4fc;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span><b>${r.label}</b></span>
+                    <span style="color:#5b5378;">-${r.costR} R幣｜${r.time}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div style="font-size:13px;color:#5b5378;">尚無兌換紀錄。</div>`}
           </div>
 
           <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
@@ -2137,6 +2281,11 @@
             }).join('')}
           </div>
         `;
+
+        panel.querySelector('#btnRefreshParentReport')?.addEventListener('click', async () => {
+          await pullProgressFromCloud(targetStudent);
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
 
         panel.querySelector('#btnCopyMiguUrl')?.addEventListener('click', async () => {
           try {
