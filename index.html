@@ -1,4 +1,6 @@
-<!doctype html>
+import os
+
+html_code = r"""<!doctype html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
@@ -70,7 +72,9 @@
       background: #292343; color: #fff; display: flex; align-items: center; justify-content: center;
       font-size: 18px; border: 3px solid #fff; z-index: 2; box-shadow: 0 2px 8px #0003;
     }
-    .wheel-result { min-height: 28px; font-size: 16px; font-weight: 700; color: #292343; text-align: center; }
+    .wheel-result {
+      min-height: 28px; font-size: 16px; font-weight: 700; color: #292343; text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -119,72 +123,82 @@
 
   <main id="content" class="card"></main>
 
+  <script src="app.js" defer></script>
   <script src="question_generator.js" defer></script>
   <script>
     (function () {
       const RIVALS_RANKS = [
-        { name: '青銅 I', tier: 'bronze', sub: 1 }, { name: '青銅 II', tier: 'bronze', sub: 2 }, { name: '青銅 III', tier: 'bronze', sub: 3 },
-        { name: '白銀 I', tier: 'silver', sub: 1 }, { name: '白銀 II', tier: 'silver', sub: 2 }, { name: '白銀 III', tier: 'silver', sub: 3 },
-        { name: '黃金 I', tier: 'gold', sub: 1 }, { name: '黃金 II', tier: 'gold', sub: 2 }, { name: '黃金 III', tier: 'gold', sub: 3 },
-        { name: '白金 I', tier: 'platinum', sub: 1 }, { name: '白金 II', tier: 'platinum', sub: 2 }, { name: '白金 III', tier: 'platinum', sub: 3 },
-        { name: '鑽石 I', tier: 'diamond', sub: 1 }, { name: '鑽石 II', tier: 'diamond', sub: 2 }, { name: '鑽石 III', tier: 'diamond', sub: 3 },
-        { name: '黑曜石 I', tier: 'onyx', sub: 1 }, { name: '黑曜石 II', tier: 'onyx', sub: 2 }, { name: '黑曜石 III', tier: 'onyx', sub: 3 },
-        { name: '宿敵 I', tier: 'nemesis', sub: 1 }, { name: '宿敵 II', tier: 'nemesis', sub: 2 }, { name: '宿敵 III', tier: 'nemesis', sub: 3 },
+        { name: '青銅 I', tier: 'bronze', sub: 1 },
+        { name: '青銅 II', tier: 'bronze', sub: 2 },
+        { name: '青銅 III', tier: 'bronze', sub: 3 },
+        { name: '白銀 I', tier: 'silver', sub: 1 },
+        { name: '白銀 II', tier: 'silver', sub: 2 },
+        { name: '白銀 III', tier: 'silver', sub: 3 },
+        { name: '黃金 I', tier: 'gold', sub: 1 },
+        { name: '黃金 II', tier: 'gold', sub: 2 },
+        { name: '黃金 III', tier: 'gold', sub: 3 },
+        { name: '白金 I', tier: 'platinum', sub: 1 },
+        { name: '白金 II', tier: 'platinum', sub: 2 },
+        { name: '白金 III', tier: 'platinum', sub: 3 },
+        { name: '鑽石 I', tier: 'diamond', sub: 1 },
+        { name: '鑽石 II', tier: 'diamond', sub: 2 },
+        { name: '鑽石 III', tier: 'diamond', sub: 3 },
+        { name: '黑曜石 I', tier: 'onyx', sub: 1 },
+        { name: '黑曜石 II', tier: 'onyx', sub: 2 },
+        { name: '黑曜石 III', tier: 'onyx', sub: 3 },
+        { name: '宿敵 I', tier: 'nemesis', sub: 1 },
+        { name: '宿敵 II', tier: 'nemesis', sub: 2 },
+        { name: '宿敵 III', tier: 'nemesis', sub: 3 },
         { name: '大宿敵 Top 200', tier: 'arch', sub: 3 }
       ];
 
       const MAX_LEVEL = RIVALS_RANKS.length;
-      const RANDOM_BATCH_COUNT = 5;
+      const BASE_CORRECT_R = 5;
+      const BASE_WRONG_R = -8;
+      const ATTACK_BOOST_STEP_PCT = 10;
+      const QUIZ_BATCH_COUNT = 5;
       const PROGRESS_STORAGE_PREFIX = 'rivals_progress_v1_';
-      const LAST_SYNC_TS_PREFIX = 'rivals_last_sync_ts_';
       const WRONG_COOLDOWN_PREFIX = 'rivals_wrong_cooldown_v1_';
+      const CLEARED_QUESTIONS_PREFIX = 'rivals_cleared_questions_v1_';
+      const CLEARED_VOCAB_PREFIX = 'rivals_cleared_vocab_v1_';
       const MISTAKE_BOOK_PREFIX = 'rivals_mistake_book_v1_';
       const MASTERED_MISTAKE_PREFIX = 'rivals_mastered_mistakes_v1_';
-      const ANSWERED_CORRECT_PREFIX = 'rivals_answered_correct_v1_';
       const SUBJECT_BUFF_PREFIX = 'rivals_subject_buff_v1_';
       const BATCH_ATK_PREFIX = 'rivals_batch_atk_v2_';
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
       const STUDY_LOG_PREFIX = 'rivals_study_logs_v1_';
       const RCOIN_LOG_PREFIX = 'rivals_rcoin_logs_v1_';
       const VOCAB_DRAW_LOG_PREFIX = 'rivals_vocab_draw_logs_v1_';
+      const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
+      const RECENT_VOCAB_PREFIX = 'rivals_recent_vocab_v1_';
+      const SEEN_ORDER_SUBJ_PREFIX = 'rivals_seen_order_subj_v1_';
+      const SEEN_ORDER_VOCAB_PREFIX = 'rivals_seen_order_vocab_v1_';
+      const RECENT_QUEUE_LIMIT = 12;
       const BOUND_DEVICE_KEY = 'rivals_bound_device_v1';
       const BOUND_DEVICE_STRICT_KEY = 'rivals_bound_device_strict_v1';
       const WAVE_SEEKER_PRICE_R = 200;
+      const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
       const MIN_PHYSICAL_RCOIN_REDEEM = 500;
-      const LUCKY_WHEEL_COST_KEYS = 30;
 
+      // 幸運轉輪改為每次消耗 50 把鑰匙
+      const LUCKY_WHEEL_COST_KEYS = 50;
       const LUCKY_WHEEL_SLICES = [
-        { label: '600 R', r: 600, weight: 1, again: false },
-        { label: '200 R', r: 200, weight: 2, again: false },
-        { label: '100 R', r: 100, weight: 3, again: false },
-        { label: '再轉一次', r: 0, weight: 10, again: true },
-        { label: '50 R', r: 50, weight: 20, again: false },
-        { label: '沒中', r: 0, weight: 64, again: false }
+        { label: '600 R',    r: 600, weight: 1,  again: false },
+        { label: '200 R',    r: 200, weight: 2,  again: false },
+        { label: '100 R',    r: 100, weight: 3,  again: false },
+        { label: '再轉一次', r: 0,   weight: 10, again: true  },
+        { label: '50 R',     r: 50,  weight: 20, again: false },
+        { label: '沒中',     r: 0,   weight: 64, again: false }
       ];
-
-      const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxW7SNAx5KcvZXZEEc_RP5HHe-KAm0UhBHMtmMKf5EVHTThN35t8sZj5ZKpuIHBdDF1tQ/exec';
-
-      const SUBJECT_META = [
-        { key: 'chinese', label: '📖 國語', match: '國語' },
-        { key: 'english', label: '🇺🇸 英文', match: '英文' },
-        { key: 'math', label: '🔢 數學', match: '數學' },
-        { key: 'science', label: '🔬 自然', match: '自然' },
-        { key: 'social', label: '🌍 社會', match: '社會' }
-      ];
-      const ENABLED_SUBJECT_KEYS = new Set(['chinese', 'english', 'science', 'social']);
 
       let wheelRotation = 0;
       let wheelSpinning = false;
       let wheelFreeSpin = false;
+
+      let userSelectedProfile = false;
+      const cloudSyncSeqByProfile = { sis: 0, bro: 0 };
       let wakeLockSentinel = null;
       let orientDismissed = false;
-      let currentTab = 'words';
-      let activeSubjectKey = 'chinese';
-      let activeBatchQuestions = [];
-      let activeBatchSubject = '';
-      let parentPreviewStudent = 'sis';
-      const cloudSyncSeqByProfile = { sis: 0, bro: 0 };
-      const cloudPushInFlight = { sis: false, bro: false };
 
       function round1(val) {
         const n = Number(val);
@@ -201,135 +215,100 @@
           .replace(/>/g, '&gt;');
       }
 
-      function getTodayKey() {
-        const d = new Date();
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
-      }
+      // 統一解析選擇題正解索引（相容 0/1/2/3、1/2/3/4、A/B/C/D、全形ＡＢＣＤ、選項文字）
+      function resolveChoiceAnswerIndex(item, optsList) {
+        const opts = Array.isArray(optsList) ? optsList : [];
+        const rawCandidates = [item?.ans, item?.answer_index, item?.answer, item?.correct_index, item?.correct];
 
-      function getCurrentProfileKey() {
-        const p = document.body.dataset.profile;
-        return (p === 'parent' || p === 'sis' || p === 'bro') ? p : '';
-      }
+        for (const raw of rawCandidates) {
+          if (raw === undefined || raw === null || raw === '') continue;
+          if (typeof raw === 'number' && Number.isInteger(raw)) {
+            if (raw >= 0 && raw < opts.length) return raw;
+            if (raw >= 1 && raw <= opts.length) return raw - 1;
+          }
+          const s = String(raw).trim();
+          if (!s) continue;
 
-      function getTargetStudentKey() {
-        const who = getCurrentProfileKey();
-        if (who === 'bro') return 'bro';
-        if (who === 'sis') return 'sis';
-        return parentPreviewStudent === 'bro' ? 'bro' : 'sis';
-      }
-
-      function calcBatchRewardR(correctCount, totalCount) {
-        if (totalCount === RANDOM_BATCH_COUNT) {
-          if (correctCount === 5) return 10;
-          if (correctCount === 4) return 5;
-          return 0;
-        }
-        if (totalCount > 0 && correctCount === totalCount) return 10;
-        return 0;
-      }
-
-      function normalizeAnswerIndex(ans, opts = []) {
-        if (typeof ans === 'number' && Number.isInteger(ans)) {
-          if (ans >= 0 && ans < opts.length) return ans;
-          if (ans >= 1 && ans <= opts.length) return ans - 1;
-        }
-        if (typeof ans === 'string') {
-          const trimmed = ans.trim().toUpperCase();
+          // 字母選項（A-D / a-d / Ａ-Ｄ）
           const letterMap = { A: 0, B: 1, C: 2, D: 3, 'Ａ': 0, 'Ｂ': 1, 'Ｃ': 2, 'Ｄ': 3 };
-          if (Object.prototype.hasOwnProperty.call(letterMap, trimmed)) return letterMap[trimmed];
-          if (/^[1-4]$/.test(trimmed)) return Number(trimmed) - 1;
-          if (/^[0-3]$/.test(trimmed) && opts.length <= 4) return Number(trimmed);
-          const textIdx = opts.findIndex((o) => String(o).trim() === ans.trim());
-          if (textIdx >= 0) return textIdx;
+          const upper = s.replace(/[）\)\.．:：、\s]/g, '').toUpperCase();
+          if (Object.prototype.hasOwnProperty.call(letterMap, upper)) {
+            const idx = letterMap[upper];
+            if (idx < opts.length) return idx;
+          }
+
+          // 數字選項（1-4 或 0-3）
+          if (/^[0-9]$/.test(upper)) {
+            const num = Number(upper);
+            if (num >= 1 && num <= opts.length) return num - 1;
+            if (num >= 0 && num < opts.length) return num;
+          }
+
+          // 文字比對（去除前綴 ABCD / 1234）
+          const normRaw = normalizeAnswer(s.replace(/^[A-Da-dＡ-Ｄ1-4][\.．、\)\）:\s]+/, ''));
+          const foundIdx = opts.findIndex((o) => {
+            const normOpt = normalizeAnswer(String(o).replace(/^[A-Da-dＡ-Ｄ1-4][\.．、\)\）:\s]+/, ''));
+            return normOpt === normRaw || normalizeAnswer(o) === normalizeAnswer(s);
+          });
+          if (foundIdx >= 0) return foundIdx;
         }
         return -1;
       }
 
-      function isAnswerCorrect(question, pickedRaw) {
-        const opts = Array.isArray(question?.opts) ? question.opts : [];
-        const expectedIdx = normalizeAnswerIndex(question?.ans, opts);
-        const pickedIdx = normalizeAnswerIndex(pickedRaw, opts);
-        if (expectedIdx < 0 || pickedIdx < 0) return false;
-        if (pickedIdx === expectedIdx) return true;
-        const expectedText = String(opts[expectedIdx] ?? '').trim();
-        const pickedText = String(opts[pickedIdx] ?? '').trim();
-        return Boolean(expectedText) && expectedText === pickedText;
-      }
-
-      function getAnsweredCorrectSet(profileKey = getTargetStudentKey()) {
-        const target = profileKey === 'bro' ? 'bro' : 'sis';
-        try {
-          const arr = JSON.parse(localStorage.getItem(ANSWERED_CORRECT_PREFIX + target) || '[]');
-          return new Set(Array.isArray(arr) ? arr.map(String) : []);
-        } catch (_) {
-          return new Set();
+      // 5 題隨機出題 RB 階梯制：全對 10 RB、答對 4 題 5 RB、其餘 0 RB
+      function calcBatchTieredR(totalQ, correctCount) {
+        if (totalQ === QUIZ_BATCH_COUNT) {
+          if (correctCount === 5) return 10;
+          if (correctCount === 4) return 5;
+          return 0;
         }
-      }
-
-      function addAnsweredCorrectIds(ids, profileKey = getTargetStudentKey()) {
-        const target = profileKey === 'bro' ? 'bro' : 'sis';
-        const set = getAnsweredCorrectSet(target);
-        (ids || []).forEach((id) => { if (id) set.add(String(id)); });
-        localStorage.setItem(ANSWERED_CORRECT_PREFIX + target, JSON.stringify([...set]));
-        return set;
-      }
-
-      function clearAnsweredCorrectBySubject(subjectKey, profileKey = getTargetStudentKey()) {
-        const target = profileKey === 'bro' ? 'bro' : 'sis';
-        const set = getAnsweredCorrectSet(target);
-        const bankIds = new Set((QUESTION_BANKS[subjectKey] || []).map((q) => `subj:${q.id}`));
-        const next = [...set].filter((k) => !bankIds.has(k));
-        localStorage.setItem(ANSWERED_CORRECT_PREFIX + target, JSON.stringify(next));
-      }
-
-      function setCloudStatus(text, color = '#5b5378') {
-        const panel = document.getElementById('cloudPanel');
-        if (!panel) return;
-        panel.style.cssText = `display:block;font-size:12px;margin-bottom:8px;padding:6px 10px;border-radius:8px;background:#efeafd;color:${color};font-weight:700;`;
-        panel.textContent = text;
+        if (correctCount === totalQ && totalQ > 0) return 10;
+        if (correctCount === totalQ - 1 && totalQ >= 4) return 5;
+        return 0;
       }
 
       async function requestScreenWakeLock(showToast = false) {
         try {
           if (!('wakeLock' in navigator) || typeof navigator.wakeLock.request !== 'function') {
-            if (showToast) alert('此瀏覽器不支援自動防休眠。');
+            if (showToast) alert('此瀏覽器不支援自動防休眠，建議在系統設定延長自動鎖定時間。');
             return;
           }
           if (wakeLockSentinel) return;
           wakeLockSentinel = await navigator.wakeLock.request('screen');
-          wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
-          if (showToast) alert('✅ 已啟用螢幕恆亮。');
-        } catch (_) {
-          if (showToast) alert('目前無法啟用螢幕恆亮。');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+          });
+          if (showToast) alert('✅ 已啟用螢幕恆亮（切換分頁或鎖屏後回到此頁會自動重試）。');
+        } catch (err) {
+          if (showToast) alert('目前無法啟用螢幕恆亮，請確認畫面處於前景且電量充足。');
         }
       }
 
       function updateOrientationHelper() {
         const banner = document.getElementById('orientBanner');
         if (!banner) return;
-        const isPortrait = window.matchMedia ? window.matchMedia('(orientation: portrait)').matches : window.innerHeight > window.innerWidth;
-        banner.style.display = (isPortrait && window.innerWidth <= 900 && !orientDismissed) ? 'flex' : 'none';
+        const isPortrait = window.matchMedia
+          ? window.matchMedia('(orientation: portrait)').matches
+          : window.innerHeight > window.innerWidth;
+        const isMobileWidth = window.innerWidth <= 900;
+        banner.style.display = (isPortrait && isMobileWidth && !orientDismissed) ? 'flex' : 'none';
+      }
+
+      function resolveTrueFalseAnswer(item) {
+        if (!item) return '是';
+        if (typeof item.answer_bool === 'boolean') return item.answer_bool ? '是' : '非';
+        const raw = item.answer !== undefined ? item.answer : item.ans;
+        if (raw === 0 || raw === '0' || raw === '是' || raw === true) return '是';
+        if (raw === 1 || raw === '1' || raw === '非' || raw === false) return '非';
+        return '是';
       }
 
       function getUrlRoleParam() {
         try {
           const params = new URLSearchParams(window.location.search);
           return (params.get('device') || params.get('profile') || '').toLowerCase();
-        } catch (_) {
+        } catch (e) {
           return '';
-        }
-      }
-
-      function isStrictDeviceLockedToMigu() {
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const urlDev = getUrlRoleParam();
-          return (urlDev === 'migu' || urlDev === 'sis') && params.get('lock') === '1';
-        } catch (_) {
-          return false;
         }
       }
 
@@ -342,25 +321,40 @@
             localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
             return 'bro';
           }
+
           if (params.get('lock') === '1' && (urlDev === 'migu' || urlDev === 'sis')) {
             localStorage.setItem(BOUND_DEVICE_KEY, 'sis');
             localStorage.setItem(BOUND_DEVICE_STRICT_KEY, '1');
           } else if (params.get('lock') === '0') {
             localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
           }
+
           if (urlDev === 'migu' || urlDev === 'sis') return 'sis';
           if (urlDev === 'azhu' || urlDev === 'bro') return 'bro';
           if (urlDev === 'parent') return 'parent';
-        } catch (_) {}
+        } catch (e) {}
         return 'bro';
+      }
+
+      function isStrictDeviceLockedToMigu() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const urlDev = getUrlRoleParam();
+          return (urlDev === 'migu' || urlDev === 'sis') && params.get('lock') === '1';
+        } catch (e) {
+          return false;
+        }
       }
 
       function applyDeviceLockUi() {
         const strictMigu = isStrictDeviceLockedToMigu();
-        const isParentMode = getUrlRoleParam() === 'parent';
+        const urlDev = getUrlRoleParam();
+        const isParentMode = urlDev === 'parent';
+
         const sisBtn = document.getElementById('sis');
         const broBtn = document.getElementById('bro');
         const parentBtn = document.getElementById('parent');
+
         if (isParentMode) {
           if (sisBtn) sisBtn.style.display = '';
           if (broBtn) broBtn.style.display = '';
@@ -377,70 +371,391 @@
       }
 
       function applyParentTabsVisibility() {
-        const isParent = getCurrentProfileKey() === 'parent';
-        const hideTabs = new Set(['words', 'review', 'shop', 'wheel', 'pet', 'bag']);
+        const who = getCurrentProfileKey();
+        const isParent = who === 'parent';
+        const tabsToHideForParent = ['words', 'review', 'shop', 'wheel', 'pet', 'bag'];
         document.querySelectorAll('.tabs [data-tab]').forEach((btn) => {
-          btn.classList.toggle('hide', isParent && hideTabs.has(btn.dataset.tab));
+          const t = btn.dataset.tab;
+          if (tabsToHideForParent.includes(t)) {
+            btn.classList.toggle('hide', isParent);
+          }
         });
       }
 
-      function readJsonArray(key, limit = 100) {
+      function renderProfilePicker(root) {
+        if (!root) return;
+        const tabsEl = document.querySelector('.tabs');
+        if (tabsEl) tabsEl.classList.add('hide');
+        root.innerHTML = `
+          <div style="text-align:center;padding:8px 4px;">
+            <h2 style="margin:0 0 6px;">歡迎來到學霸冒險王</h2>
+            <div style="font-size:14px;color:#5b5378;">請點選下方角色開始（也可於「家長 → 設定」複製專屬網址）。</div>
+            <div class="picker-grid">
+              <button type="button" class="picker-card" data-pick="bro">
+                <img src="assets/items/TESLADIDI.jpg" alt="阿珠" style="width:68px;height:68px;object-fit:cover;border-radius:14px;" onerror="this.style.display='none'">
+                <span>阿珠</span>
+              </button>
+            </div>
+          </div>
+        `;
+        root.querySelectorAll('.picker-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const picked = card.dataset.pick;
+            userSelectedProfile = true;
+            requestScreenWakeLock(false);
+            if (typeof window.setProfile === 'function') {
+              window.setProfile(picked);
+            } else {
+              document.body.dataset.profile = picked;
+              syncTopProfileButtons();
+              applyCustomizations();
+            }
+          });
+        });
+      }
+
+      const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbxW7SNAx5KcvZXZEEc_RP5HHe-KAm0UhBHMtmMKf5EVHTThN35t8sZj5ZKpuIHBdDF1tQ/exec';
+
+      const SUBJECT_META = [
+        { key: 'chinese', label: '📖 國語', match: '國語' },
+        { key: 'english', label: '🇺🇸 英文', match: '英文' },
+        { key: 'math', label: '🔢 數學', match: '數學' },
+        { key: 'science', label: '🔬 自然', match: '自然' },
+        { key: 'social', label: '🌍 社會', match: '社會' }
+      ];
+      const ENABLED_SUBJECT_KEYS = new Set(['chinese', 'english', 'science', 'social']);
+
+      function isSubjectEnabled(subjectKey) {
+        return ENABLED_SUBJECT_KEYS.has(subjectKey);
+      }
+
+      function getClearedQuestionsSet(profileKey, subjectKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
         try {
-          const raw = localStorage.getItem(key);
+          const raw = localStorage.getItem(`${CLEARED_QUESTIONS_PREFIX}${target}_${subjectKey}`);
           const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr.slice(0, limit) : [];
-        } catch (_) {
+          return new Set(Array.isArray(arr) ? arr.map(String) : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function saveClearedQuestionsSet(profileKey, subjectKey, setObj) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        localStorage.setItem(`${CLEARED_QUESTIONS_PREFIX}${target}_${subjectKey}`, JSON.stringify([...setObj]));
+      }
+
+      function getClearedVocabSet(profileKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        try {
+          const raw = localStorage.getItem(`${CLEARED_VOCAB_PREFIX}${target}`);
+          const arr = raw ? JSON.parse(raw) : [];
+          return new Set(Array.isArray(arr) ? arr.map((x) => String(x).toLowerCase()) : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function saveClearedVocabSet(profileKey, setObj) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        localStorage.setItem(`${CLEARED_VOCAB_PREFIX}${target}`, JSON.stringify([...setObj]));
+      }
+
+      function getStudyLogs(profileKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        try {
+          const raw = localStorage.getItem(STUDY_LOG_PREFIX + target);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
           return [];
         }
       }
 
-      function mergeById(localList = [], cloudList = [], limit = 100) {
-        const map = new Map();
-        [...cloudList, ...localList].forEach((item) => {
-          if (!item) return;
-          const key = item.id || `${item.time || ''}_${item.label || ''}_${item.costR || item.delta || ''}`;
-          if (!map.has(key)) map.set(key, item);
-        });
-        return [...map.values()].slice(0, limit);
+      function saveStudyLogs(profileKey, list) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        localStorage.setItem(STUDY_LOG_PREFIX + target, JSON.stringify(list.slice(0, 100)));
       }
 
-      function getProgress(profileKey = getCurrentProfileKey()) {
+      function appendStudyLog(profileKey, entry) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const list = getStudyLogs(target);
+        list.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          date: getTodayKey(),
+          ...entry
+        });
+        saveStudyLogs(target, list);
+      }
+
+      function getRCoinLogs(profileKey) {
         const target = profileKey === 'bro' ? 'bro' : 'sis';
         try {
-          const raw = localStorage.getItem(PROGRESS_STORAGE_PREFIX + target);
-          const parsed = raw ? JSON.parse(raw) : {};
-          const rCoins = round1(parsed.rCoins);
-          const peakRCoins = Math.max(0, round1(Math.max(rCoins, Number(parsed.peakRCoins) || 0)));
-          return { keys: Math.max(0, Math.floor(Number(parsed.keys) || 0)), rCoins, peakRCoins };
-        } catch (_) {
-          return { keys: 0, rCoins: 0, peakRCoins: 0 };
+          const raw = localStorage.getItem(RCOIN_LOG_PREFIX + target);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
         }
       }
 
-      function saveProgress(profileKey, prog) {
+      function saveRCoinLogs(profileKey, list) {
         const target = profileKey === 'bro' ? 'bro' : 'sis';
-        const rCoins = round1(prog.rCoins);
-        const peakRCoins = Math.max(0, round1(Math.max(rCoins, Number(prog.peakRCoins ?? rCoins) || 0)));
-        localStorage.setItem(PROGRESS_STORAGE_PREFIX + target, JSON.stringify({
-          keys: Math.max(0, Math.floor(Number(prog.keys) || 0)),
-          rCoins,
-          peakRCoins
+        localStorage.setItem(RCOIN_LOG_PREFIX + target, JSON.stringify(list.slice(0, 100)));
+      }
+
+      function appendRCoinLog(profileKey, entry) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const list = getRCoinLogs(target);
+        list.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          date: getTodayKey(),
+          ...entry
+        });
+        saveRCoinLogs(target, list);
+      }
+
+      function getVocabDrawLogs(profileKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        try {
+          const raw = localStorage.getItem(VOCAB_DRAW_LOG_PREFIX + target);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveVocabDrawLogs(profileKey, list) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        localStorage.setItem(VOCAB_DRAW_LOG_PREFIX + target, JSON.stringify(list.slice(0, 50)));
+      }
+
+      function appendVocabDrawLog(profileKey, wordsArr) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const list = getVocabDrawLogs(target);
+        const cleanWords = (Array.isArray(wordsArr) ? wordsArr : []).map((w) => ({
+          word: w.word || '',
+          pos: w.pos || '',
+          zh: w.zh || ''
         }));
+        list.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          date: getTodayKey(),
+          words: cleanWords
+        });
+        saveVocabDrawLogs(target, list);
+      }
+
+      function summarizeStudyBySubject(logs) {
+        const map = new Map();
+        logs.forEach((log) => {
+          const key = log.subjectKey || log.subjectLabel || 'other';
+          const label = log.subjectLabel || key;
+          if (!map.has(key)) {
+            map.set(key, { key, label, sessions: 0, totalQ: 0, correct: 0, wrong: 0, deltaR: 0 });
+          }
+          const row = map.get(key);
+          row.sessions += 1;
+          row.totalQ += Number(log.totalQ) || 0;
+          row.correct += Number(log.correct) || 0;
+          row.wrong += Number(log.wrong) || 0;
+          row.deltaR = round1(row.deltaR + (Number(log.deltaR) || 0));
+        });
+        return [...map.values()];
+      }
+
+      function isHandwritingQuestion(item) {
+        if (!item) return false;
+        if (item.type === 'handwriting') return true;
+        if (!Array.isArray(item.opts) || item.opts.length === 0) {
+          const t = String(item.topic || '');
+          return /改錯|注音|國字|形音義|聽寫|寫字/.test(t);
+        }
+        return false;
+      }
+
+      function bindHandwritingPad(container) {
+        if (!container) return;
+        const canvas = container.querySelector('.hw-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const history = [];
+
+        function drawGrid() {
+          ctx.save();
+          ctx.strokeStyle = '#e6e0f8';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(0, canvas.height / 2);
+          ctx.lineTo(canvas.width, canvas.height / 2);
+          ctx.moveTo(canvas.width / 2, 0);
+          ctx.lineTo(canvas.width / 2, canvas.height);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function clearCanvas() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          drawGrid();
+          history.length = 0;
+        }
+
+        function getPos(e) {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+            y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height
+          };
+        }
+
+        let drawing = false;
+        canvas.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          requestScreenWakeLock(false);
+          history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+          if (history.length > 20) history.shift();
+          drawing = true;
+          canvas.setPointerCapture(e.pointerId);
+          const pos = getPos(e);
+          ctx.beginPath();
+          ctx.moveTo(pos.x, pos.y);
+          ctx.strokeStyle = '#292343';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drawing) return;
+          e.preventDefault();
+          const pos = getPos(e);
+          ctx.lineTo(pos.x, pos.y);
+          ctx.stroke();
+        });
+
+        const stopDraw = (e) => {
+          if (!drawing) return;
+          drawing = false;
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        canvas.addEventListener('pointerup', stopDraw);
+        canvas.addEventListener('pointercancel', stopDraw);
+
+        container.querySelector('.hw-undo')?.addEventListener('click', () => {
+          if (!history.length) return;
+          ctx.putImageData(history.pop(), 0, 0);
+        });
+        container.querySelector('.hw-clear')?.addEventListener('click', clearCanvas);
+
+        drawGrid();
+      }
+
+      function getRecentQueue(prefix, key) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(prefix + key) || '[]');
+          return Array.isArray(arr) ? arr.map(String) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveRecentQueue(prefix, key, queue) {
+        localStorage.setItem(prefix + key, JSON.stringify(queue.slice(-RECENT_QUEUE_LIMIT)));
+      }
+
+      function getSeenOrder(prefix, key) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(prefix + key) || '[]');
+          return Array.isArray(arr) ? arr.map(String) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveSeenOrder(prefix, key, order) {
+        const seen = new Set();
+        const deduped = [];
+        for (let i = order.length - 1; i >= 0; i -= 1) {
+          const id = String(order[i]);
+          if (!seen.has(id)) {
+            seen.add(id);
+            deduped.unshift(id);
+          }
+        }
+        localStorage.setItem(prefix + key, JSON.stringify(deduped.slice(-500)));
+      }
+
+      function pushSeenToBack(prefix, key, ids) {
+        const current = getSeenOrder(prefix, key).filter((id) => !ids.includes(id));
+        ids.forEach((id) => current.push(String(id)));
+        saveSeenOrder(prefix, key, current);
+      }
+
+      function sortBySeenOrderToBack(items, getIdFn, seenOrder) {
+        const rankMap = new Map();
+        seenOrder.forEach((id, idx) => rankMap.set(String(id), idx));
+        const buckets = new Map();
+        const unseen = [];
+        items.forEach((item) => {
+          const id = String(getIdFn(item));
+          if (rankMap.has(id)) {
+            const r = rankMap.get(id);
+            if (!buckets.has(r)) buckets.set(r, []);
+            buckets.get(r).push(item);
+          } else {
+            unseen.push(item);
+          }
+        });
+        const sortedRanks = [...buckets.keys()].sort((a, b) => a - b);
+        const seenSorted = [];
+        sortedRanks.forEach((r) => {
+          seenSorted.push(...shuffleArray(buckets.get(r)));
+        });
+        return [...shuffleArray(unseen), ...seenSorted];
+      }
+
+      function removeAdventureMapTab() {
+        document.querySelectorAll('.tabs [data-tab="map"]').forEach((el) => el.remove());
+      }
+
+      function removeDailyTaskTab() {
+        document.querySelectorAll('.tabs [data-tab="daily"]').forEach((el) => el.remove());
+      }
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
       }
 
       function getSubjectBuffs(profileKey) {
         const target = profileKey === 'bro' ? 'bro' : 'sis';
-        const defaults = { chinese: 0, english: target === 'sis' ? 20 : 0, math: 0, science: 0, social: 0 };
+        const defaults = {
+          chinese: 0,
+          english: target === 'sis' ? 20 : 0,
+          math: 0,
+          science: 0,
+          social: 0
+        };
         try {
           const raw = localStorage.getItem(SUBJECT_BUFF_PREFIX + target);
           const parsed = raw ? JSON.parse(raw) : {};
           SUBJECT_META.forEach((m) => {
             if (Object.prototype.hasOwnProperty.call(parsed, m.key)) {
               const v = Number(parsed[m.key]);
-              if (Number.isFinite(v)) defaults[m.key] = Math.max(-50, Math.min(100, Math.round(v)));
+              if (Number.isFinite(v)) {
+                defaults[m.key] = Math.max(-50, Math.min(100, Math.round(v)));
+              }
             }
           });
-        } catch (_) {}
+        } catch (e) {}
         return defaults;
       }
 
@@ -459,8 +774,11 @@
         const target = profileKey === 'bro' ? 'bro' : 'sis';
         try {
           const raw = JSON.parse(localStorage.getItem(BATCH_ATK_PREFIX + target) || '{}');
-          return { subjectKey: typeof raw.subjectKey === 'string' ? raw.subjectKey : '', pct: Math.max(0, Number(raw.pct) || 0) };
-        } catch (_) {
+          return {
+            subjectKey: typeof raw.subjectKey === 'string' ? raw.subjectKey : '',
+            pct: Math.max(0, Number(raw.pct) || 0)
+          };
+        } catch (e) {
           return { subjectKey: '', pct: 0 };
         }
       }
@@ -477,108 +795,194 @@
         return next;
       }
 
+      function clearBatchAttackBoost(profileKey) {
+        return setBatchAttackState(profileKey, '', 0);
+      }
+
+      function activateBatchAttackBoost(profileKey, subjectKey) {
+        const cur = getBatchAttackState(profileKey);
+        const base = (cur.subjectKey === subjectKey ? cur.pct : 0);
+        const nextPct = Math.min(100, base + ATTACK_BOOST_STEP_PCT);
+        return setBatchAttackState(profileKey, subjectKey, nextPct);
+      }
+
+      function getEffectiveSubjectPct(profileKey, subjectKey) {
+        const parentBuff = getSubjectBuffs(profileKey)[subjectKey] || 0;
+        const batch = getBatchAttackState(profileKey);
+        const atkPct = batch.subjectKey === subjectKey ? batch.pct : 0;
+        return {
+          parentBuff,
+          atkPct,
+          hasBatchAtk: atkPct > 0,
+          totalPct: parentBuff + atkPct
+        };
+      }
+
+      function getCorrectRewardR(profileKey, subjectKey) {
+        const { totalPct } = getEffectiveSubjectPct(profileKey, subjectKey);
+        return Math.max(0, round1(BASE_CORRECT_R * (1 + totalPct / 100)));
+      }
+
+      function formatBuffText(pct) {
+        if (pct > 0) return `+${pct}%`;
+        return `${pct}%`;
+      }
+
       function getWrongCooldownSet(profileKey = getCurrentProfileKey()) {
         const key = `${WRONG_COOLDOWN_PREFIX}${profileKey || 'bro'}_${getTodayKey()}`;
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
           return new Set(Array.isArray(arr) ? arr : []);
-        } catch (_) {
+        } catch (e) {
           return new Set();
         }
       }
 
       function addWrongCooldownIds(ids, profileKey = getCurrentProfileKey()) {
         const set = getWrongCooldownSet(profileKey);
-        ids.forEach((id) => { if (id) set.add(String(id)); });
-        localStorage.setItem(`${WRONG_COOLDOWN_PREFIX}${profileKey}_${getTodayKey()}`, JSON.stringify([...set]));
+        ids.forEach((id) => {
+          if (id !== undefined && id !== null && String(id) !== '') {
+            set.add(String(id));
+          }
+        });
+        const key = `${WRONG_COOLDOWN_PREFIX}${profileKey}_${getTodayKey()}`;
+        localStorage.setItem(key, JSON.stringify([...set]));
+        return set;
       }
 
       function getMistakeBook(profileKey = getCurrentProfileKey()) {
-        return readJsonArray(MISTAKE_BOOK_PREFIX + (profileKey || 'bro'), 300);
+        try {
+          const raw = localStorage.getItem(MISTAKE_BOOK_PREFIX + (profileKey || 'bro'));
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
       }
 
       function saveMistakeBook(profileKey, list) {
         localStorage.setItem(MISTAKE_BOOK_PREFIX + profileKey, JSON.stringify(list));
+        const missEl = document.getElementById('misscount');
+        if (missEl && profileKey === getCurrentProfileKey()) {
+          missEl.textContent = String(list.length);
+        }
       }
 
       function getMasteredSet(profileKey = getCurrentProfileKey()) {
         try {
-          const arr = JSON.parse(localStorage.getItem(MASTERED_MISTAKE_PREFIX + (profileKey || 'bro')) || '[]');
+          const raw = localStorage.getItem(MASTERED_MISTAKE_PREFIX + (profileKey || 'bro'));
+          const arr = raw ? JSON.parse(raw) : [];
           return new Set(Array.isArray(arr) ? arr : []);
-        } catch (_) {
+        } catch (e) {
           return new Set();
         }
       }
 
-      function recordMistakes(entries, profileKey) {
+      function recordMistakes(entries, profileKey = getCurrentProfileKey()) {
         if (!Array.isArray(entries) || !entries.length) return;
         const current = getMistakeBook(profileKey);
         const mastered = getMasteredSet(profileKey);
         const byKey = new Map(current.map((item) => [item.key, item]));
+
         entries.forEach((entry) => {
           if (!entry || !entry.key) return;
           mastered.delete(entry.key);
           const prev = byKey.get(entry.key);
-          byKey.set(entry.key, { ...entry, wrongCount: (prev ? prev.wrongCount || 1 : 0) + 1, updatedAt: getTodayKey() });
+          byKey.set(entry.key, {
+            key: entry.key,
+            subject: entry.subject || '綜合',
+            topic: entry.topic || '',
+            q: entry.q || '',
+            opts: Array.isArray(entry.opts) ? entry.opts : [],
+            ansText: entry.ansText || '',
+            explain: entry.explain || '',
+            wrongCount: (prev ? prev.wrongCount || 1 : 0) + 1,
+            updatedAt: getTodayKey()
+          });
         });
+
         localStorage.setItem(MASTERED_MISTAKE_PREFIX + profileKey, JSON.stringify([...mastered]));
         saveMistakeBook(profileKey, [...byKey.values()]);
       }
 
-      function markMistakeMastered(keys, profileKey) {
+      function markMistakeMastered(keys, profileKey = getCurrentProfileKey()) {
         const keySet = new Set(keys);
+        if (!keySet.size) return;
+
         const mastered = getMasteredSet(profileKey);
         keySet.forEach((k) => mastered.add(k));
         localStorage.setItem(MASTERED_MISTAKE_PREFIX + profileKey, JSON.stringify([...mastered]));
-        saveMistakeBook(profileKey, getMistakeBook(profileKey).filter((item) => !keySet.has(item.key)));
+
+        const remaining = getMistakeBook(profileKey).filter((item) => !keySet.has(item.key));
+        saveMistakeBook(profileKey, remaining);
       }
 
-      function getShopRedemptions(profileKey) { return readJsonArray(SHOP_REDEEM_PREFIX + profileKey, 50); }
-      function appendShopRedemption(profileKey, entry) {
-        const list = getShopRedemptions(profileKey);
-        list.unshift({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, time: new Date().toLocaleString('zh-TW', { hour12: false }), ...entry });
+      function getShopRedemptions(profileKey) {
+        try {
+          const raw = localStorage.getItem(SHOP_REDEEM_PREFIX + profileKey);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveShopRedemptions(profileKey, list) {
         localStorage.setItem(SHOP_REDEEM_PREFIX + profileKey, JSON.stringify(list.slice(0, 50)));
       }
 
-      function getStudyLogs(profileKey) { return readJsonArray(STUDY_LOG_PREFIX + profileKey, 100); }
-      function appendStudyLog(profileKey, entry) {
-        const list = getStudyLogs(profileKey);
-        list.unshift({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, time: new Date().toLocaleString('zh-TW', { hour12: false }), date: getTodayKey(), ...entry });
-        localStorage.setItem(STUDY_LOG_PREFIX + profileKey, JSON.stringify(list.slice(0, 100)));
-      }
-
-      function getRCoinLogs(profileKey) { return readJsonArray(RCOIN_LOG_PREFIX + profileKey, 100); }
-      function appendRCoinLog(profileKey, entry) {
-        const list = getRCoinLogs(profileKey);
-        list.unshift({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, time: new Date().toLocaleString('zh-TW', { hour12: false }), date: getTodayKey(), ...entry });
-        localStorage.setItem(RCOIN_LOG_PREFIX + profileKey, JSON.stringify(list.slice(0, 100)));
-      }
-
-      function getVocabDrawLogs(profileKey) { return readJsonArray(VOCAB_DRAW_LOG_PREFIX + profileKey, 50); }
-      function appendVocabDrawLog(profileKey, wordsArr) {
-        const list = getVocabDrawLogs(profileKey);
+      function appendShopRedemption(profileKey, entry) {
+        const list = getShopRedemptions(profileKey);
         list.unshift({
           id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
           time: new Date().toLocaleString('zh-TW', { hour12: false }),
-          date: getTodayKey(),
-          words: (wordsArr || []).map((w) => ({ word: w.word || '', pos: w.pos || '', zh: w.zh || '' }))
+          ...entry
         });
-        localStorage.setItem(VOCAB_DRAW_LOG_PREFIX + profileKey, JSON.stringify(list.slice(0, 50)));
+        saveShopRedemptions(profileKey, list);
+      }
+
+      function setCloudStatus(text, color = '#5b5378') {
+        const panel = document.getElementById('cloudPanel');
+        if (!panel) return;
+        panel.style.cssText = `display:block;font-size:12px;margin-bottom:8px;padding:6px 10px;border-radius:8px;background:#efeafd;color:${color};font-weight:700;`;
+        panel.textContent = text;
       }
 
       function buildProfileSnapshot(profileKey) {
         const target = profileKey === 'bro' ? 'bro' : 'sis';
         const prog = getProgress(target);
-        const nowMs = Date.now();
-        localStorage.setItem(LAST_SYNC_TS_PREFIX + target, String(nowMs));
+        const today = getTodayKey();
+        const cooldownKey = `${WRONG_COOLDOWN_PREFIX}${target}_${today}`;
+        let cooldownList = [];
+        try {
+          cooldownList = JSON.parse(localStorage.getItem(cooldownKey) || '[]');
+        } catch (e) {}
+
+        const clearedQuestionsBySubject = {};
+        SUBJECT_META.forEach((m) => {
+          clearedQuestionsBySubject[m.key] = [...getClearedQuestionsSet(target, m.key)];
+        });
+
+        const extraCleared = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('rivals_') && k.endsWith('_cleared')) {
+            extraCleared[k] = localStorage.getItem(k);
+          }
+        }
+
         return {
           keys: prog.keys,
           rCoins: round1(prog.rCoins),
           peakRCoins: round1(prog.peakRCoins),
-          updatedAtMs: nowMs,
+          updatedAtMs: Date.now(),
+          cooldownDate: today,
+          cooldownList,
+          clearedQuestionsBySubject,
+          clearedVocab: [...getClearedVocabSet(target)],
+          extraCleared,
           mistakeBook: getMistakeBook(target),
           masteredMistakes: [...getMasteredSet(target)],
-          answeredCorrect: [...getAnsweredCorrectSet(target)],
           subjectBuffs: getSubjectBuffs(target),
           batchAttackState: getBatchAttackState(target),
           shopRedemptions: getShopRedemptions(target),
@@ -588,14 +992,13 @@
         };
       }
 
-      async function pushProgressToCloud(profileKey, reason = '') {
+      async function pushProgressToCloud(profileKey = getCurrentProfileKey(), reason = '') {
+        if (!profileKey || !CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
         const target = profileKey === 'bro' ? 'bro' : 'sis';
-        if (!CLOUD_API_URL || cloudPushInFlight[target]) return;
         const seq = (cloudSyncSeqByProfile[target] || 0) + 1;
         cloudSyncSeqByProfile[target] = seq;
-        cloudPushInFlight[target] = true;
         try {
-          setCloudStatus(`☁️ 正在同步${reason ? `（${reason}）` : ''}...`, '#6c4ce6');
+          setCloudStatus(`☁️ 正在同步${target === 'bro' ? '阿珠' : '米菇'}${reason ? `（${reason}）` : ''}...`, '#6c4ce6');
           const snapshot = buildProfileSnapshot(target);
           await fetch(CLOUD_API_URL, {
             method: 'POST',
@@ -603,72 +1006,147 @@
             body: JSON.stringify({ profile: target, data: snapshot })
           });
           if (cloudSyncSeqByProfile[target] === seq) {
-            setCloudStatus(`✅ 雲端已同步（${new Date().toLocaleTimeString()}）`, '#2b9348');
+            setCloudStatus(`✅ ${target === 'bro' ? '阿珠' : '米菇'}雲端已同步（${new Date().toLocaleTimeString()}）`, '#2b9348');
           }
-        } catch (_) {
+        } catch (err) {
           if (cloudSyncSeqByProfile[target] === seq) {
             setCloudStatus('⚠️ 雲端暫時離線，已先存於本機', '#d9485f');
           }
-        } finally {
-          cloudPushInFlight[target] = false;
         }
       }
 
-      async function pullProgressFromCloud(profileKey) {
+      // 同步修復：阿珠與米菇各自以 profile 獨立拉取並合併，不再把 keys/rCoins 錯誤蓋回
+      async function pullProgressFromCloud(profileKey = getCurrentProfileKey()) {
+        if (!profileKey || !CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
         const target = profileKey === 'bro' ? 'bro' : 'sis';
-        if (!CLOUD_API_URL) return;
         const pullSeq = cloudSyncSeqByProfile[target] || 0;
         try {
-          setCloudStatus('☁️ 正在讀取雲端進度...', '#6c4ce6');
+          setCloudStatus(`☁️ 正在讀取${target === 'bro' ? '阿珠' : '米菇'}雲端進度...`, '#6c4ce6');
           const res = await fetch(`${CLOUD_API_URL}?profile=${encodeURIComponent(target)}&_=${Date.now()}`);
           const json = await res.json();
           if (pullSeq !== cloudSyncSeqByProfile[target]) return;
-          const d = json && json.records && json.records[target] && json.records[target].data;
-          if (!d) {
+          const record = json && json.records && json.records[target];
+          if (record && record.data) {
+            const d = record.data;
+            const localProg = getProgress(target);
+            const cloudR = round1(d.rCoins);
+            const cloudKeys = Math.max(0, Math.floor(Number(d.keys) || 0));
+            const cloudPeak = Math.max(0, round1(Math.max(cloudR, Number(d.peakRCoins) || 0)));
+
+            const localLogs = getStudyLogs(target);
+            const cloudLogs = Array.isArray(d.studyLogs) ? d.studyLogs : [];
+            const hasNewerLocalActivity = (localLogs.length > cloudLogs.length) ||
+              (Number(d.updatedAtMs || 0) === 0 && (localProg.rCoins !== 0 || localProg.keys !== 0));
+
+            const resolvedR = hasNewerLocalActivity ? localProg.rCoins : cloudR;
+            const resolvedKeys = hasNewerLocalActivity ? localProg.keys : cloudKeys;
+            const resolvedPeak = Math.max(0, round1(Math.max(localProg.peakRCoins, cloudPeak, resolvedR)));
+
+            saveProgress(target, {
+              keys: resolvedKeys,
+              rCoins: resolvedR,
+              peakRCoins: resolvedPeak
+            });
+
+            const today = getTodayKey();
+            if (d.cooldownDate === today && Array.isArray(d.cooldownList)) {
+              localStorage.setItem(`${WRONG_COOLDOWN_PREFIX}${target}_${today}`, JSON.stringify(d.cooldownList));
+            }
+            if (d.clearedQuestionsBySubject && typeof d.clearedQuestionsBySubject === 'object') {
+              SUBJECT_META.forEach((m) => {
+                const cloudArr = Array.isArray(d.clearedQuestionsBySubject[m.key]) ? d.clearedQuestionsBySubject[m.key] : [];
+                const merged = new Set([...getClearedQuestionsSet(target, m.key), ...cloudArr.map(String)]);
+                saveClearedQuestionsSet(target, m.key, merged);
+              });
+            }
+            if (Array.isArray(d.clearedVocab)) {
+              const mergedV = new Set([...getClearedVocabSet(target), ...d.clearedVocab.map((x) => String(x).toLowerCase())]);
+              saveClearedVocabSet(target, mergedV);
+            }
+            if (d.extraCleared && typeof d.extraCleared === 'object') {
+              Object.entries(d.extraCleared).forEach(([k, v]) => {
+                if (typeof v === 'string') localStorage.setItem(k, v);
+              });
+            }
+            if (Array.isArray(d.masteredMistakes)) {
+              localStorage.setItem(MASTERED_MISTAKE_PREFIX + target, JSON.stringify(d.masteredMistakes));
+            }
+            if (Array.isArray(d.mistakeBook)) {
+              saveMistakeBook(target, d.mistakeBook);
+            }
+            if (d.subjectBuffs && typeof d.subjectBuffs === 'object') {
+              saveSubjectBuffs(target, d.subjectBuffs);
+            }
+            if (d.batchAttackState && typeof d.batchAttackState === 'object') {
+              setBatchAttackState(target, d.batchAttackState.subjectKey || '', Number(d.batchAttackState.pct) || 0);
+            }
+            if (Array.isArray(d.shopRedemptions) && d.shopRedemptions.length >= getShopRedemptions(target).length) {
+              saveShopRedemptions(target, d.shopRedemptions);
+            }
+            if (cloudLogs.length >= localLogs.length && cloudLogs.length > 0) {
+              saveStudyLogs(target, cloudLogs);
+            }
+            if (Array.isArray(d.rCoinLogs)) {
+              saveRCoinLogs(target, d.rCoinLogs);
+            }
+            if (Array.isArray(d.vocabDrawLogs)) {
+              saveVocabDrawLogs(target, d.vocabDrawLogs);
+            }
+            updateHeaderStatsAndRank();
+            setCloudStatus(`✅ 已載入${target === 'bro' ? '阿珠' : '米菇'}雲端進度（${new Date().toLocaleTimeString()}）`, '#2b9348');
+          } else {
             setCloudStatus('☁️ 雲端尚無紀錄，答題後將自動建立存檔', '#5b5378');
-            return;
           }
-
-          const localProg = getProgress(target);
-          const mergedRedeem = mergeById(getShopRedemptions(target), d.shopRedemptions || [], 50);
-          const mergedStudy = mergeById(getStudyLogs(target), d.studyLogs || [], 100);
-          const mergedRCoinLogs = mergeById(getRCoinLogs(target), d.rCoinLogs || [], 100);
-          const mergedVocabDraws = mergeById(getVocabDrawLogs(target), d.vocabDrawLogs || [], 50);
-
-          localStorage.setItem(SHOP_REDEEM_PREFIX + target, JSON.stringify(mergedRedeem));
-          localStorage.setItem(STUDY_LOG_PREFIX + target, JSON.stringify(mergedStudy));
-          localStorage.setItem(RCOIN_LOG_PREFIX + target, JSON.stringify(mergedRCoinLogs));
-          localStorage.setItem(VOCAB_DRAW_LOG_PREFIX + target, JSON.stringify(mergedVocabDraws));
-          if (Array.isArray(d.mistakeBook)) saveMistakeBook(target, mergeById(getMistakeBook(target), d.mistakeBook, 300));
-          if (Array.isArray(d.masteredMistakes)) localStorage.setItem(MASTERED_MISTAKE_PREFIX + target, JSON.stringify(d.masteredMistakes));
-          if (Array.isArray(d.answeredCorrect)) {
-            const mergedAnswered = new Set([...getAnsweredCorrectSet(target), ...d.answeredCorrect.map(String)]);
-            localStorage.setItem(ANSWERED_CORRECT_PREFIX + target, JSON.stringify([...mergedAnswered]));
-          }
-          if (d.subjectBuffs && typeof d.subjectBuffs === 'object') saveSubjectBuffs(target, d.subjectBuffs);
-          if (d.batchAttackState && typeof d.batchAttackState === 'object') {
-            setBatchAttackState(target, d.batchAttackState.subjectKey || '', Number(d.batchAttackState.pct) || 0);
-          }
-
-          const cloudTs = Number(d.updatedAtMs) || 0;
-          const localTs = Number(localStorage.getItem(LAST_SYNC_TS_PREFIX + target) || 0);
-          const cloudR = round1(d.rCoins);
-          const useCloudBalance = cloudTs >= localTs;
-          const resolvedR = useCloudBalance ? cloudR : round1(localProg.rCoins);
-          const resolvedPeak = Math.max(0, round1(Math.max(localProg.peakRCoins, Number(d.peakRCoins) || 0, resolvedR)));
-
-          saveProgress(target, {
-            keys: useCloudBalance ? (Number(d.keys) || 0) : localProg.keys,
-            rCoins: resolvedR,
-            peakRCoins: resolvedPeak
-          });
-          localStorage.setItem(LAST_SYNC_TS_PREFIX + target, String(Math.max(cloudTs, Date.now())));
-
-          updateHeaderStatsAndRank();
-          setCloudStatus(`✅ 已載入雲端最新進度（${new Date().toLocaleTimeString()}）`, '#2b9348');
-        } catch (_) {
+        } catch (err) {
           setCloudStatus('⚠️ 無法連線雲端，目前使用本機進度', '#d9485f');
         }
+      }
+
+      function getRequiredRForNextLevel(level) {
+        if (level >= MAX_LEVEL) return 0;
+        return level * 100;
+      }
+
+      function getCurrentProfileKey() {
+        const p = document.body.dataset.profile;
+        if (p === 'parent' || p === 'sis' || p === 'bro') return p;
+        return '';
+      }
+
+      function getTargetStudentKey() {
+        const who = getCurrentProfileKey();
+        if (who === 'bro') return 'bro';
+        if (who === 'sis') return 'sis';
+        const sel = document.querySelector('#parentSelect select');
+        return sel && sel.value === 'bro' ? 'bro' : 'sis';
+      }
+
+      function getProgress(profileKey = getCurrentProfileKey()) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        try {
+          const raw = localStorage.getItem(PROGRESS_STORAGE_PREFIX + target);
+          const parsed = raw ? JSON.parse(raw) : {};
+          const rCoins = round1(parsed.rCoins);
+          const peakRCoins = Math.max(0, round1(Math.max(rCoins, Number(parsed.peakRCoins) || 0)));
+          return {
+            keys: Math.max(0, Math.floor(Number(parsed.keys) || 0)),
+            rCoins,
+            peakRCoins
+          };
+        } catch (e) {
+          return { keys: 0, rCoins: 0, peakRCoins: 0 };
+        }
+      }
+
+      function saveProgress(profileKey, prog) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const rCoins = round1(prog.rCoins);
+        const peakRCoins = Math.max(0, round1(Math.max(rCoins, Number(prog.peakRCoins ?? rCoins) || 0)));
+        localStorage.setItem(PROGRESS_STORAGE_PREFIX + target, JSON.stringify({
+          keys: Math.max(0, Math.floor(Number(prog.keys) || 0)),
+          rCoins,
+          peakRCoins
+        }));
       }
 
       function calcLevelInfo(rCoins, peakRCoins = rCoins) {
@@ -676,37 +1154,64 @@
         const rankBasisR = Math.max(0, round1(Math.max(currentR, Number(peakRCoins) || 0)));
         let lv = 1;
         let spent = 0;
+
         while (lv < MAX_LEVEL) {
-          const req = lv * 100;
-          if (rankBasisR >= spent + req) { spent += req; lv += 1; } else break;
+          const req = getRequiredRForNextLevel(lv);
+          if (rankBasisR >= spent + req) {
+            spent += req;
+            lv += 1;
+          } else {
+            break;
+          }
         }
+
         const isMax = lv >= MAX_LEVEL;
-        const reqNext = isMax ? 0 : lv * 100;
+        const reqNext = isMax ? 0 : getRequiredRForNextLevel(lv);
         const currentInLevel = isMax ? reqNext : Math.max(0, round1(rankBasisR - spent));
         const needed = isMax ? 0 : Math.max(0, round1(reqNext - currentInLevel));
         const pct = isMax ? 100 : Math.min(100, Math.round((currentInLevel / reqNext) * 100));
-        return { lv, isMax, currentInLevel, reqNext, needed, pct, rankObj: RIVALS_RANKS[lv - 1], totalR: currentR, peakR: rankBasisR };
+        const rankObj = RIVALS_RANKS[lv - 1];
+        return { lv, isMax, currentInLevel, reqNext, needed, pct, rankObj, totalR: currentR, peakR: rankBasisR };
       }
 
       function adjustProgress(deltaKeys, deltaR, sourceLabel = '', options = {}) {
-        const target = options.targetProfile || getTargetStudentKey();
-        const before = getProgress(target);
+        const profileKey = options.targetProfile || getCurrentProfileKey() || 'bro';
+        const before = getProgress(profileKey);
         const beforeLv = calcLevelInfo(before.rCoins, before.peakRCoins).lv;
+
         const nextR = round1(before.rCoins + round1(deltaR));
         const isRedemption = Boolean(options.isRedemption) || (deltaR < 0 && !options.allowRankDrop);
         const nextPeak = isRedemption
           ? Math.max(0, round1(Math.max(before.peakRCoins, before.rCoins, nextR)))
           : Math.max(0, round1(Math.max(nextR, Math.min(before.peakRCoins, nextR))));
-        const after = { keys: Math.max(0, before.keys + Math.floor(deltaKeys || 0)), rCoins: nextR, peakRCoins: nextPeak };
-        saveProgress(target, after);
-        localStorage.setItem(LAST_SYNC_TS_PREFIX + target, String(Date.now()));
+
+        const after = {
+          keys: Math.max(0, before.keys + Math.floor(deltaKeys || 0)),
+          rCoins: nextR,
+          peakRCoins: nextPeak
+        };
+        saveProgress(profileKey, after);
+
         const afterInfo = calcLevelInfo(after.rCoins, after.peakRCoins);
         updateHeaderStatsAndRank();
-        pushProgressToCloud(target, sourceLabel || '進度更新');
-        if (!options.silent && afterInfo.lv > beforeLv) {
-          alert(`🎉 恭喜升級！Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+        if (!options.skipCloudPush) {
+          pushProgressToCloud(profileKey, sourceLabel || '進度更新');
         }
-        return { beforeLv, afterInfo, after, deltaR: round1(after.rCoins - before.rCoins), deltaKeys: after.keys - before.keys };
+
+        if (!options.silent) {
+          if (afterInfo.lv > beforeLv) {
+            alert(`🎉 恭喜升級！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+          } else if (!isRedemption && afterInfo.lv < beforeLv) {
+            alert(`⚠️ 等級下降！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
+          }
+        }
+        return {
+          beforeLv,
+          afterInfo,
+          after,
+          deltaR: round1(after.rCoins - before.rCoins),
+          deltaKeys: after.keys - before.keys
+        };
       }
 
       function setExactRCoins(profileKey, newRCoins, sourceLabel = '家長修改R幣') {
@@ -715,76 +1220,210 @@
         const beforeLv = calcLevelInfo(before.rCoins, before.peakRCoins).lv;
         const cleanR = round1(newRCoins);
         const cleanPeak = Math.max(0, cleanR);
+
         saveProgress(target, { keys: before.keys, rCoins: cleanR, peakRCoins: cleanPeak });
-        localStorage.setItem(LAST_SYNC_TS_PREFIX + target, String(Date.now()));
         const afterInfo = calcLevelInfo(cleanR, cleanPeak);
         updateHeaderStatsAndRank();
         pushProgressToCloud(target, sourceLabel);
         return { before, cleanR, beforeLv, afterInfo };
       }
 
-      function updateHeaderStatsAndRank() {
-        const who = getCurrentProfileKey();
-        const target = who === 'parent' ? getTargetStudentKey() : who;
-        const heroRankEl = document.getElementById('heroRank');
-        if (!target) return;
-        const prog = getProgress(target);
-        const info = calcLevelInfo(prog.rCoins, prog.peakRCoins);
-        const coinsEl = document.getElementById('coins');
-        const starsEl = document.getElementById('stars');
-        const missEl = document.getElementById('misscount');
-        if (coinsEl) coinsEl.textContent = String(prog.keys);
-        if (starsEl) starsEl.textContent = String(prog.rCoins);
-        if (missEl) missEl.textContent = String(getMistakeBook(target).length);
-        if (heroRankEl) {
-          heroRankEl.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
-              <span><b>Lv.${info.lv} / ${MAX_LEVEL} ${info.rankObj.name}</b></span>
-              <span style="font-size:13px;opacity:.85;">可用 <span style="${info.totalR < 0 ? 'color:#d9485f;font-weight:700;' : ''}">${info.totalR}</span> R幣（最高 ${info.peakR}）</span>
-            </div>
-            <div class="rank-track"><div class="rank-fill" style="width:${info.pct}%;"></div></div>
-            <div style="font-size:12px;opacity:.8;">
-              ${info.isMax ? '👑 已達最高等級' : `本級進度 ${info.currentInLevel} / ${info.reqNext} R幣（再 ${info.needed} R幣升級）｜兌換不掉等`}
-            </div>
-          `;
-        }
+      function addRewards(addKeys, addR, sourceLabel = '') {
+        return adjustProgress(addKeys, addR, sourceLabel);
       }
 
-      const VOCAB_POOL = [
+      window.rivalsAddRewards = addRewards;
+      window.rivalsAdjustProgress = adjustProgress;
+      window.rivalsGetLevelInfo = () => {
+        const p = getProgress();
+        return calcLevelInfo(p.rCoins, p.peakRCoins);
+      };
+
+      window.RIVALS_JHS_VOCAB_POOL = [
         { word: 'environment', pos: 'n.', zh: '環境', ex: 'We must protect our ____.' },
-        { word: 'experience', pos: 'n./v.', zh: '經驗', ex: 'Traveling gives rich ____.' },
-        { word: 'neighbor', pos: 'n.', zh: '鄰居', ex: 'Our ____ is friendly.' },
-        { word: 'encourage', pos: 'v.', zh: '鼓勵', ex: 'Teachers ____ us.' },
-        { word: 'decision', pos: 'n.', zh: '決定', ex: 'Make a wise ____.' },
-        { word: 'temperature', pos: 'n.', zh: '溫度', ex: 'The ____ dropped.' },
-        { word: 'convenient', pos: 'adj.', zh: '方便的', ex: 'MRT is ____.' },
-        { word: 'dangerous', pos: 'adj.', zh: '危險的', ex: 'Stay away from ____ places.' },
-        { word: 'library', pos: 'n.', zh: '圖書館', ex: 'Read in the ____.' },
-        { word: 'strawberry', pos: 'n.', zh: '草莓', ex: 'Sweet ____.' }
+        { word: "make up one's mind", pos: 'phr.', zh: '下定決心', ex: 'Have you ____ ____ ____ ____ yet?' },
+        { word: 'turn off', pos: 'phr.', zh: '關掉（燈／電器）', ex: 'Please ____ ____ the lights before leaving.' },
+        { word: 'take care of', pos: 'phr.', zh: '照顧；照料', ex: 'Can you ____ ____ ____ my puppy?' },
+        { word: 'musician', pos: 'n.', zh: '音樂家', ex: 'Beethoven was a famous ____.' },
+        { word: 'prepare', pos: 'v.', zh: '準備', ex: 'Students ____ for the final exam.' },
+        { word: 'experience', pos: 'n./v.', zh: '經驗；經歷', ex: 'Traveling gives us rich ____.' },
+        { word: 'neighbor', pos: 'n.', zh: '鄰居', ex: 'Our new ____ is very friendly.' },
+        { word: 'encourage', pos: 'v.', zh: '鼓勵', ex: 'Teachers ____ us to ask questions.' },
+        { word: 'decision', pos: 'n.', zh: '決定', ex: 'It is not easy to make a wise ____.' },
+        { word: 'give up', pos: 'phr.', zh: '放棄', ex: 'Never ____ ____ on your dream.' },
+        { word: 'look forward to', pos: 'phr.', zh: '期待', ex: 'I ____ ____ ____ ____ the summer trip.' },
+        { word: 'run out of', pos: 'phr.', zh: '用完；耗盡', ex: 'We ____ ____ ____ milk this morning.' },
+        { word: 'instead of', pos: 'phr.', zh: '代替；而不是', ex: 'Drink water ____ ____ soda.' },
+        { word: 'passenger', pos: 'n.', zh: '乘客', ex: 'Every ____ must wear a seatbelt.' },
+        { word: 'pollution', pos: 'n.', zh: '污染', ex: 'Air ____ is bad for our health.' },
+        { word: 'succeed', pos: 'v.', zh: '成功', ex: 'Hard work helps you ____.' },
+        { word: 'borrow', pos: 'v.', zh: '借入', ex: 'May I ____ your eraser?' },
+        { word: 'invent', pos: 'v.', zh: '發明', ex: 'Who ____ the telephone?' },
+        { word: 'temperature', pos: 'n.', zh: '溫度', ex: 'The ____ dropped sharply tonight.' },
+        { word: 'communicate', pos: 'v.', zh: '溝通', ex: 'We ____ with friends online.' },
+        { word: 'describe', pos: 'v.', zh: '描述', ex: 'Can you ____ the man in black?' },
+        { word: 'as soon as', pos: 'phr.', zh: '一……就……', ex: 'Call me ____ ____ ____ you arrive.' },
+        { word: 'protect', pos: 'v.', zh: '保護', ex: 'Helmets ____ our heads.' },
+        { word: 'decide', pos: 'v.', zh: '決定', ex: 'They ____ to stay home.' },
+        { word: 'convenient', pos: 'adj.', zh: '方便的', ex: 'MRT is very ____ in Taipei.' },
+        { word: 'dangerous', pos: 'adj.', zh: '危險的', ex: 'Playing near the river is ____.' },
+        { word: 'invite', pos: 'v.', zh: '邀請', ex: 'Did you ____ Tom to the party?' },
+        { word: 'practice', pos: 'v./n.', zh: '練習', ex: 'You need to ____ speaking English.' },
+        { word: 'remember', pos: 'v.', zh: '記得', ex: 'Please ____ to lock the door.' },
+        { word: 'pay attention to', pos: 'phr.', zh: '注意；留心', ex: '____ ____ ____ the teacher.' },
+        { word: 'be famous for', pos: 'phr.', zh: '以……聞名', ex: 'Tainan ____ ____ ____ its snacks.' },
+        { word: 'be proud of', pos: 'phr.', zh: '以……為傲', ex: 'Parents ____ ____ ____ your effort.' },
+        { word: 'take part in', pos: 'phr.', zh: '參加；參與', ex: 'Will you ____ ____ ____ the race?' },
+        { word: 'get along with', pos: 'phr.', zh: '與……相處融洽', ex: 'She ____ ____ ____ her classmates.' }
       ];
 
-      const VOCAB_STATE = {
+      window.RIVALS_ELEM4_VOCAB_POOL = [
+        { word: 'apple', pos: 'n.', zh: '蘋果', ex: 'I eat an ____ every day.' },
+        { word: 'banana', pos: 'n.', zh: '香蕉', ex: 'Monkeys like to eat ____.' },
+        { word: 'strawberry', pos: 'n.', zh: '草莓', ex: 'The ____ cake is sweet.' },
+        { word: 'orange', pos: 'n./adj.', zh: '柳橙；橘色', ex: 'She drinks ____ juice.' },
+        { word: 'eraser', pos: 'n.', zh: '橡皮擦', ex: 'May I use your ____?' },
+        { word: 'pencil', pos: 'n.', zh: '鉛筆', ex: 'I write with a ____.' },
+        { word: 'ruler', pos: 'n.', zh: '尺', ex: 'Please draw a line with a ____.' },
+        { word: 'notebook', pos: 'n.', zh: '筆記本', ex: 'Open your ____ to page 5.' },
+        { word: 'classroom', pos: 'n.', zh: '教室', ex: 'Our ____ is very clean.' },
+        { word: 'teacher', pos: 'n.', zh: '老師', ex: 'The ____ is kind to us.' },
+        { word: 'giraffe', pos: 'n.', zh: '長頸鹿', ex: 'A ____ has a long neck.' },
+        { word: 'elephant', pos: 'n.', zh: '大象', ex: 'The ____ is very big.' },
+        { word: 'rabbit', pos: 'n.', zh: '兔子', ex: 'The white ____ can jump.' },
+        { word: 'monkey', pos: 'n.', zh: '猴子', ex: 'The ____ climbs the tree.' },
+        { word: 'sunny', pos: 'adj.', zh: '晴朗的', ex: 'It is ____ and warm today.' },
+        { word: 'rainy', pos: 'adj.', zh: '下雨的', ex: 'It is ____. Take an umbrella.' },
+        { word: 'windy', pos: 'adj.', zh: '颳風的', ex: 'It is ____. Let\'s fly a kite.' },
+        { word: 'cloudy', pos: 'adj.', zh: '多雲的', ex: 'The sky is ____ today.' },
+        { word: 'jacket', pos: 'n.', zh: '外套', ex: 'Put on your ____.' },
+        { word: 'shirt', pos: 'n.', zh: '襯衫', ex: 'He wears a blue ____.' },
+        { word: 'skirt', pos: 'n.', zh: '裙子', ex: 'She has a pink ____.' },
+        { word: 'shoes', pos: 'n.', zh: '鞋子', ex: 'My new ____ are white.' },
+        { word: 'purple', pos: 'adj.', zh: '紫色的', ex: 'I like the ____ bag.' },
+        { word: 'yellow', pos: 'adj.', zh: '黃色的', ex: 'The sun looks ____.' },
+        { word: 'bike', pos: 'n.', zh: '腳踏車', ex: 'I go to school by ____.' },
+        { word: 'subway', pos: 'n.', zh: '捷運／地鐵', ex: 'Dad takes the ____ to work.' },
+        { word: 'happy', pos: 'adj.', zh: '開心的', ex: 'We are ____ today.' },
+        { word: 'hungry', pos: 'adj.', zh: '飢餓的', ex: 'I am ____. Let\'s eat.' },
+        { word: 'soccer', pos: 'n.', zh: '足球', ex: 'They play ____ in the park.' },
+        { word: 'library', pos: 'n.', zh: '圖書館', ex: 'We read books in the ____.' }
+      ];
+
+      const VOCAB_STATE_BY_PROFILE = {
         sis: { study20: [], questions: [], hideStudy: false, lastSubmitted: false, rewardGranted: false, lastScore: 0 },
         bro: { study20: [], questions: [], hideStudy: false, lastSubmitted: false, rewardGranted: false, lastScore: 0 }
       };
 
-      const QUESTION_BANKS = {
+      function getVocabConfig(profileKey) {
+        const label = '單字測驗規則：答對 +1 鑰匙，錯題今日鎖定並收入錯題複習';
+        if (profileKey === 'bro') {
+          return {
+            title: '🧒 國小四年級英文單字｜20 字預習 → 隨機出題',
+            pool: window.RIVALS_ELEM4_VOCAB_POOL,
+            borderColor: '#2b9348',
+            bgColor: '#f3fbf5',
+            rewardLabel: label
+          };
+        }
+        return {
+          title: '🃏 國中 2000 單字＋常考片語｜20 字預習 → 全選擇題',
+          pool: window.RIVALS_JHS_VOCAB_POOL,
+          borderColor: '#6c4ce6',
+          bgColor: '#faf8ff',
+          rewardLabel: label
+        };
+      }
+
+      window.RIVALS_JHS9_QUESTION_BANKS = {
         chinese: [
-          { id: 'ch-1', topic: '修辭', q: '「歲月是一把無聲的刻刀。」使用的修辭是？', opts: ['轉化', '借代', '映襯', '誇飾'], ans: 0, explain: '將歲月比擬為刻刀。' },
-          { id: 'ch-2', topic: '字形', q: '下列何者正確？', opts: ['按部就班', '再接再勵', '一愁莫展', '共商國事'], ans: 0, explain: '按部就班為正確寫法。' }
+          { id: 'ch-1', topic: '修辭與句意', q: '「歲月是一把無聲的刻刀，在額角刻下深淺不一的年輪。」主要使用的修辭是？', opts: ['轉化（譬喻化）', '借代', '映襯', '誇飾'], ans: 0, explain: '把抽象歲月比擬成刻刀並賦予雕刻動作，屬轉化。' },
+          { id: 'ch-2', topic: '文言詞彙', q: '下列各組「 」中的字，何組意義相同？', opts: ['「卑」鄙／「卑」微', '「顧」問／三「顧」茅廬', '「勝」景／不「勝」枚舉', '「致」力／專心「致」志'], ans: 0, explain: '兩者皆指低下、微賤。' },
+          { id: 'ch-3', topic: '成語運用', q: '下列成語使用，何者最恰當？', opts: ['吹毛求疵地校對錯字', '考前臨渴掘井抱佛腳', '辯論賽巧言令色有理據', '師生敬而遠之感情好'], ans: 1, explain: '「臨渴掘井」指事到臨頭才想辦法。' },
+          { id: 'ch-4', topic: '國學常識', q: '祝賀店鋪開張，最適合使用下列哪一個題辭？', opts: ['弄璋之喜', '駿業宏開', '椿萱並茂', '金榜題名'], ans: 1, explain: '「駿業宏開」用於祝賀事業、店鋪開張。' },
+          { id: 'ch-5', topic: '文言判斷', q: '「學而不思則罔，思而不學則殆」中的「罔」最接近？', opts: ['欺騙', '迷惘', '懶惰', '荒廢'], ans: 1, explain: '只學不思會陷入迷惘、無所適從。' },
+          { id: 'ch-6', topic: '字音字形', q: '下列詞語字形何者完全正確？', opts: ['按部就班', '再接再勵', '共商國事', '一愁莫展'], ans: 2, explain: '「共商國事」正確；其餘為按部就班、再接再厲、一籌莫展。' }
         ],
         english: [
-          { id: 'en-1', topic: '時態', q: 'Look! Tom _____ a book.', opts: ['reads', 'is reading', 'read', 'will read'], ans: 1, explain: 'Look! 提示現在進行式。' }
+          { id: 'en-1', topic: '時態陷阱', q: 'By the time the bell _____, we had already finished the test.', opts: ['rings', 'rang', 'had rung', 'will ring'], ans: 1, explain: '過去完成式對應過去簡單式時間點（rang）。' },
+          { id: 'en-2', topic: '關係子句', q: 'The museum _____ we visited last week has a huge dinosaur model.', opts: ['who', 'where', 'which', 'what'], ans: 2, explain: '先行詞為事物且作受詞，用 which 或 that。' },
+          { id: 'en-3', topic: '介系詞片語', q: 'Good sleep is essential _____ concentration during exams.', opts: ['to', 'at', 'in', 'with'], ans: 0, explain: 'be essential to + N 為固定搭配。' },
+          { id: 'en-4', topic: '語意推理', q: 'Although it rained heavily, the match wasn’t _____ off.', opts: ['put', 'turned', 'taken', 'kept'], ans: 0, explain: 'put off 表示延期、取消。' },
+          { id: 'en-5', topic: '假設語氣', q: 'If I _____ taller, I would join the school basketball team.', opts: ['am', 'was', 'were', 'had been'], ans: 2, explain: '與現在事實相反的假設語氣，be 動詞多用 were。' },
+          { id: 'en-6', topic: '被動語態', q: 'A lot of trees _____ along this road next month.', opts: ['plant', 'planted', 'will be planted', 'have planted'], ans: 2, explain: '未來時間搭配被動語態 will be + p.p.。' }
+        ],
+        math: [
+          { id: 'ma-1', topic: '科學記號', q: '3.2 × 10^-4 + 5 × 10^-5 以科學記號表示為？', opts: ['3.7 × 10^-4', '8.2 × 10^-5', '3.25 × 10^-4', '3.7 × 10^-5'], ans: 0, explain: '3.2×10^-4 + 0.5×10^-4 = 3.7×10^-4。' },
+          { id: 'ma-2', topic: '線性函數', q: '直線 y = ax + b 通過第一、二、四象限，則 a、b 符號為？', opts: ['a > 0, b > 0', 'a < 0, b > 0', 'a < 0, b < 0', 'a > 0, b < 0'], ans: 1, explain: '左上右下斜率 a < 0，交 y 軸正半軸故 b > 0。' },
+          { id: 'ma-3', topic: '畢氏定理', q: '直角三角形兩股為 8 與 15，斜邊長為？', opts: ['17', '23', '13', '12'], ans: 0, explain: '√(8² + 15²) = √289 = 17。' },
+          { id: 'ma-4', topic: '相似形', q: '下列哪組條件不一定保證兩三角形相似？', opts: ['AA', 'SAS', 'SSS', 'SSA'], ans: 3, explain: 'SSA 無法保證全等或相似。' },
+          { id: 'ma-5', topic: '二次函數', q: 'y = -2(x - 3)² + 11 的頂點與開口方向為？', opts: ['(3, 11)，向上', '(-3, 11)，向下', '(3, 11)，向下', '(3, -11)，向上'], ans: 2, explain: '頂點 (3, 11)，a = -2 < 0 開口向下。' },
+          { id: 'ma-6', topic: '機率統計', q: '投擲公正骰子一次，出現質數的機率為？', opts: ['1/6', '1/3', '1/2', '2/3'], ans: 2, explain: '質數有 2、3、5 共 3 種，3/6 = 1/2。' }
         ],
         science: [
-          { id: 'sc-1', topic: '變化', q: '下列何者屬化學變化？', opts: ['冰融化', '鐵生鏽', '水蒸發', '切水果'], ans: 1, explain: '鐵生鏽有新物質生成。' }
+          { id: 'sc-1', topic: '理化變化', q: '下列何者屬於化學變化？', opts: ['冰塊融化', '酒精揮發', '鐵釘生鏽', '食鹽溶於水'], ans: 2, explain: '鐵氧化生成鐵鏽，有新物質產生。' },
+          { id: 'sc-2', topic: '電學基礎', q: '兩個相同電阻並聯後，總電阻會？', opts: ['變為 2 倍', '變為 1/2 倍', '不變', '變為 4 倍'], ans: 1, explain: '並聯等效電阻 R/n，n=2 時為 1/2。' },
+          { id: 'sc-3', topic: '力與運動', q: '物體受合力為零時，不可能處於下列哪種狀態？', opts: ['靜止', '等速度直線運動', '等速率圓周運動', '維持原運動狀態'], ans: 2, explain: '圓周運動速度方向持續改變，必有向心力（合力不為零）。' },
+          { id: 'sc-4', topic: '遺傳學', q: 'Aa × Aa 雜交，子代表現顯性性狀的理論比例為？', opts: ['1/4', '1/2', '3/4', '全部'], ans: 2, explain: 'AA、Aa、Aa 占 3/4，aa 占 1/4。' },
+          { id: 'sc-5', topic: '地質作用', q: '台灣地震頻繁，主要與哪兩個板塊碰撞擠壓有關？', opts: ['太平洋板塊與歐亞板塊', '菲律賓海板塊與歐亞板塊', '印澳板塊與歐亞板塊', '北美板塊與太平洋板塊'], ans: 1, explain: '台灣位於菲律賓海板塊與歐亞板塊交界帶。' },
+          { id: 'sc-6', topic: '酸鹼鹽', q: '石蕊試紙在酸性溶液中會呈現？', opts: ['藍色', '紅色', '綠色', '無色'], ans: 1, explain: '酸性使藍色石蕊試紙變紅。' }
         ],
         social: [
-          { id: 'so-1', topic: '公民', q: '下列何者屬參政權？', opts: ['選舉與罷免權', '言論自由', '訴訟權', '財產權'], ans: 0, explain: '選舉與罷免權為參政權。' }
+          { id: 'so-1', topic: '台灣史', q: '日治時期台灣總督府專賣制度早期以哪兩項收入最為大宗？', opts: ['稻米與糖', '鴉片與樟腦', '茶葉與煤', '鹽與菸草'], ans: 1, explain: '1896–1906 年間專賣收入以鴉片、樟腦等為重要財源。' },
+          { id: 'so-2', topic: '中國史', q: '「中學為體，西學為用」最能代表下列哪一運動？', opts: ['戊戌變法', '自強運動（洋務運動）', '清末立憲', '新文化運動'], ans: 1, explain: '洋務運動主張保留制度與倫理，引進船堅砲利。' },
+          { id: 'so-3', topic: '地理氣候', q: '台灣南部夏雨冬乾的氣候特徵，主要受下列哪項影響？', opts: ['緯度較高', '季風與山脈地形阻隔', '洋流全為寒流', '盆地地形封閉'], ans: 1, explain: '夏季西南季風迎風多雨，冬季中央山脈阻擋東北季風。' },
+          { id: 'so-4', topic: '公民憲法', q: '我國憲法保障人民基本權利，下列何者屬於「參政權」？', opts: ['言論自由', '選舉與罷免權', '居住遷徙自由', '訴訟權'], ans: 1, explain: '選舉、罷免、創制、複決屬參政權。' },
+          { id: 'so-5', topic: '經濟學', q: '「機會成本」最精準的定義是？', opts: ['實際付出的現金總額', '放棄的其他選項中價值最高者', '稅金與手續費', '固定資產折舊'], ans: 1, explain: '選擇 A 時所放棄的最佳替代方案價值。' },
+          { id: 'so-6', topic: '世界史', q: '第一次世界大戰發生的年代區間為？', opts: ['1904–1905', '1914–1918', '1929–1933', '1939–1945'], ans: 1, explain: '一戰為 1914 年至 1918 年。' }
         ]
       };
 
-      function shuffle(arr) {
+      window.RIVALS_ELEM4_QUESTION_BANKS = {
+        chinese: [
+          { id: 'e4-ch-1', topic: '形近字辨析', q: '下列哪一組字的讀音與意思都正確？', opts: ['「辨」認／「瓣」花', '「辯」論／「辨」解', '「瓣」論／「辯」花', '「辨」論／「瓣」認'], ans: 0, explain: '「辨」是分辨，「瓣」是花瓣或果瓣。' },
+          { id: 'e4-ch-2', topic: '修辭判讀', q: '「微風輕輕撫摸著稻浪，唱出秋天的歌。」這句話把微風當作人來寫，是哪一種修辭？', opts: ['譬喻', '擬人', '誇飾', '設問'], ans: 1, explain: '賦予微風「撫摸、唱歌」等人的動作，屬於擬人法。' },
+          { id: 'e4-ch-3', topic: '成語理解', q: '「一舉兩得」的意思最接近下列哪一個選項？', opts: ['做一件事得到兩種好處', '一次只能選兩個答案', '花了很久才完成一件事', '遇到困難就放棄'], ans: 0, explain: '一舉兩得指做一件事同時達到兩個目的或收穫。' },
+          { id: 'e4-ch-4', topic: '標點符號', q: '「你今天帶水壺了嗎？」句尾使用問號的原因是？', opts: ['表示疑問的語氣', '表示驚嘆與生氣', '表示停頓', '表示列舉'], ans: 0, explain: '這是一句詢問對方的問句，所以用問號。' },
+          { id: 'e4-ch-5', topic: '課文主旨', q: '讀完一篇介紹團隊合作的短文後，哪一句最適合當作心得？', opts: ['分工合作能讓任務更快完成', '自己做最省事，不用理別人', '只要跑得快就不用看方向', '犯錯時要推給隊友'], ans: 0, explain: '團隊合作強調互相支援與分工。' },
+          { id: 'e4-ch-6', topic: '詞語替換', q: '「這座公園的空氣非常『清新』。」畫線處可以換成哪個詞？', opts: ['新鮮', '吵雜', '混濁', '沉重'], ans: 0, explain: '清新指乾淨、清爽，與「新鮮」最接近。' },
+          { id: 'e4-ch-hw-1', type: 'handwriting', topic: '改錯字手寫', q: '請在手寫板寫出「度船頭」的正確國字：', ansText: '渡', explain: '「渡船」指載人過河的船，非「度」。' },
+          { id: 'e4-ch-hw-2', type: 'handwriting', topic: '形音義手寫', q: '請在手寫板寫出「糖炒ㄌㄧˋ子」的正確國字：', ansText: '栗', explain: '糖炒栗子作「栗」。' }
+        ],
+        english: [
+          { id: 'e4-en-1', topic: 'Be Verbs', q: 'My sister and I _____ happy today.', opts: ['am', 'is', 'are', 'be'], ans: 2, explain: '主詞是複數（My sister and I），be 動詞用 are。' },
+          { id: 'e4-en-2', topic: 'Daily Vocabulary', q: 'I use a _____ to write on my notebook.', opts: ['pen', 'bus', 'soup', 'bed'], ans: 0, explain: 'pen 是原子筆／筆，適合寫字。' },
+          { id: 'e4-en-3', topic: 'Questions', q: '_____ is your favorite subject? — Math.', opts: ['Who', 'What', 'Where', 'When'], ans: 1, explain: '詢問「什麼科目」用 What。' },
+          { id: 'e4-en-4', topic: 'Prepositions', q: 'The cat is _____ the table.', opts: ['under', 'go', 'eat', 'play'], ans: 0, explain: 'under 表示「在……下方」。' },
+          { id: 'e4-en-5', topic: 'Present Continuous', q: 'Look! Tom is _____ a book.', opts: ['read', 'reads', 'reading', 'readed'], ans: 2, explain: 'Look! 提示現在進行式，用 be + V-ing。' },
+          { id: 'e4-en-6', topic: 'Phonics & Plural', q: 'There are three _____ in the box.', opts: ['apple', 'apples', 'an apple', 'applees'], ans: 1, explain: 'three 後面接複數名詞 apples。' }
+        ],
+        math: [
+          { id: 'e4-ma-1', topic: '大數概念', q: '「三百零五萬零四十」用數字寫出來是哪一個？', opts: ['3050040', '3050400', '3500040', '3005040'], ans: 0, explain: '305 萬是 3050000，加上 40 是 3050040。' },
+          { id: 'e4-ma-2', topic: '分數加減', q: '3/8 + 2/8 等於多少？', opts: ['5/16', '5/8', '1/8', '6/8'], ans: 1, explain: '同分母相加，分母維持 8，分子 3 + 2 = 5。' },
+          { id: 'e4-ma-3', topic: '小數比較', q: '下列哪一個小數最大？', opts: ['0.45', '0.5', '0.409', '0.099'], ans: 1, explain: '十分位 5 最大，所以 0.5 最大。' },
+          { id: 'e4-ma-4', topic: '周長計算', q: '一個邊長 9 公分的正方形，周長是多少公分？', opts: ['18', '27', '36', '81'], ans: 2, explain: '正方形周長＝邊長 × 4＝9 × 4＝36 公分。' },
+          { id: 'e4-ma-5', topic: '時間換算', q: '2 小時 25 分鐘等於幾分鐘？', opts: ['125', '145', '225', '85'], ans: 1, explain: '2 × 60 + 25 = 145 分鐘。' },
+          { id: 'e4-ma-6', topic: '乘除估算', q: '48 × 5 的結果最接近哪一個數？', opts: ['200', '240', '300', '480'], ans: 1, explain: '48 × 5 = 240。' }
+        ],
+        science: [
+          { id: 'e4-sc-1', topic: '水的三態', q: '把冰塊放在室溫下慢慢變成水，這個過程稱為？', opts: ['凝固', '熔化', '凝結', '昇華'], ans: 1, explain: '固態冰受熱變成液態水稱為熔化。' },
+          { id: 'e4-sc-2', topic: '昆蟲構造', q: '下列哪一種動物具有昆蟲「頭、胸、腹三部分與六隻腳」的特徵？', opts: ['蜘蛛', '蝴蝶', '螃蟹', '蚯蚓'], ans: 1, explain: '蝴蝶是昆蟲；蜘蛛有 8 隻腳，螃蟹有 10 隻腳。' },
+          { id: 'e4-sc-3', topic: '交通與能源', q: '騎腳踏車下坡時不踩踏板也會往前滑行，主要是因為？', opts: ['重力與慣性', '磁力吸引', '電池推動', '空氣浮力'], ans: 0, explain: '斜坡受重力分量拉動並維持慣性前進。' },
+          { id: 'e4-sc-4', topic: '天氣觀測', q: '測量風向時，風向標箭頭所指的方向代表？', opts: ['風吹來的方向', '風吹去的方向', '雲移動的高度', '氣溫的高低'], ans: 0, explain: '風向標箭頭指向「風吹來的方向」。' },
+          { id: 'e4-sc-5', topic: '光與影子', q: '手電筒離物體越近，牆上的影子通常會？', opts: ['變大', '變小', '完全消失', '變成彩色'], ans: 0, explain: '光源靠近物體時，遮擋角度變大，影子會變大。' },
+          { id: 'e4-sc-6', topic: '土壤與植物', q: '植物根部的主要功能不包含下列哪一項？', opts: ['吸收水分', '固定植物', '行光合作用製造養分', '吸收無機鹽'], ans: 2, explain: '光合作用主要在葉片進行。' }
+        ],
+        social: [
+          { id: 'e4-so-1', topic: '家鄉地圖', q: '看地圖時，如果沒有特別標示方向，通常上方代表？', opts: ['東方', '西方', '南方', '北方'], ans: 3, explain: '一般地圖慣例為上北、下南、左西、右東。' },
+          { id: 'e4-so-2', topic: '生活規範', q: '在班級投票決定戶外教學地點時，最重要的態度是？', opts: ['尊重多數決並遵守規則', '沒選到就鬧脾氣', '偷偷投兩次票', '不聽別人說明'], ans: 0, explain: '民主參與需要理性表達與尊重結果。' },
+          { id: 'e4-so-3', topic: '家鄉產業', q: '早期聚落常選在河川附近或平原形成，主要原因是？', opts: ['水源充足且交通方便', '完全沒有蚊蟲', '只能蓋高樓', '不能種任何作物'], ans: 0, explain: '取水、灌溉與運輸便利有利早期發展。' },
+          { id: 'e4-so-4', topic: '消費與理財', q: '逛夜市看到喜歡的玩具，先想「需要還是想要」是在練習？', opts: ['理性消費', '浪費資源', '借錢購物', '不看價格'], ans: 0, explain: '分辨需求與想要有助於做好預算管理。' },
+          { id: 'e4-so-5', topic: '多元文化', q: '面對不同族群或國家的節慶與飲食，應該抱持什麼態度？', opts: ['互相尊重與欣賞', '嘲笑與排斥', '強迫別人改掉', '假裝沒看見'], ans: 0, explain: '多元文化社會重視理解、尊重與包容。' },
+          { id: 'e4-so-6', topic: '防災安全', q: '遇到地震時，室內最基本的自我保護原則是？', opts: ['趴下、掩護、穩住', '立刻搭電梯下樓', '衝到陽台看熱鬧', '打開瓦斯爐煮水'], ans: 0, explain: '地震時應就地採取趴下、掩護、穩住姿勢。' }
+        ]
+      };
+
+      function shuffleArray(arr) {
         const copy = [...arr];
         for (let i = copy.length - 1; i > 0; i -= 1) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -793,334 +1432,1884 @@
         return copy;
       }
 
-      window.tab = function (tabName) {
-        currentTab = tabName;
-        document.querySelectorAll('.tabs [data-tab]').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.tab === tabName);
-        });
-        renderContent();
-      };
-
-      window.setProfile = function (profileKey) {
-        const urlRole = getUrlRoleParam();
-        let next = profileKey;
-        if (isStrictDeviceLockedToMigu()) next = 'sis';
-        else if (urlRole !== 'parent' && next !== 'bro' && next !== 'sis') next = 'bro';
-        document.body.dataset.profile = next;
-        ['sis', 'bro', 'parent'].forEach((id) => {
-          document.getElementById(id)?.classList.toggle('active', id === next);
-        });
-        applyDeviceLockUi();
-        applyParentTabsVisibility();
-        const mascot = document.getElementById('mascot');
-        const hero = document.getElementById('heroName');
-        const imgMap = { sis: 'assets/items/MIGU.jpg', bro: 'assets/items/TESLADIDI.jpg', parent: 'assets/items/mikelin8814.jpg' };
-        if (mascot) mascot.innerHTML = `<img src="${imgMap[next]}" alt="頭像" style="width:56px;height:56px;object-fit:cover;border-radius:12px;" onerror="this.style.display='none'">`;
-        if (hero) hero.textContent = next === 'sis' ? '米菇的競爭冒險' : next === 'bro' ? '阿珠的勇者冒險' : '家長後台';
-        activeBatchQuestions = [];
-        activeBatchSubject = '';
-        if (next === 'parent') {
-          currentTab = 'settings';
-          document.querySelectorAll('.tabs [data-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === 'settings'));
-          pullProgressFromCloud(getTargetStudentKey()).then(renderContent);
-        } else {
-          currentTab = 'words';
-          document.querySelectorAll('.tabs [data-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === 'words'));
-          pullProgressFromCloud(next).then(renderContent);
-        }
-        document.querySelector('.tabs')?.classList.remove('hide');
-        updateHeaderStatsAndRank();
-      };
-
-      function renderContent() {
-        const root = document.getElementById('content');
-        if (!root) return;
-        const who = getCurrentProfileKey();
-        if (who === 'parent' && currentTab === 'settings') return renderParentSettings(root);
-        if (currentTab === 'shop') return renderShop(root);
-        if (currentTab === 'review') return renderReview(root);
-        if (currentTab === 'wheel') return window.openLuckyWheelTab();
-        return renderWords(root);
+      function normalizeAnswer(str) {
+        return String(str || '').toLowerCase().replace(/\s+/g, ' ').trim();
       }
 
-      function renderWords(root) {
-        const target = getTargetStudentKey();
-        const state = VOCAB_STATE[target];
-        root.innerHTML = `
-          <div class="card" style="background:#faf8ff;border:2px solid #6c4ce6;margin-bottom:12px;">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
-              <div>
-                <h3 style="margin:0;">🃏 英文 20 字抽考</h3>
-                <div style="font-size:13px;color:#5b5378;">隨機出題獎勵：5 題全對 +10 R幣、答對 4 題 +5 R幣、其餘 0 R幣（答對 +1 鑰匙/題）</div>
-              </div>
-              <button type="button" class="btn" id="btnDrawVocab">✨ 抽出 20 個單字</button>
+      function getRivalsRankSvg(tier, sub) {
+        const dots = Array.from({ length: sub }, (_, i) => {
+          const cx = 32 + (i - (sub - 1) / 2) * 10;
+          return `<circle cx="${cx}" cy="57" r="3" fill="#fff" stroke="#1a1626" stroke-width="1.2"/>`;
+        }).join('');
+
+        const wings = (color1, color2) => `
+          <path d="M12 24 L2 14 L8 30 L3 34 L14 40 Z" fill="${color1}" stroke="${color2}" stroke-width="1.5"/>
+          <path d="M52 24 L62 14 L56 30 L61 34 L50 40 Z" fill="${color1}" stroke="${color2}" stroke-width="1.5"/>
+        `;
+
+        let shape = '';
+        if (tier === 'bronze') {
+          shape = `<defs><linearGradient id="gBr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e5a979"/><stop offset="50%" stop-color="#a86538"/><stop offset="100%" stop-color="#5c3114"/></linearGradient></defs><rect x="14" y="12" width="36" height="36" rx="8" fill="url(#gBr)" stroke="#f5c69c" stroke-width="${1.5 + sub * 0.5}"/><rect x="21" y="19" width="22" height="22" rx="4" fill="#c98251" stroke="#ffe0c2" stroke-width="1.2"/>`;
+        } else if (tier === 'silver') {
+          shape = `<defs><linearGradient id="gSi" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#b8c2cc"/><stop offset="100%" stop-color="#64707d"/></linearGradient></defs><polygon points="32,8 54,30 32,52 10,30" fill="url(#gSi)" stroke="#eef4fa" stroke-width="${1.5 + sub * 0.5}"/><polygon points="32,17 45,30 32,43 19,30" fill="#dce3eb" stroke="#ffffff" stroke-width="1.2"/>`;
+        } else if (tier === 'gold') {
+          shape = `<defs><linearGradient id="gGo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff099"/><stop offset="50%" stop-color="#f2b729"/><stop offset="100%" stop-color="#9e6b08"/></linearGradient></defs><polygon points="32,6 40,22 56,30 40,38 32,54 24,38 8,30 24,22" fill="url(#gGo)" stroke="#fff6bd" stroke-width="${1.5 + sub * 0.4}"/><polygon points="32,15 37,25 47,30 37,35 32,45 27,35 17,30 27,25" fill="#ffe066"/>`;
+        } else if (tier === 'platinum') {
+          shape = `<defs><linearGradient id="gPl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9ef7ec"/><stop offset="50%" stop-color="#28b8a8"/><stop offset="100%" stop-color="#0e5c54"/></linearGradient></defs><polygon points="10,14 32,22 54,14 44,34 32,52 20,34" fill="url(#gPl)" stroke="#c7fff8" stroke-width="${1.5 + sub * 0.4}"/><polygon points="20,20 32,25 44,20 32,42" fill="#73ede0"/>`;
+        } else if (tier === 'diamond') {
+          shape = `<defs><linearGradient id="gDi" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a6d8ff"/><stop offset="50%" stop-color="#2d8cff"/><stop offset="100%" stop-color="#0d3b8c"/></linearGradient></defs><polygon points="20,10 44,10 55,24 32,52 9,24" fill="url(#gDi)" stroke="#cce8ff" stroke-width="${1.5 + sub * 0.4}"/><polygon points="23,14 41,14 47,24 32,43 17,24" fill="#7ac2ff" opacity="0.85"/>`;
+        } else if (tier === 'onyx') {
+          shape = `<defs><linearGradient id="gOn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#473654"/><stop offset="100%" stop-color="#17111c"/></linearGradient></defs><polygon points="32,7 53,28 32,49 11,28" fill="url(#gOn)" stroke="#ffb82e" stroke-width="${1.8 + sub * 0.4}"/><polygon points="32,14 36,24 46,28 36,32 32,42 28,32 18,28 28,24" fill="#ffae19"/>`;
+        } else if (tier === 'nemesis') {
+          shape = `<defs><linearGradient id="gNe" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e37dff"/><stop offset="50%" stop-color="#9029d9"/><stop offset="100%" stop-color="#470d75"/></linearGradient></defs>${wings('#d966ff', '#ffd24d')}<path d="M16 12 H48 L45 36 L32 50 L19 36 Z" fill="url(#gNe)" stroke="#ffd24d" stroke-width="2.5"/><path d="M22 17 H42 L40 33 L32 43 L24 33 Z" fill="#b84dff"/>`;
+        } else {
+          shape = `<defs><linearGradient id="gAr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#285966"/><stop offset="50%" stop-color="#10252b"/><stop offset="100%" stop-color="#061014"/></linearGradient></defs>${wings('#1f3b42', '#38f2ff')}<polygon points="24,8 32,3 40,8 32,13" fill="#38f2ff"/><path d="M15 14 H49 L45 38 L32 52 L19 38 Z" fill="url(#gAr)" stroke="#38f2ff" stroke-width="2.5"/><path d="M21 19 H43 L40 34 L32 44 L24 34 Z" fill="#16424d" stroke="#7af7ff" stroke-width="1.2"/>`;
+        }
+
+        return `<svg viewBox="0 0 64 64" width="32" height="32" style="vertical-align:middle;margin-right:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.25));">${shape}${dots}</svg>`;
+      }
+
+      function updateHeaderStatsAndRank() {
+        const who = getCurrentProfileKey();
+        const heroRankEl = document.getElementById('heroRank');
+        if (!who) {
+          const coinsEl = document.getElementById('coins');
+          const starsEl = document.getElementById('stars');
+          const missEl = document.getElementById('misscount');
+          if (coinsEl) coinsEl.textContent = '0';
+          if (starsEl) starsEl.textContent = '0';
+          if (missEl) missEl.textContent = '0';
+          if (heroRankEl) {
+            heroRankEl.innerHTML = `<div style="font-size:13px;color:#5b5378;margin-top:6px;">尚未選擇身分，請點選上方或下方角色按鈕。</div>`;
+          }
+          return;
+        }
+
+        const prog = getProgress(who);
+        const info = calcLevelInfo(prog.rCoins, prog.peakRCoins);
+
+        const coinsEl = document.getElementById('coins');
+        const starsEl = document.getElementById('stars');
+        const missEl = document.getElementById('misscount');
+        if (coinsEl) coinsEl.textContent = String(prog.keys);
+        if (starsEl) starsEl.textContent = String(prog.rCoins);
+        if (missEl && (who === 'sis' || who === 'bro')) {
+          missEl.textContent = String(getMistakeBook(who).length);
+        }
+
+        if (heroRankEl) {
+          heroRankEl.innerHTML = `
+            <div class="rank-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <span>${getRivalsRankSvg(info.rankObj.tier, info.rankObj.sub)}<b>Lv.${info.lv} / ${MAX_LEVEL} ${info.rankObj.name}</b></span>
+              <span style="font-size:13px;opacity:.85;">可用 <span style="${info.totalR < 0 ? 'color:#d9485f;font-weight:700;' : ''}">${info.totalR}</span> R幣（最高 ${info.peakR}）</span>
             </div>
-            ${state.study20.length ? `
+            <div class="rank-track"><div class="rank-fill" style="width:${info.pct}%;"></div></div>
+            <div style="font-size:12px;opacity:.8;">
+              ${info.isMax
+                ? '👑 已達最高等級 Lv.22 大宿敵 Top 200！'
+                : `本級進度 ${info.currentInLevel} / ${info.reqNext} R幣（再收集 ${info.needed} 顆R幣升級到 Lv.${info.lv + 1} ${RIVALS_RANKS[info.lv].name}）｜兌換獎品不掉等`}
+            </div>
+          `;
+        }
+      }
+
+      function replaceFamilyLabels(root) {
+        if (!root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (!node.nodeValue) continue;
+          if (
+            node.nodeValue.includes('姊姊') ||
+            node.nodeValue.includes('弟弟') ||
+            node.nodeValue.includes('金幣') ||
+            node.nodeValue.includes('星星')
+          ) {
+            node.nodeValue = node.nodeValue
+              .replaceAll('姊姊的魔法冒險', '米菇的競爭冒險')
+              .replaceAll('弟弟的勇者冒險', '阿珠的勇者冒險')
+              .replaceAll('姊姊', '米菇')
+              .replaceAll('弟弟', '阿珠')
+              .replaceAll('金幣', '鑰匙')
+              .replaceAll('星星', 'R幣');
+          }
+        }
+      }
+
+      function hideUnitTipBox() {
+        const target = document.body;
+        if (!target) return;
+
+        const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+        const titleNodes = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && node.nodeValue.includes('單位換算小秘訣')) {
+            titleNodes.push(node.parentElement);
+          }
+        }
+
+        titleNodes.forEach((el) => {
+          if (!el) return;
+          let box = el;
+          let candidate = null;
+          while (box && box !== document.body && box.id !== 'content' && box.tagName !== 'MAIN') {
+            const txt = (box.textContent || '').replace(/\s+/g, '');
+            if (txt.includes('第一關') || txt.includes('長度單位換算30題')) break;
+            if (txt.includes('單位換算小秘訣')) {
+              candidate = box;
+            }
+            box = box.parentElement;
+          }
+          const hideEl = candidate || el;
+          if (hideEl.dataset.unitTipHidden !== '1') {
+            hideEl.dataset.unitTipHidden = '1';
+            hideEl.style.setProperty('display', 'none', 'important');
+          }
+        });
+      }
+
+      function getBankConfigForProfile(profileKey) {
+        if (profileKey === 'bro') {
+          return {
+            gradeLabel: '國小四年級',
+            storagePrefix: 'rivals_elem4',
+            bank: window.RIVALS_ELEM4_QUESTION_BANKS
+          };
+        }
+        return {
+          gradeLabel: '國三會考',
+          storagePrefix: 'rivals_jhs9',
+          bank: window.RIVALS_JHS9_QUESTION_BANKS
+        };
+      }
+
+      // 答對抽除：排除已答對題目，不再重複出現
+      function pickRandomQuestions(bank, subjectKey, count = QUIZ_BATCH_COUNT, profileKey = getCurrentProfileKey(), excludeIds = new Set()) {
+        const cooldownSet = getWrongCooldownSet(profileKey);
+        const clearedSet = getClearedQuestionsSet(profileKey, subjectKey);
+        const recentKey = `${profileKey || 'bro'}_${subjectKey}`;
+        const queue = getRecentQueue(RECENT_SUBJ_PREFIX, recentKey);
+        const seenOrder = getSeenOrder(SEEN_ORDER_SUBJ_PREFIX, recentKey);
+        const list = (bank && bank[subjectKey]) || [];
+
+        const notWrong = list.filter((item) => !cooldownSet.has(`subj:${item.id}`));
+        let pool = notWrong.filter((item) => !clearedSet.has(String(item.id)) && !excludeIds.has(String(item.id)));
+        let cycleReset = false;
+
+        if (pool.length < count && typeof window.getDynamicQuestions === 'function') {
+          const dynamicResult = window.getDynamicQuestions(profileKey, subjectKey, count * 3, cooldownSet);
+          const dynItems = (dynamicResult && Array.isArray(dynamicResult.items)) ? dynamicResult.items : [];
+          const existingIds = new Set(pool.map((x) => String(x.id)));
+          dynItems.forEach((it) => {
+            const idStr = String(it?.id ?? '');
+            if (it && idStr && !existingIds.has(idStr) && !clearedSet.has(idStr) && !excludeIds.has(idStr)) {
+              pool.push(it);
+              existingIds.add(idStr);
+            }
+          });
+        }
+
+        if (pool.length === 0 && notWrong.length > 0) {
+          saveClearedQuestionsSet(profileKey, subjectKey, new Set());
+          pool = [...notWrong];
+          cycleReset = true;
+        }
+
+        const orderedPool = sortBySeenOrderToBack(pool, (item) => item.id, seenOrder);
+        const picked = orderedPool.slice(0, Math.min(count, orderedPool.length));
+
+        const pickedIds = picked.map((p) => String(p.id));
+        const nextQueue = [
+          ...queue.filter((id) => !pickedIds.includes(id)),
+          ...pickedIds
+        ];
+        saveRecentQueue(RECENT_SUBJ_PREFIX, recentKey, nextQueue);
+        pushSeenToBack(SEEN_ORDER_SUBJ_PREFIX, recentKey, pickedIds);
+
+        return {
+          items: picked,
+          blockedCount: list.length - notWrong.length,
+          clearedCount: clearedSet.size,
+          cycleReset
+        };
+      }
+
+      function generateVocabQuizFrom20(list, pool, questionCount = 12, profileKey = getCurrentProfileKey(), excludeWords = new Set()) {
+        const cooldownSet = getWrongCooldownSet(profileKey);
+        const clearedVocab = getClearedVocabSet(profileKey);
+        const recentKey = profileKey || 'bro';
+        const queue = getRecentQueue(RECENT_VOCAB_PREFIX, recentKey);
+        const seenOrder = getSeenOrder(SEEN_ORDER_VOCAB_PREFIX, recentKey);
+        const availableList = list.filter((item) => {
+          const w = item.word.toLowerCase();
+          return !cooldownSet.has(`vocab:${w}`) && !clearedVocab.has(w);
+        });
+
+        let candidates = availableList.filter((item) => !excludeWords.has(item.word.toLowerCase()));
+        if (!candidates.length && availableList.length) {
+          candidates = [...availableList];
+        }
+
+        const orderedCandidates = sortBySeenOrderToBack(
+          candidates,
+          (item) => item.word.toLowerCase(),
+          seenOrder
+        );
+        const selectedItems = orderedCandidates.slice(0, Math.min(questionCount, orderedCandidates.length));
+        const pickedWords = selectedItems.map((item) => item.word.toLowerCase());
+        const nextQueue = [
+          ...queue.filter((w) => !pickedWords.includes(w)),
+          ...pickedWords
+        ];
+        saveRecentQueue(RECENT_VOCAB_PREFIX, recentKey, nextQueue);
+        pushSeenToBack(SEEN_ORDER_VOCAB_PREFIX, recentKey, pickedWords);
+
+        const curProfile = profileKey || document.body.dataset.profile || getCurrentProfileKey();
+        const forceMcq = curProfile === 'sis' || pool === window.RIVALS_JHS_VOCAB_POOL;
+        const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
+
+        return selectedItems.map((item, idx) => {
+          const type = types[idx % types.length];
+          const shuffledType = types[Math.floor(Math.random() * types.length)];
+          const finalType = forceMcq ? 'mcq' : (idx < 4 ? type : shuffledType);
+
+          if (finalType === 'en2zh') {
+            return {
+              id: idx, vocabKey: item.word.toLowerCase(), type: 'en2zh', label: '英翻中',
+              prompt: `請寫出「${item.word}（${item.pos}）」的中文意思：`, answer: item.zh,
+              keywords: item.zh.split(/[；、／]/).map((s) => s.trim()).filter(Boolean),
+              explain: `${item.word}（${item.pos}）＝ ${item.zh}`
+            };
+          }
+          if (finalType === 'zh2en') {
+            return {
+              id: idx, vocabKey: item.word.toLowerCase(), type: 'zh2en', label: '中翻英',
+              prompt: `請寫出「${item.zh}（${item.pos}）」的英文單字或片語：`, answer: item.word,
+              explain: `${item.zh}（${item.pos}）＝ ${item.word}`
+            };
+          }
+          if (finalType === 'mcq') {
+            const distractors = shuffleArray(pool.filter((x) => x.word !== item.word)).slice(0, 3);
+            const options = shuffleArray([item, ...distractors]);
+            return {
+              id: idx, vocabKey: item.word.toLowerCase(), type: 'mcq', label: '選擇題',
+              prompt: `選出最適合填入句子的選項：${item.ex}（提示：${item.zh}）`, options: options.map((o) => o.word), answer: item.word,
+              explain: `正確答案為 ${item.word}（${item.zh}）。`
+            };
+          }
+          return {
+            id: idx, vocabKey: item.word.toLowerCase(), type: 'fill', label: '填充題',
+            prompt: `依中文提示填入正確英文：${item.ex}（提示：${item.zh}）`, answer: item.word,
+            explain: `正確答案為 ${item.word}。`
+          };
+        });
+      }
+
+      function renderVocab20Panel(root) {
+        if (!root) return;
+        const who = getCurrentProfileKey();
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        const existing = root.querySelector('#rivalsVocab20Panel');
+
+        if ((who !== 'sis' && who !== 'bro') || activeTab !== 'words') {
+          if (existing) existing.remove();
+          return;
+        }
+
+        const cfg = getVocabConfig(who);
+        const isMiguJhs = who === 'sis' || cfg.pool === window.RIVALS_JHS_VOCAB_POOL;
+        const state = VOCAB_STATE_BY_PROFILE[who];
+        const cooldownSet = getWrongCooldownSet(who);
+        const clearedVocab = getClearedVocabSet(who);
+        const todayCooldownVocabCount = [...cooldownSet].filter((k) => k.startsWith('vocab:')).length;
+
+        let panel = existing;
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'rivalsVocab20Panel';
+          panel.className = 'card';
+          const buffBar = root.querySelector('#rivalsBuffBanner');
+          if (buffBar && buffBar.parentElement) {
+            buffBar.parentElement.insertBefore(panel, buffBar.nextSibling);
+          } else {
+            root.prepend(panel);
+          }
+        }
+
+        panel.style.cssText = `margin-bottom:14px;border:2px solid ${cfg.borderColor};background:${cfg.bgColor};`;
+
+        const has20 = state.study20.length > 0;
+        const hasQuiz = state.questions.length > 0;
+        const showStudyList = has20 && !state.hideStudy;
+
+        panel.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">${cfg.title}</h3>
+              <div style="font-size:13px;opacity:.8;">${cfg.rewardLabel}｜已答對抽除：${clearedVocab.size} 字｜今日錯題鎖定：${todayCooldownVocabCount} 字</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn" id="btnDraw20Vocab">${has20 ? '🔄 重新抽 20 個單字' : '✨ 抽出 20 個單字'}</button>
+              <button type="button" class="btn green" id="btnQuizFrom20" ${has20 ? '' : 'disabled'}>🎯 依這 20 字隨機出考題</button>
+              <button type="button" class="btn secondary" id="btnReshuffle20Quiz" ${has20 ? '' : 'disabled'}>🎲 同批重洗考題</button>
+              ${has20 && hasQuiz ? `<button type="button" class="btn secondary" id="btnToggleStudy">${state.hideStudy ? '👁️ 顯示預習單字' : '🙈 隱藏預習單字'}</button>` : ''}
+            </div>
+          </div>
+
+          <div id="vocab20Stage">
+            ${!has20 ? `
+              <div style="padding:14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:14px;">
+                尚未抽出本回單字。點選上方「<b>抽出 20 個單字</b>」即可先看 20 張預習卡片。
+              </div>
+            ` : showStudyList ? `
+              <div style="font-weight:700;margin-bottom:6px;">📖 本回預習清單（共 ${state.study20.length} 筆）</div>
               <div class="vocab-grid">
-                ${state.study20.map((v, i) => `<div class="vocab-item"><b>${i + 1}. ${v.word}</b><span class="vocab-pos">${v.pos}</span><div>${v.zh}</div></div>`).join('')}
+                ${state.study20.map((v, i) => {
+                  const locked = cooldownSet.has(`vocab:${v.word.toLowerCase()}`);
+                  const cleared = clearedVocab.has(v.word.toLowerCase());
+                  return `
+                    <div class="vocab-item" style="${locked || cleared ? 'opacity:.6;border-style:dashed;' : ''}">
+                      <div><b>${i + 1}. ${v.word}</b><span class="vocab-pos">${v.pos}</span> ${cleared ? '<span style="font-size:11px;color:#2b9348;font-weight:700;">（已答對抽除）</span>' : locked ? '<span style="font-size:11px;color:#d9485f;font-weight:700;">（今日錯題鎖定）</span>' : ''}</div>
+                      <div style="margin-top:2px;">${v.zh}</div>
+                      <div class="vocab-ex">${v.ex}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div style="padding:10px 14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:13px;color:#5b5378;">
+                🙈 預習單字已隱藏，請專心作答！（如需複習可點上方「顯示預習單字」）
+              </div>
+            `}
+
+            ${hasQuiz ? `
+              <hr style="border:none;border-top:1px solid #e6e0f8;margin:16px 0;" />
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <h4 style="margin:0;">📝 本回隨機考題（共 ${state.questions.length} 題：${isMiguJhs ? '全選擇題' : '英翻中／中翻英／選擇／填充'}）</h4>
+                <span id="vocabQuizScoreBadge" style="font-weight:700;color:#2b9348;">
+                  ${state.lastSubmitted ? `上次得分：${state.lastScore} / ${state.questions.length}` : ''}
+                </span>
+              </div>
+              <div style="display:grid;gap:12px;">
+                ${state.questions.map((q) => `
+                  <div class="card" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
+                    <div style="font-size:12px;font-weight:700;color:${cfg.borderColor};margin-bottom:4px;">第 ${q.id + 1} 題・${q.label}</div>
+                    <div style="font-weight:700;margin-bottom:8px;">${q.prompt}</div>
+                    ${q.type === 'mcq' ? `
+                      <div style="display:grid;gap:6px;">
+                        ${q.options.map((opt, oIdx) => `
+                          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
+                            <input type="radio" name="vq_${q.id}" value="${escapeAttr(opt)}" />
+                            <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    ` : `
+                      <input type="text" class="quiz-input" data-vq-text="${q.id}" placeholder="${q.type === 'en2zh' ? '輸入中文意思' : '輸入英文單字或片語'}" />
+                    `}
+                    <div class="vq-feedback" data-vqid="${q.id}" style="margin-top:8px;font-size:13px;display:none;"></div>
+                  </div>
+                `).join('')}
+              </div>
+              <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn green" id="btnGradeVocabQuiz">交卷批改並結算</button>
+                <span id="vocabQuizSummary" style="font-weight:700;"></span>
               </div>
             ` : ''}
           </div>
-          <div id="subjBar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
-          <div id="subjQuiz"></div>
         `;
-        root.querySelector('#btnDrawVocab')?.addEventListener('click', () => {
-          state.study20 = shuffle(VOCAB_POOL).slice(0, Math.min(20, VOCAB_POOL.length));
-          appendVocabDrawLog(target, state.study20);
-          pushProgressToCloud(target, '抽出英文 20 字');
-          renderWords(root);
-        });
-        const bar = root.querySelector('#subjBar');
 
-        const pickRandomFiveQuestions = (subjectKey) => {
-          const allQs = QUESTION_BANKS[subjectKey] || [];
-          const answeredSet = getAnsweredCorrectSet(target);
-          const pool = allQs.filter((q) => !answeredSet.has(`subj:${q.id}`));
-          activeBatchSubject = subjectKey;
-          activeBatchQuestions = shuffle(pool).slice(0, RANDOM_BATCH_COUNT);
+        panel.querySelector('#btnDraw20Vocab')?.addEventListener('click', () => {
+          requestScreenWakeLock(false);
+          const clearedVocabNow = getClearedVocabSet(who);
+          const poolFiltered = cfg.pool.filter((v) => !clearedVocabNow.has(v.word.toLowerCase()));
+          const sourcePool = poolFiltered.length >= 10 ? poolFiltered : cfg.pool;
+          state.study20 = shuffleArray(sourcePool).slice(0, Math.min(20, sourcePool.length));
+          state.questions = [];
+          state.hideStudy = false;
+          state.lastSubmitted = false;
+          state.rewardGranted = false;
+          state.lastScore = 0;
+
+          appendVocabDrawLog(who, state.study20);
+          pushProgressToCloud(who, '抽出今日 20 個英文單字');
+
+          runWithoutObserver(() => renderVocab20Panel(root));
+        });
+
+        const startQuiz = () => {
+          if (!state.study20.length) return;
+          requestScreenWakeLock(false);
+          const prevWords = new Set(state.questions.map((q) => String(q.vocabKey || '').toLowerCase()).filter(Boolean));
+          const qs = generateVocabQuizFrom20(state.study20, cfg.pool, 12, who, prevWords);
+          if (!qs.length) {
+            alert('這批 20 字今天都已答對抽除或進入錯題冷卻，請重新抽一批單字！');
+            return;
+          }
+          state.questions = qs;
+          state.hideStudy = true;
+          state.lastSubmitted = false;
+          state.rewardGranted = false;
+          runWithoutObserver(() => renderVocab20Panel(root));
         };
 
-        const drawSubjQuiz = (forceRepick = false) => {
-          const allQs = QUESTION_BANKS[activeSubjectKey] || [];
-          const answeredSet = getAnsweredCorrectSet(target);
-          const remainingPool = allQs.filter((q) => !answeredSet.has(`subj:${q.id}`));
-          const quizEl = root.querySelector('#subjQuiz');
+        panel.querySelector('#btnQuizFrom20')?.addEventListener('click', startQuiz);
+        panel.querySelector('#btnReshuffle20Quiz')?.addEventListener('click', startQuiz);
 
-          if (!remainingPool.length) {
-            activeBatchQuestions = [];
-            quizEl.innerHTML = `
-              <div class="card" style="border:1px solid #e6e0f8;text-align:center;">
-                <div style="font-weight:700;margin-bottom:8px;">🎉 這科題目已全部答對並抽完（共 ${allQs.length} 題）！</div>
-                <button type="button" class="btn secondary" id="btnResetAnsweredSubj">重新開放本科已答對題目</button>
-              </div>
-            `;
-            quizEl.querySelector('#btnResetAnsweredSubj')?.addEventListener('click', () => {
-              clearAnsweredCorrectBySubject(activeSubjectKey, target);
-              pushProgressToCloud(target, '重置已答對題目');
-              pickRandomFiveQuestions(activeSubjectKey);
-              drawSubjQuiz(false);
-            });
+        panel.querySelector('#btnToggleStudy')?.addEventListener('click', () => {
+          state.hideStudy = !state.hideStudy;
+          runWithoutObserver(() => renderVocab20Panel(root));
+        });
+
+        panel.querySelector('#btnGradeVocabQuiz')?.addEventListener('click', () => {
+          if (state.rewardGranted) {
+            alert('本回考卷已結算過，請按「同批重洗考題」再挑戰。');
             return;
           }
 
-          if (forceRepick || activeBatchSubject !== activeSubjectKey || !activeBatchQuestions.length) {
-            pickRandomFiveQuestions(activeSubjectKey);
-          } else {
-            const activeSet = new Set(remainingPool.map((q) => q.id));
-            activeBatchQuestions = activeBatchQuestions.filter((q) => activeSet.has(q.id));
-            if (activeBatchQuestions.length < Math.min(RANDOM_BATCH_COUNT, remainingPool.length)) {
-              pickRandomFiveQuestions(activeSubjectKey);
+          let score = 0;
+          let wrongCount = 0;
+          const newlyWrongKeys = [];
+          const newlyWrongEntries = [];
+          const clearedVocabNow = getClearedVocabSet(who);
+
+          state.questions.forEach((q) => {
+            const fb = panel.querySelector(`.vq-feedback[data-vqid="${q.id}"]`);
+            let userAns = '';
+            let ok = false;
+
+            if (q.type === 'mcq') {
+              const checked = panel.querySelector(`input[name="vq_${q.id}"]:checked`);
+              userAns = checked ? checked.value : '';
+              ok = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
+            } else {
+              const input = panel.querySelector(`[data-vq-text="${q.id}"]`);
+              userAns = input ? input.value : '';
+              if (q.type === 'en2zh') {
+                const cleanUser = userAns.trim();
+                ok = cleanUser.length > 0 && q.keywords.some((kw) => q.answer.includes(cleanUser) || cleanUser.includes(kw));
+              } else {
+                ok = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
+              }
             }
+
+            if (ok) {
+              score += 1;
+              if (q.vocabKey) clearedVocabNow.add(String(q.vocabKey).toLowerCase());
+            } else {
+              wrongCount += 1;
+              newlyWrongKeys.push(`vocab:${q.vocabKey}`);
+              newlyWrongEntries.push({
+                key: `vocab:${q.vocabKey}`,
+                subject: '🇺🇸 單字測驗',
+                topic: q.label,
+                q: q.prompt,
+                ansText: q.answer,
+                explain: q.explain
+              });
+            }
+
+            if (fb) {
+              fb.style.display = 'block';
+              fb.style.color = ok ? '#2b9348' : '#d9485f';
+              fb.textContent = ok
+                ? `✅ 答對了（已抽除，不再重複）！${q.explain}`
+                : `❌ 答錯了（今日鎖定）｜你的答案：「${userAns || '未作答'}」｜${q.explain}`;
+            }
+          });
+
+          saveClearedVocabSet(who, clearedVocabNow);
+          if (newlyWrongKeys.length) {
+            addWrongCooldownIds(newlyWrongKeys, who);
+            recordMistakes(newlyWrongEntries, who);
           }
 
-          const qs = activeBatchQuestions;
-          quizEl.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-              <div style="font-size:13px;color:#5b5378;">
-                本次隨機出 <b>${qs.length}</b> 題（剩餘未答對 ${remainingPool.length} 題）｜5/5 對 +10 R幣、4/5 對 +5 R幣、其餘 0 R幣
+          const deltaKeys = score;
+          appendStudyLog(who, {
+            subjectKey: 'vocab',
+            subjectLabel: '🃏 單字測驗',
+            totalQ: state.questions.length,
+            correct: score,
+            wrong: wrongCount,
+            deltaR: 0
+          });
+          const result = adjustProgress(deltaKeys, 0, `單字測驗（對 ${score} / 錯 ${wrongCount}）`);
+
+          state.lastSubmitted = true;
+          state.lastScore = score;
+          state.rewardGranted = true;
+
+          const summary = panel.querySelector('#vocabQuizSummary');
+          if (summary) {
+            summary.textContent = `得分：${score} / ${state.questions.length}｜獲得鑰匙 +${result.deltaKeys}｜答對 ${score} 字已抽除、錯題 ${wrongCount} 題已收入錯題複習`;
+          }
+        });
+      }
+
+      // 固定 5 題隨機出題（移除 3/5/6 下拉選單）
+      function renderSubjectQuizPanel(root, subjectKey, count = QUIZ_BATCH_COUNT) {
+        if (!root) return;
+        const batchCount = QUIZ_BATCH_COUNT;
+        const safeSubjectKey = isSubjectEnabled(subjectKey) ? subjectKey : 'chinese';
+        const profileKey = getCurrentProfileKey() || 'bro';
+        const cfg = getBankConfigForProfile(profileKey);
+        const meta = SUBJECT_META.find((m) => m.key === safeSubjectKey) || SUBJECT_META[0];
+        const eff = getEffectiveSubjectPct(profileKey, safeSubjectKey);
+
+        let panel = root.querySelector('#rivalsSubjectQuizPanel');
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'rivalsSubjectQuizPanel';
+          panel.className = 'card';
+          panel.style.cssText = 'margin-top:14px;border:1px solid #d7cef0;background:#faf8ff;';
+          root.appendChild(panel);
+        }
+
+        const prevSubject = panel.dataset.subjectKey || '';
+        const prevIds = new Set(
+          String(panel.dataset.lastIds || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        );
+        if (prevSubject && prevSubject !== safeSubjectKey) {
+          clearBatchAttackBoost(profileKey);
+        }
+        panel.dataset.subjectKey = safeSubjectKey;
+        delete panel.dataset.submitted;
+
+        const pickedPack = pickRandomQuestions(cfg.bank, safeSubjectKey, batchCount, profileKey, prevIds);
+        const questions = pickedPack.items;
+        panel.dataset.lastIds = questions.map((q) => q.id).join(',');
+        const storageKey = `${cfg.storagePrefix}_${safeSubjectKey}_cleared`;
+        const cleared = getClearedQuestionsSet(profileKey, safeSubjectKey);
+
+        const activeEff = getEffectiveSubjectPct(profileKey, safeSubjectKey);
+
+        panel.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px;">
+            <div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <h3 style="margin:0;">${meta.label} ${cfg.gradeLabel}隨機複習（固定 ${batchCount} 題）</h3>
+                <span class="buff-pill ${activeEff.totalPct > 0 ? 'pos' : activeEff.totalPct < 0 ? 'neg' : ''}">
+                  總加成 ${formatBuffText(activeEff.totalPct)}（家長 ${formatBuffText(activeEff.parentBuff)} / 本批攻擊 ${formatBuffText(activeEff.atkPct)}）
+                </span>
+                <button type="button" class="btn green" id="btnRankAttackBoost">
+                  ⚔️ 本批攻擊加成（+${ATTACK_BOOST_STEP_PCT}%）
+                </button>
+                <span id="rankAttackRemaining" style="font-size:12px;font-weight:700;color:#6c4ce6;">
+                  ${activeEff.hasBatchAtk ? `本批已啟用 +${activeEff.atkPct}%（交卷後失效）` : '本批尚未啟用（用完即消失）'}
+                </span>
               </div>
-              <button type="button" class="btn secondary" id="btnRepickFive">🎲 重新隨機出 5 題</button>
+              <div style="font-size:13px;opacity:.8;margin-top:4px;">
+                本次抽 ${questions.length} 題（已答對抽除 ${pickedPack.clearedCount} 題・今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜RB 規則：5題全對 <b>+10 RB</b>、對 4 題 <b>+5 RB</b>、其餘 <b>0 RB</b>（答對抽除，不再重複）
+              </div>
             </div>
-          ` + qs.map((q, idx) => `
-            <div class="card" style="margin-bottom:10px;border:1px solid #e6e0f8;">
-              <div style="font-weight:700;margin-bottom:6px;">${idx + 1}. ${q.q}</div>
-              ${q.opts.map((opt, oIdx) => {
-                const labelLetter = ['A', 'B', 'C', 'D'][oIdx] || String(oIdx + 1);
-                return `<label style="display:block;margin:4px 0;"><input type="radio" name="q_${idx}" value="${oIdx}"> ${labelLetter}. ${opt}</label>`;
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn secondary" id="btnReRollSubject">🎲 重新隨機出題（5題）</button>
+            </div>
+          </div>
+          ${questions.length ? `
+            <div style="display:grid;gap:12px;">
+              ${questions.map((item, idx) => {
+                const isHw = isHandwritingQuestion(item);
+                const isTF = item.type === 'true_false';
+                const optsList = Array.isArray(item.opts) && item.opts.length
+                  ? item.opts
+                  : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : []));
+                const ansIdx = resolveChoiceAnswerIndex(item, optsList);
+                const ansDisplay = isTF
+                  ? resolveTrueFalseAnswer(item)
+                  : (item.ansText || (ansIdx >= 0 && optsList[ansIdx] !== undefined ? `${['A', 'B', 'C', 'D'][ansIdx] || (ansIdx + 1)}. ${optsList[ansIdx]}` : (item.answer || '')));
+                return `
+                  <div class="card hw-q-card" data-qidx="${idx}" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
+                    <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:4px;">
+                      第 ${idx + 1} 題・${item.topic || '綜合'} ${isTF ? '⭕❌ 是非題' : ''} ${isHw ? '✍️ 手寫題' : ''} ${cleared.has(String(item.id)) ? '✅ 已通關' : ''}
+                    </div>
+                    <div style="font-weight:700;margin-bottom:8px;">${item.q || item.question || ''}</div>
+                    ${isHw ? `
+                      <div class="hw-box">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                          <span style="font-size:12px;font-weight:700;color:#5b5378;">田字格手寫作答區（手指／觸控筆／滑鼠皆可）</span>
+                          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="btn secondary hw-undo" style="padding:4px 10px;font-size:12px;">↩️ 上一筆</button>
+                            <button type="button" class="btn warn hw-clear" style="padding:4px 10px;font-size:12px;">🧹 清除</button>
+                            <button type="button" class="btn secondary hw-reveal" style="padding:4px 10px;font-size:12px;">👀 看解答</button>
+                          </div>
+                        </div>
+                        <canvas class="hw-canvas" width="320" height="210"></canvas>
+                        <div class="hw-ans-box" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#f6f4fc;font-size:13px;">
+                          <b>正解：</b>${ansDisplay || '（依課本／老師解答）'} ${item.explain ? `｜${item.explain}` : ''}
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                          <button type="button" class="btn green hw-judge" data-judge="right" style="padding:5px 12px;font-size:12px;">✅ 我寫對了</button>
+                          <button type="button" class="btn warn hw-judge" data-judge="wrong" style="padding:5px 12px;font-size:12px;">❌ 我寫錯了</button>
+                          <span class="hw-judge-state" style="font-size:12px;font-weight:700;align-self:center;color:#5b5378;">尚未自評</span>
+                        </div>
+                      </div>
+                    ` : isTF ? `
+                      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        ${['是', '非'].map((tfLabel) => `
+                          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:8px 16px;border-radius:10px;background:#f6f4fc;font-weight:700;">
+                            <input type="radio" name="subj_q_${idx}" value="${tfLabel}" />
+                            <span>${tfLabel === '是' ? '⭕ 是' : '❌ 非'}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    ` : `
+                      <div style="display:grid;gap:6px;">
+                        ${optsList.map((opt, oIdx) => `
+                          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
+                            <input type="radio" name="subj_q_${idx}" value="${oIdx}" />
+                            <span>${['A', 'B', 'C', 'D'][oIdx] || (oIdx + 1)}. ${opt}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    `}
+                    <div class="subj-feedback" data-qid="${escapeAttr(item.id)}" style="margin-top:8px;font-size:13px;display:none;"></div>
+                  </div>
+                `;
               }).join('')}
             </div>
-          `).join('') + `<button type="button" class="btn green" id="btnSubQ">送出作答（共 ${qs.length} 題）</button>`;
+            <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn green" id="btnSubmitSubject">送出作答並結算R幣</button>
+              <span id="subjectScoreSummary" style="font-weight:700;"></span>
+            </div>
+          ` : `
+            <div style="padding:14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:14px;">
+              這一科的題目今天都已進入錯題冷卻，請明天再來挑戰！
+            </div>
+          `}
+        `;
 
-          quizEl.querySelector('#btnRepickFive')?.addEventListener('click', () => {
-            drawSubjQuiz(true);
+        panel.querySelectorAll('.hw-q-card').forEach((card) => {
+          const idx = Number(card.dataset.qidx);
+          const item = questions[idx];
+          if (!item || !isHandwritingQuestion(item)) return;
+          bindHandwritingPad(card);
+
+          card.querySelector('.hw-reveal')?.addEventListener('click', () => {
+            const box = card.querySelector('.hw-ans-box');
+            if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
           });
 
-          quizEl.querySelector('#btnSubQ')?.addEventListener('click', () => {
-            let ok = 0, bad = 0;
-            const wrongEntries = [];
-            const correctKeys = [];
-            qs.forEach((q, idx) => {
-              const pickedVal = quizEl.querySelector(`input[name="q_${idx}"]:checked`)?.value ?? '';
-              const qKey = `subj:${q.id}`;
-              if (isAnswerCorrect(q, pickedVal)) {
-                ok += 1;
-                correctKeys.push(qKey);
-              } else {
-                bad += 1;
-                const expectedIdx = normalizeAnswerIndex(q.ans, q.opts);
-                const ansText = expectedIdx >= 0 ? `${['A', 'B', 'C', 'D'][expectedIdx] || expectedIdx + 1}. ${q.opts[expectedIdx]}` : String(q.ans);
-                wrongEntries.push({ key: qKey, subject: activeSubjectKey, q: q.q, ansText, explain: q.explain });
+          card.querySelectorAll('.hw-judge').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const judge = btn.dataset.judge;
+              card.dataset.hwJudge = judge;
+              card.querySelectorAll('.hw-judge').forEach((b) => b.classList.remove('active'));
+              btn.classList.add('active');
+              const stateEl = card.querySelector('.hw-judge-state');
+              if (stateEl) {
+                stateEl.textContent = judge === 'right' ? '已標記：寫對' : '已標記：寫錯';
+                stateEl.style.color = judge === 'right' ? '#2b9348' : '#d9485f';
               }
             });
-            if (correctKeys.length) addAnsweredCorrectIds(correctKeys, target);
-            if (wrongEntries.length) {
-              addWrongCooldownIds(wrongEntries.map((e) => e.key), target);
-              recordMistakes(wrongEntries, target);
-            }
-            const deltaR = calcBatchRewardR(ok, qs.length);
-            appendStudyLog(target, { subjectKey: activeSubjectKey, subjectLabel: activeSubjectKey, totalQ: qs.length, correct: ok, wrong: bad, deltaR });
-            adjustProgress(ok, deltaR, `${activeSubjectKey}隨機5題作答`);
-            alert(`作答完成：答對 ${ok} / ${qs.length} 題（答對已抽除）、答錯 ${bad} 題，獲得 ${deltaR} R幣`);
-            drawSubjQuiz(true);
           });
-        };
+        });
 
-        SUBJECT_META.forEach((m) => {
-          const enabled = ENABLED_SUBJECT_KEYS.has(m.key);
+        panel.querySelector('#btnRankAttackBoost')?.addEventListener('click', () => {
+          const nextState = activateBatchAttackBoost(profileKey, safeSubjectKey);
+          pushProgressToCloud(profileKey, `啟用本批${meta.label}攻擊加成 +${nextState.pct}%`);
+          const curIds = questions.map((q) => q.id).join(',');
+          panel.dataset.lastIds = '';
+          const bankList = (cfg.bank && cfg.bank[safeSubjectKey]) || [];
+          const byId = new Map(bankList.map((x) => [String(x.id), x]));
+          const keepItems = curIds.split(',').map((id) => byId.get(id)).filter(Boolean);
+          if (keepItems.length === questions.length) {
+            runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, QUIZ_BATCH_COUNT));
+          } else {
+            runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, QUIZ_BATCH_COUNT));
+          }
+        });
+
+        panel.querySelector('#btnReRollSubject')?.addEventListener('click', () => {
+          requestScreenWakeLock(false);
+          clearBatchAttackBoost(profileKey);
+          runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, QUIZ_BATCH_COUNT));
+        });
+
+        panel.querySelector('#btnSubmitSubject')?.addEventListener('click', () => {
+          if (panel.dataset.submitted === '1') {
+            alert('本批考卷已結算過，請按「重新隨機出題（5題）」換下一批。');
+            return;
+          }
+
+          let correctCount = 0;
+          let wrongCount = 0;
+          const newlyWrongIds = [];
+          const newlyWrongEntries = [];
+          const clearedNow = getClearedQuestionsSet(profileKey, safeSubjectKey);
+
+          questions.forEach((item, idx) => {
+            const cards = panel.querySelectorAll('.subj-feedback');
+            const fb = cards[idx] || null;
+            if (isHandwritingQuestion(item)) {
+              const card = panel.querySelector(`.hw-q-card[data-qidx="${idx}"]`);
+              const judge = card?.dataset.hwJudge || 'wrong';
+              const ansDisplay = item.ansText || '（依課本／老師解答）';
+              if (fb) {
+                fb.style.display = 'block';
+                if (judge === 'right') {
+                  correctCount += 1;
+                  clearedNow.add(String(item.id));
+                  fb.style.color = '#2b9348';
+                  fb.textContent = `✅ 手寫自評正確（已抽除，不再重複）！正解：${ansDisplay}｜${item.explain || ''}`;
+                } else {
+                  wrongCount += 1;
+                  newlyWrongIds.push(`subj:${item.id}`);
+                  newlyWrongEntries.push({
+                    key: `subj:${item.id}`,
+                    subject: meta.label,
+                    topic: item.topic,
+                    q: item.q,
+                    opts: item.opts,
+                    ansText: ansDisplay,
+                    explain: item.explain || ''
+                  });
+                  fb.style.color = '#d9485f';
+                  fb.textContent = `❌ 手寫自評未通過（今日鎖定）｜正解：${ansDisplay}｜${item.explain || ''}`;
+                }
+              }
+              return;
+            }
+
+            const checked = panel.querySelector(`input[name="subj_q_${idx}"]:checked`);
+            const isTF = item.type === 'true_false';
+            const optsList = Array.isArray(item.opts) && item.opts.length
+              ? item.opts
+              : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : []));
+            const qText = item.q || item.question || '';
+            const explainText = item.explain || item.exp || item.explanation || '';
+
+            let isCorrect = false;
+            let correctLabel = '';
+
+            if (isTF) {
+              const pickedTF = checked ? checked.value : '';
+              const expectedTF = resolveTrueFalseAnswer(item);
+              correctLabel = expectedTF;
+              isCorrect = pickedTF === expectedTF;
+            } else {
+              const picked = checked ? Number(checked.value) : -1;
+              const expectedIdx = resolveChoiceAnswerIndex(item, optsList);
+              correctLabel = expectedIdx >= 0 && optsList[expectedIdx] !== undefined
+                ? `${['A', 'B', 'C', 'D'][expectedIdx] || (expectedIdx + 1)}. ${optsList[expectedIdx]}`
+                : (item.answer || '');
+              isCorrect = expectedIdx >= 0 && picked === expectedIdx;
+            }
+
+            if (fb) fb.style.display = 'block';
+            if (isCorrect) {
+              correctCount += 1;
+              clearedNow.add(String(item.id));
+              if (fb) {
+                fb.style.color = '#2b9348';
+                fb.textContent = `✅ 答對了（已抽除，不再重複）！解析：${explainText}`;
+              }
+            } else {
+              wrongCount += 1;
+              newlyWrongIds.push(`subj:${item.id}`);
+              newlyWrongEntries.push({
+                key: `subj:${item.id}`,
+                subject: meta.label,
+                topic: item.topic || '綜合',
+                q: qText,
+                opts: optsList,
+                ansText: correctLabel,
+                explain: explainText
+              });
+              if (fb) {
+                fb.style.color = '#d9485f';
+                fb.textContent = `❌ 答錯了（今日鎖定）｜正解為 ${correctLabel}。解析：${explainText}`;
+              }
+            }
+          });
+
+          saveClearedQuestionsSet(profileKey, safeSubjectKey, clearedNow);
+          localStorage.setItem(storageKey, JSON.stringify([...clearedNow]));
+          if (newlyWrongIds.length) {
+            addWrongCooldownIds(newlyWrongIds, profileKey);
+            recordMistakes(newlyWrongEntries, profileKey);
+          }
+
+          panel.dataset.submitted = '1';
+          const deltaR = calcBatchTieredR(questions.length, correctCount);
+          appendStudyLog(profileKey, {
+            subjectKey: safeSubjectKey,
+            subjectLabel: meta.label,
+            totalQ: questions.length,
+            correct: correctCount,
+            wrong: wrongCount,
+            deltaR
+          });
+
+          clearBatchAttackBoost(profileKey);
+
+          const result = adjustProgress(
+            correctCount,
+            deltaR,
+            `${meta.label}（對 ${correctCount} / ${questions.length}，+${deltaR} RB）`
+          );
+
+          const summary = panel.querySelector('#subjectScoreSummary');
+          const signR = result.deltaR >= 0 ? `+${result.deltaR}` : `${result.deltaR}`;
+          if (summary) {
+            summary.textContent = `對 ${correctCount} / ${questions.length}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜答對 ${correctCount} 題已抽除`;
+          }
+        });
+      }
+
+      function renderMistakeBookPanel(root) {
+        if (!root) return;
+        const who = getCurrentProfileKey();
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        const existing = root.querySelector('#rivalsMistakeBookPanel');
+
+        if ((who !== 'sis' && who !== 'bro') || activeTab !== 'review') {
+          if (existing) existing.remove();
+          return;
+        }
+
+        const mistakes = getMistakeBook(who);
+        let panel = existing;
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'rivalsMistakeBookPanel';
+          panel.className = 'card';
+          panel.style.cssText = 'margin-top:14px;border:2px solid #d9485f;background:#fff8f9;';
+          root.appendChild(panel);
+        }
+
+        panel.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">📌 全科錯題清單（共 ${mistakes.length} 題）</h3>
+              <div style="font-size:13px;opacity:.8;">勾選右側「已學會」小方塊即可從錯題本移除，之後不會再出現在錯題清單。</div>
+            </div>
+            <button type="button" class="btn green" id="btnRemoveCheckedMistakes" ${mistakes.length ? '' : 'disabled'}>
+              ✅ 移除已勾選題目
+            </button>
+          </div>
+          ${mistakes.length ? `
+            <div style="display:grid;gap:10px;">
+              ${mistakes.map((m, idx) => `
+                <div class="card" style="padding:12px;box-shadow:none;border:1px solid #f0cfd6;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:12px;font-weight:700;color:#d9485f;margin-bottom:4px;">
+                      #${idx + 1}・${m.subject}${m.topic ? `｜${m.topic}` : ''}・累計錯 ${m.wrongCount || 1} 次（${m.updatedAt || ''}）
+                    </div>
+                    <div style="font-weight:700;margin-bottom:4px;">${m.q}</div>
+                    ${m.ansText ? `<div style="font-size:13px;color:#2b9348;font-weight:700;">正解：${m.ansText}</div>` : ''}
+                    ${m.explain ? `<div style="font-size:12px;color:#5b5378;margin-top:2px;">解析：${m.explain}</div>` : ''}
+                  </div>
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 10px;border-radius:8px;background:#f6f4fc;white-space:nowrap;font-weight:700;">
+                    <input type="checkbox" class="mistake-done-cb" data-mkey="${escapeAttr(m.key)}" />
+                    <span>已學會</span>
+                  </label>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div style="padding:14px;border-radius:12px;background:#fff;border:1px dashed #e5b8c2;font-size:14px;">
+              目前沒有待複習的錯題！在「我的題庫」答錯的題目會自動收集到這裡。
+            </div>
+          `}
+        `;
+
+        panel.querySelectorAll('.mistake-done-cb').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            if (!cb.checked) return;
+            const key = cb.dataset.mkey;
+            markMistakeMastered([key], who);
+            pushProgressToCloud(who, '移除已學會錯題');
+            runWithoutObserver(() => renderMistakeBookPanel(root));
+          });
+        });
+
+        panel.querySelector('#btnRemoveCheckedMistakes')?.addEventListener('click', () => {
+          const checkedKeys = Array.from(panel.querySelectorAll('.mistake-done-cb:checked')).map((el) => el.dataset.mkey);
+          if (!checkedKeys.length) {
+            alert('請先勾選至少一題「已學會」。');
+            return;
+          }
+          markMistakeMastered(checkedKeys, who);
+          pushProgressToCloud(who, `移除 ${checkedKeys.length} 題錯題`);
+          runWithoutObserver(() => renderMistakeBookPanel(root));
+        });
+      }
+
+      function hideLegacyShopContent(root, keepPanel) {
+        if (!root) return;
+        Array.from(root.children).forEach((child) => {
+          if (child === keepPanel) {
+            child.style.removeProperty('display');
+            return;
+          }
+          if (child.id && child.id.startsWith('rivals')) return;
+          child.style.setProperty('display', 'none', 'important');
+        });
+      }
+
+      function restoreLegacyShopContent(root) {
+        if (!root) return;
+        Array.from(root.children).forEach((child) => {
+          if (child.style && child.style.getPropertyValue('display') === 'none') {
+            child.style.removeProperty('display');
+          }
+        });
+      }
+
+      function renderShopRedeemPanel(root) {
+        if (!root) return;
+        const who = getCurrentProfileKey();
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        const existing = root.querySelector('#rivalsShopRedeemPanel');
+
+        if (activeTab !== 'shop') {
+          if (existing) existing.remove();
+          restoreLegacyShopContent(root);
+          return;
+        }
+
+        if (who !== 'sis' && who !== 'bro') {
+          if (existing) existing.remove();
+          restoreLegacyShopContent(root);
+          return;
+        }
+
+        const prog = getProgress(who);
+        const records = getShopRedemptions(who);
+
+        let panel = existing;
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'rivalsShopRedeemPanel';
+          panel.className = 'card';
+          panel.style.cssText = 'margin-bottom:14px;border:2px solid #6c4ce6;background:#faf8ff;';
+          root.prepend(panel);
+        }
+
+        hideLegacyShopContent(root, panel);
+
+        panel.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">🎁 R幣兌換專區</h3>
+              <div style="font-size:13px;color:#5b5378;">目前可用 R幣：<b style="${prog.rCoins < 0 ? 'color:#d9485f;' : ''}">${prog.rCoins}</b> 顆（允許負數，兌換不會掉等）</div>
+            </div>
+          </div>
+
+          <div style="display:grid;gap:12px;">
+            <div class="card" style="padding:12px;box-shadow:none;border:1px solid #d7cef0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+              <div style="display:flex;align-items:center;gap:12px;min-width:240px;">
+                <img src="${WAVE_SEEKER_IMG_SRC}" alt="波導探求者" style="width:52px;height:72px;object-fit:contain;border-radius:8px;background:#f6f4fc;padding:2px;" onerror="this.style.display='none'">
+                <div>
+                  <div style="font-weight:700;font-size:15px;">1. 買入 波導探求者</div>
+                  <div style="font-size:13px;color:#5b5378;">買一份要 <b>${WAVE_SEEKER_PRICE_R}</b> R幣</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label style="font-size:13px;font-weight:700;">份數：</label>
+                <input id="waveSeekerQtyInput" type="number" min="1" max="50" value="1" class="quiz-input" style="width:84px;text-align:center;" />
+                <button id="btnConfirmWaveSeeker" type="button" class="btn green">確認兌換</button>
+              </div>
+            </div>
+
+            <div class="card" style="padding:12px;box-shadow:none;border:1px solid #d7cef0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <div style="font-weight:700;font-size:15px;">2. R幣兌換實體R幣</div>
+                <div style="font-size:13px;color:#5b5378;">在後方方格自行填入要兌換的 R幣數量（<b>最低 ${MIN_PHYSICAL_RCOIN_REDEEM} R幣</b>，支援小數第一位，1:1 扣除）</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <input id="physicalRCoinInput" type="number" min="${MIN_PHYSICAL_RCOIN_REDEEM}" step="0.1" placeholder="至少 ${MIN_PHYSICAL_RCOIN_REDEEM}" class="quiz-input" style="width:120px;text-align:center;" />
+                <button id="btnConfirmPhysicalRCoin" type="button" class="btn">確認兌換</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="shopRedeemStatus" style="margin-top:10px;font-size:13px;font-weight:700;color:#2b9348;"></div>
+
+          ${records.length ? `
+            <div style="margin-top:12px;font-size:12px;color:#5b5378;">
+              <b>近期兌換紀錄：</b>
+              ${records.slice(0, 5).map((r) => `<div style="margin-top:2px;">• ${r.time}｜${r.label}（-${r.costR} R幣）</div>`).join('')}
+            </div>
+          ` : ''}
+        `;
+
+        const statusEl = panel.querySelector('#shopRedeemStatus');
+
+        panel.querySelector('#btnConfirmWaveSeeker')?.addEventListener('click', () => {
+          const qty = Math.floor(Number(panel.querySelector('#waveSeekerQtyInput')?.value || 0));
+          if (!Number.isFinite(qty) || qty <= 0) {
+            alert('請先輸入有效的購買份數（至少 1 份）。');
+            return;
+          }
+          const cost = round1(qty * WAVE_SEEKER_PRICE_R);
+          const current = getProgress(who);
+          const afterR = round1(current.rCoins - cost);
+          const warnNeg = afterR < 0 ? `\n（兌換後 R幣將變為 ${afterR}，允許先預支）` : '';
+          if (!confirm(`確認花費 ${cost} R幣買入「波導探求者」${qty} 份？（等級不會下降）${warnNeg}`)) return;
+
+          appendShopRedemption(who, { type: 'wave_seeker', qty, costR: cost, label: `買入 波導探求者 x${qty}` });
+          adjustProgress(0, -cost, `買入波導探求者 x${qty}`, { isRedemption: true });
+          if (statusEl) statusEl.textContent = `✅ 已兌換「波導探求者」x${qty}（扣除 ${cost} R幣，已同步雲端）。`;
+          runWithoutObserver(() => renderShopRedeemPanel(root));
+        });
+
+        panel.querySelector('#btnConfirmPhysicalRCoin')?.addEventListener('click', () => {
+          const qty = round1(Number(panel.querySelector('#physicalRCoinInput')?.value || 0));
+          if (!Number.isFinite(qty) || qty < MIN_PHYSICAL_RCOIN_REDEEM) {
+            alert(`兌換實體R幣至少需要 ${MIN_PHYSICAL_RCOIN_REDEEM} R幣，請重新輸入。`);
+            return;
+          }
+          const current = getProgress(who);
+          const afterR = round1(current.rCoins - qty);
+          const warnNeg = afterR < 0 ? `\n（兌換後 R幣將變為 ${afterR}，允許先預支）` : '';
+          if (!confirm(`確認將 ${qty} R幣兌換為實體R幣 ${qty} 顆？（等級不會下降）${warnNeg}`)) return;
+
+          appendShopRedemption(who, { type: 'physical_rcoin', qty, costR: qty, label: `R幣兌換實體R幣 x${qty}` });
+          adjustProgress(0, -qty, `兌換實體R幣 x${qty}`, { isRedemption: true });
+          if (statusEl) statusEl.textContent = `✅ 已兌換實體R幣 ${qty} 顆（扣除 ${qty} R幣，已同步雲端）。`;
+          runWithoutObserver(() => renderShopRedeemPanel(root));
+        });
+      }
+
+      function renderSubjectBuffBanner(root, profileKey) {
+        if (!root) return;
+        const buffs = getSubjectBuffs(profileKey);
+        const studentName = profileKey === 'bro' ? '阿珠' : '米菇';
+        let banner = root.querySelector('#rivalsBuffBanner');
+        if (!banner) {
+          banner = document.createElement('section');
+          banner.id = 'rivalsBuffBanner';
+          banner.className = 'card';
+          banner.style.cssText = 'margin-bottom:12px;padding:12px 14px;border:1px solid #d7cef0;background:#fff;';
+          root.prepend(banner);
+        }
+
+        banner.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <b style="font-size:14px;">⚡ ${studentName} 課目 BUFF 狀態｜5題隨機出題 RB 階梯：全對 +10 RB、對 4 題 +5 RB、其餘 0 RB</b>
+            <span style="font-size:12px;color:#5b5378;">可至「家長 → 設定」調整</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${SUBJECT_META.map((m) => {
+              const pct = buffs[m.key] || 0;
+              const cls = pct > 0 ? 'pos' : pct < 0 ? 'neg' : '';
+              return `<span class="buff-pill ${cls}">${m.label} ${formatBuffText(pct)}</span>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      function renderParentBuffSettings(root) {
+        if (!root) return;
+        const who = getCurrentProfileKey();
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        const existing = root.querySelector('#rivalsParentBuffPanel');
+
+        if (who !== 'parent' || activeTab !== 'settings') {
+          if (existing) existing.remove();
+          return;
+        }
+
+        const targetStudent = getTargetStudentKey();
+        const targetLabel = targetStudent === 'bro' ? '阿珠（小四）' : '米菇（國三）';
+        const targetProg = getProgress(targetStudent);
+        const targetLv = calcLevelInfo(targetProg.rCoins, targetProg.peakRCoins);
+        const buffs = getSubjectBuffs(targetStudent);
+        const options = [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 80, 100];
+        const isStrict = isStrictDeviceLockedToMigu();
+        const miguDirectUrl = `${window.location.origin}${window.location.pathname}?device=migu`;
+        const miguStrictUrl = `${window.location.origin}${window.location.pathname}?device=migu&lock=1`;
+        const azhuUrl = `${window.location.origin}${window.location.pathname}`;
+        const parentUrl = `${window.location.origin}${window.location.pathname}?profile=parent`;
+
+        const studyLogs = getStudyLogs(targetStudent);
+        const subjectSummary = summarizeStudyBySubject(studyLogs);
+        const totalQuestionsDone = studyLogs.reduce((s, x) => s + (Number(x.totalQ) || 0), 0);
+        const totalCorrectDone = studyLogs.reduce((s, x) => s + (Number(x.correct) || 0), 0);
+        const redemptions = getShopRedemptions(targetStudent);
+        const rCoinLogs = getRCoinLogs(targetStudent);
+        const vocabDrawLogs = getVocabDrawLogs(targetStudent);
+        const todayStr = getTodayKey();
+        const todayVocabDraws = vocabDrawLogs.filter((d) => d.date === todayStr);
+
+        let panel = existing;
+        if (!panel) {
+          panel = document.createElement('section');
+          panel.id = 'rivalsParentBuffPanel';
+          panel.className = 'card';
+          panel.style.cssText = 'margin-top:14px;border:2px solid #6c4ce6;background:#faf8ff;';
+          root.appendChild(panel);
+        }
+
+        panel.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">⚡ 家長設定：學習報告、英文抽考單字、R幣修改與紀錄</h3>
+              <div style="font-size:13px;opacity:.8;">5 題隨機出題 RB 階梯：全對 +10 RB、對 4 題 +5 RB、其餘 0 RB（答對題目自動抽除不再重複）。</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="parentBuffStudentSelect" style="padding:6px 10px;border-radius:8px;border:1px solid #cbbef0;font-weight:700;">
+                <option value="sis" ${targetStudent === 'sis' ? 'selected' : ''}>米菇（國三）</option>
+                <option value="bro" ${targetStudent === 'bro' ? 'selected' : ''}>阿珠（小四）</option>
+              </select>
+              <button type="button" class="btn green" id="btnSaveParentBuffs">儲存課目 BUFF</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <div>
+                <div style="font-weight:700;font-size:15px;">📊 ${targetLabel} 作答科目與題數總覽</div>
+                <div style="font-size:12px;color:#5b5378;">
+                  累計作答 <b>${studyLogs.length}</b> 次｜總題數 <b>${totalQuestionsDone}</b> 題｜答對 <b>${totalCorrectDone}</b> 題
+                  ${totalQuestionsDone ? `（正確率 <b>${Math.round((totalCorrectDone / totalQuestionsDone) * 100)}%</b>）` : ''}
+                </div>
+              </div>
+              <button type="button" class="btn secondary" id="btnRefreshParentReport">🔄 同步雲端並更新</button>
+            </div>
+            ${subjectSummary.length ? `
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>科目</th>
+                    <th>作答次數</th>
+                    <th>題數</th>
+                    <th>答對／答錯</th>
+                    <th>正確率</th>
+                    <th>R幣淨變</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${subjectSummary.map((row) => {
+                    const acc = row.totalQ ? `${Math.round((row.correct / row.totalQ) * 100)}%` : '-';
+                    const signR = row.deltaR >= 0 ? `+${row.deltaR}` : `${row.deltaR}`;
+                    return `
+                      <tr>
+                        <td><b>${row.label}</b></td>
+                        <td>${row.sessions}</td>
+                        <td><b>${row.totalQ}</b></td>
+                        <td>${row.correct} / ${row.wrong}</td>
+                        <td>${acc}</td>
+                        <td>${signR}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            ` : `<div style="font-size:13px;color:#5b5378;">尚無作答紀錄（孩子在「我的題庫」送出作答後會自動記錄）。</div>`}
+
+            ${studyLogs.length ? `
+              <details style="margin-top:10px;">
+                <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#6c4ce6;">查看最近 ${Math.min(20, studyLogs.length)} 筆作答明細</summary>
+                <div style="margin-top:6px;display:grid;gap:4px;font-size:12px;color:#5b5378;">
+                  ${studyLogs.slice(0, 20).map((log) => {
+                    const signR = (log.deltaR || 0) >= 0 ? `+${round1(log.deltaR)}` : `${round1(log.deltaR)}`;
+                    return `<div>• ${log.time}｜<b>${log.subjectLabel}</b>｜${log.totalQ} 題（對 ${log.correct} / 錯 ${log.wrong}）｜R幣 ${signR}</div>`;
+                  }).join('')}
+                </div>
+              </details>
+            ` : ''}
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">
+              📚 ${targetLabel} 今日英文抽考 20 個單字紀錄（今天共抽 ${todayVocabDraws.length} 批）
+            </div>
+            ${todayVocabDraws.length ? `
+              <div style="display:grid;gap:10px;">
+                ${todayVocabDraws.map((batch, idx) => `
+                  <div style="padding:10px;border-radius:10px;background:#f6f4fc;border:1px solid #e6e0f8;">
+                    <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:6px;">
+                      今日第 ${todayVocabDraws.length - idx} 批｜時間：${batch.time}（共 ${batch.words.length} 字）
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;font-size:12px;">
+                      ${batch.words.map((w, wi) => `
+                        <div style="background:#fff;padding:4px 8px;border-radius:6px;border:1px solid #e6e0f8;">
+                          <b>${wi + 1}. ${w.word}</b> <span style="color:#6c4ce6;">${w.pos || ''}</span><br/>
+                          <span style="color:#5b5378;">${w.zh || ''}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div style="font-size:13px;color:#5b5378;">今天（${todayStr}）尚未抽出英文 20 個單字。</div>`}
+            ${vocabDrawLogs.length > todayVocabDraws.length ? `
+              <details style="margin-top:10px;">
+                <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#6c4ce6;">查看歷史抽字紀錄（共 ${vocabDrawLogs.length - todayVocabDraws.length} 批）</summary>
+                <div style="margin-top:6px;display:grid;gap:8px;font-size:12px;">
+                  ${vocabDrawLogs.filter((d) => d.date !== todayStr).slice(0, 10).map((batch) => `
+                    <div style="padding:8px;border-radius:8px;background:#faf8ff;border:1px solid #e6e0f8;">
+                      <div style="font-weight:700;color:#5b5378;margin-bottom:4px;">${batch.time}（${batch.words.length} 字）</div>
+                      <div style="color:#5b5378;line-height:1.6;">
+                        ${batch.words.map((w) => `<b>${w.word}</b>(${w.zh})`).join('、')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </details>
+            ` : ''}
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">🎁 ${targetLabel} 兌換紀錄（共 ${redemptions.length} 筆）</div>
+            ${redemptions.length ? `
+              <div style="display:grid;gap:6px;font-size:13px;">
+                ${redemptions.slice(0, 30).map((r) => `
+                  <div style="padding:6px 10px;border-radius:8px;background:#f6f4fc;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span><b>${r.label}</b></span>
+                    <span style="color:#5b5378;">-${r.costR} R幣｜${r.time}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div style="font-size:13px;color:#5b5378;">尚無兌換紀錄。</div>`}
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="font-weight:700;margin-bottom:6px;">📱 裝置入口設定（目前：<b>${isStrict ? '網址鎖定米菇' : '其他裝置預設阿珠'}</b>）</div>
+            <div style="font-size:12px;color:#5b5378;margin-bottom:8px;">
+              未帶參數的裝置會直接進入阿珠且隱藏米菇、家長按鈕；家長後台請用專屬網址開啟。
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" class="btn secondary" id="btnCopyMiguUrl">📋 複製米菇手機專用網址</button>
+              <button type="button" class="btn secondary" id="btnCopyMiguStrictUrl">🔒 複製米菇鎖定版網址</button>
+            </div>
+            <div style="font-size:11px;color:#5b5378;margin-top:6px;word-break:break-all;">
+              阿珠／其他裝置網址：<code>${azhuUrl}</code><br/>
+              米菇手機網址：<code>${miguDirectUrl}</code><br/>
+              米菇手機鎖定版網址：<code>${miguStrictUrl}</code><br/>
+              家長後台網址：<code>${parentUrl}</code>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="font-weight:700;margin-bottom:8px;">💰 修改 ${targetLabel} 的 R幣（可用：<b style="${targetProg.rCoins < 0 ? 'color:#d9485f;' : ''}">${targetProg.rCoins}</b>｜最高里程碑：<b>${targetProg.peakRCoins}</b>｜Lv.${targetLv.lv} ${targetLv.rankObj.name}）</div>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
+                <span>直接設為：</span>
+                <input id="parentSetRCoinInput" type="number" step="0.1" value="${targetProg.rCoins}" class="quiz-input" style="width:120px;text-align:center;" />
+                <button id="btnApplySetRCoin" type="button" class="btn">套用總數</button>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
+                <span>增減調整（可負數/小數）：</span>
+                <input id="parentDeltaRCoinInput" type="number" step="0.1" placeholder="例如 +50.5 或 -20" class="quiz-input" style="width:150px;text-align:center;" />
+                <button id="btnApplyDeltaRCoin" type="button" class="btn green">套用增減</button>
+              </label>
+            </div>
+            <div style="border-top:1px dashed #e6e0f8;padding-top:8px;">
+              <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:#5b5378;">📝 R幣手動調整紀錄（共 ${rCoinLogs.length} 筆）</div>
+              ${rCoinLogs.length ? `
+                <div style="display:grid;gap:4px;font-size:12px;max-height:200px;overflow-y:auto;">
+                  ${rCoinLogs.slice(0, 30).map((log) => {
+                    const signDelta = log.delta >= 0 ? `+${round1(log.delta)}` : `${round1(log.delta)}`;
+                    const deltaColor = log.delta >= 0 ? '#2b9348' : '#d9485f';
+                    return `
+                      <div style="padding:6px 10px;border-radius:6px;background:#f6f4fc;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <span><b>${log.type === 'set' ? '直接設定' : '增減調整'}</b>｜<span style="color:${deltaColor};font-weight:700;">${signDelta} R幣</span>（${log.beforeR} → ${log.afterR}）</span>
+                        <span style="color:#5b5378;">${log.time}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `<div style="font-size:12px;color:#5b5378;">尚無手動調整紀錄。</div>`}
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
+            ${SUBJECT_META.map((m) => {
+              const cur = buffs[m.key] || 0;
+              return `
+                <div class="card" style="padding:10px;box-shadow:none;border:1px solid #e6e0f8;">
+                  <div style="font-weight:700;margin-bottom:6px;">${m.label}</div>
+                  <select class="parent-buff-select" data-subj="${m.key}" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbbef0;">
+                    ${options.map((v) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${formatBuffText(v)}</option>`).join('')}
+                  </select>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        panel.querySelector('#btnRefreshParentReport')?.addEventListener('click', async () => {
+          await pullProgressFromCloud(targetStudent);
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
+        panel.querySelector('#btnCopyMiguUrl')?.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(miguDirectUrl);
+            alert(`已複製米菇手機專用網址：\n${miguDirectUrl}`);
+          } catch (_) {
+            prompt('請複製以下網址到米菇手機開啟：', miguDirectUrl);
+          }
+        });
+
+        panel.querySelector('#btnCopyMiguStrictUrl')?.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(miguStrictUrl);
+            alert(`已複製米菇鎖定版網址：\n${miguStrictUrl}`);
+          } catch (_) {
+            prompt('請複製以下網址到米菇手機開啟：', miguStrictUrl);
+          }
+        });
+
+        panel.querySelector('#parentBuffStudentSelect')?.addEventListener('change', (e) => {
+          const sel = document.querySelector('#parentSelect select');
+          if (sel) {
+            sel.value = e.target.value;
+            sel.dispatchEvent(new Event('change'));
+          }
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
+        panel.querySelector('#btnApplySetRCoin')?.addEventListener('click', () => {
+          const raw = Number(panel.querySelector('#parentSetRCoinInput')?.value);
+          if (!Number.isFinite(raw)) {
+            alert('請輸入有效的 R幣數量（支援負數與小數第一位）。');
+            return;
+          }
+          const clean = round1(raw);
+          const beforeR = getProgress(targetStudent).rCoins;
+          const delta = round1(clean - beforeR);
+          appendRCoinLog(targetStudent, { type: 'set', beforeR, delta, afterR: clean });
+          const res = setExactRCoins(targetStudent, clean, `家長設定R幣為 ${clean}`);
+          alert(`已將 ${targetLabel} 的 R幣從 ${res.before.rCoins} 修改為 ${res.cleanR}（Lv.${res.afterInfo.lv} ${res.afterInfo.rankObj.name}）。`);
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
+        panel.querySelector('#btnApplyDeltaRCoin')?.addEventListener('click', () => {
+          const raw = Number(panel.querySelector('#parentDeltaRCoinInput')?.value);
+          const delta = round1(raw);
+          if (!Number.isFinite(raw) || delta === 0) {
+            alert('請輸入非 0 的增減數量（例如 50.5 或 -20）。');
+            return;
+          }
+          const beforeR = getProgress(targetStudent).rCoins;
+          const nextR = round1(beforeR + delta);
+          appendRCoinLog(targetStudent, { type: 'delta', beforeR, delta, afterR: nextR });
+          const res = setExactRCoins(targetStudent, nextR, `家長調整R幣 ${delta >= 0 ? '+' : ''}${delta}`);
+          alert(`已調整 ${targetLabel} 的 R幣：${beforeR} → ${res.cleanR}（Lv.${res.afterInfo.lv} ${res.afterInfo.rankObj.name}）。`);
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
+        panel.querySelector('#btnSaveParentBuffs')?.addEventListener('click', () => {
+          const next = {};
+          panel.querySelectorAll('.parent-buff-select').forEach((el) => {
+            next[el.dataset.subj] = Number(el.value);
+          });
+          saveSubjectBuffs(targetStudent, next);
+          pushProgressToCloud(targetStudent, '更新課目 BUFF');
+          alert(`已儲存 ${targetStudent === 'bro' ? '阿珠' : '米菇'} 的課目 BUFF！`);
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+      }
+
+      function enhanceSubjectsPanel(root) {
+        if (!root) return;
+        const activeTab = document.querySelector('.tabs .btn.active')?.dataset.tab;
+        if (activeTab !== 'words') return;
+
+        const profileKey = getCurrentProfileKey();
+        if (!profileKey) return;
+        const targetStudent = getTargetStudentKey();
+        const cfg = getBankConfigForProfile(targetStudent);
+        const buffs = getSubjectBuffs(targetStudent);
+
+        renderSubjectBuffBanner(root, targetStudent);
+
+        const btns = Array.from(root.querySelectorAll('button')).filter((b) => {
+          const t = (b.textContent || '').trim();
+          return t.includes('英文單字') || t.includes('數學');
+        });
+
+        let bar = root.querySelector('#rivalsSubjectBar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'rivalsSubjectBar';
+          bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
+          if (btns.length && btns[0].parentElement && btns[0].parentElement.parentElement) {
+            btns[0].parentElement.parentElement.insertBefore(bar, btns[0].parentElement);
+          } else {
+            root.prepend(bar);
+          }
+        }
+
+        const rawActiveKey = root.querySelector('#rivalsSubjectQuizPanel')?.dataset.subjectKey || 'chinese';
+        const activeKey = isSubjectEnabled(rawActiveKey) ? rawActiveKey : 'chinese';
+        bar.innerHTML = '';
+
+        SUBJECT_META.forEach((meta) => {
+          const enabled = isSubjectEnabled(meta.key);
+          const pct = buffs[meta.key] || 0;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `btn secondary ${m.key === activeSubjectKey ? 'active' : ''} ${enabled ? '' : 'locked-subject'}`;
+          btn.className = `btn secondary${enabled && meta.key === activeKey ? ' active' : ''}${enabled ? '' : ' locked-subject'}`;
           btn.disabled = !enabled;
-          btn.textContent = enabled ? m.label : `${m.label}（暫不開放）`;
-          btn.onclick = () => {
-            activeSubjectKey = m.key;
-            bar.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
-            drawSubjQuiz(true);
-          };
+          btn.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+          btn.innerHTML = enabled
+            ? `${meta.label} <span class="buff-pill ${pct > 0 ? 'pos' : pct < 0 ? 'neg' : ''}">${formatBuffText(pct)}</span> <small style="opacity:.75;">${cfg.gradeLabel}</small>`
+            : `${meta.label} <small style="opacity:.85;">（暫不開放）</small>`;
+          if (enabled) {
+            btn.addEventListener('click', () => {
+              requestScreenWakeLock(false);
+              bar.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+              btn.classList.add('active');
+              runWithoutObserver(() => renderSubjectQuizPanel(root, meta.key, QUIZ_BATCH_COUNT));
+            });
+          }
           bar.appendChild(btn);
         });
-        drawSubjQuiz(true);
+
+        if (profileKey === 'sis' || profileKey === 'bro') {
+          renderVocab20Panel(root);
+          const existingPanel = root.querySelector('#rivalsSubjectQuizPanel');
+          if (!existingPanel || !isSubjectEnabled(existingPanel.dataset.subjectKey)) {
+            renderSubjectQuizPanel(root, 'chinese', QUIZ_BATCH_COUNT);
+          }
+        }
       }
 
-      function renderReview(root) {
-        const target = getTargetStudentKey();
-        const mistakes = getMistakeBook(target);
-        root.innerHTML = `<h3>📌 錯題清單（${mistakes.length}）</h3>` + (mistakes.length
-          ? mistakes.map((m) => `<div class="card" style="margin-bottom:8px;border:1px solid #f0cfd6;"><b>${m.q}</b><div style="color:#2b9348;">正解：${m.ansText}</div><button type="button" class="btn green" data-k="${escapeAttr(m.key)}">已學會</button></div>`).join('')
-          : '<div>目前沒有錯題。</div>');
-        root.querySelectorAll('button[data-k]').forEach((b) => {
-          b.onclick = () => { markMistakeMastered([b.dataset.k], target); pushProgressToCloud(target, '移除錯題'); renderReview(root); };
-        });
+      function pickWeightedSliceIndex() {
+        const total = LUCKY_WHEEL_SLICES.reduce((sum, s) => sum + s.weight, 0);
+        let roll = Math.random() * total;
+        for (let i = 0; i < LUCKY_WHEEL_SLICES.length; i += 1) {
+          roll -= LUCKY_WHEEL_SLICES[i].weight;
+          if (roll < 0) return i;
+        }
+        return LUCKY_WHEEL_SLICES.length - 1;
       }
 
-      function renderShop(root) {
-        const target = getTargetStudentKey();
-        const prog = getProgress(target);
-        const records = getShopRedemptions(target);
-        root.innerHTML = `
-          <h3>🎁 R幣兌換專區（目前可用：<b>${prog.rCoins}</b>）</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-            <button type="button" class="btn green" id="btnBuyWave">買入 波導探求者（-${WAVE_SEEKER_PRICE_R}）</button>
-            <input id="physInput" type="number" min="${MIN_PHYSICAL_RCOIN_REDEEM}" step="0.1" placeholder="至少 ${MIN_PHYSICAL_RCOIN_REDEEM}" class="quiz-input" style="width:140px;">
-            <button type="button" class="btn" id="btnBuyPhys">兌換實體R幣</button>
-          </div>
-          <div>${records.slice(0, 10).map((r) => `<div>• ${r.time}｜${r.label}（-${r.costR}）</div>`).join('')}</div>
-        `;
-        root.querySelector('#btnBuyWave').onclick = async () => {
-          appendShopRedemption(target, { type: 'wave_seeker', qty: 1, costR: WAVE_SEEKER_PRICE_R, label: '買入 波導探求者 x1' });
-          adjustProgress(0, -WAVE_SEEKER_PRICE_R, '買入波導探求者', { isRedemption: true });
-          renderShop(root);
-        };
-        root.querySelector('#btnBuyPhys').onclick = async () => {
-          const qty = round1(Number(root.querySelector('#physInput')?.value || 0));
-          if (qty < MIN_PHYSICAL_RCOIN_REDEEM) return alert(`至少 ${MIN_PHYSICAL_RCOIN_REDEEM} R幣`);
-          appendShopRedemption(target, { type: 'physical_rcoin', qty, costR: qty, label: `R幣兌換實體R幣 x${qty}` });
-          adjustProgress(0, -qty, '兌換實體R幣', { isRedemption: true });
-          renderShop(root);
-        };
-      }
-
-      function renderParentSettings(root) {
-        const target = getTargetStudentKey();
-        const prog = getProgress(target);
-        const rCoinLogs = getRCoinLogs(target);
-        const vocabLogs = getVocabDrawLogs(target).filter((d) => d.date === getTodayKey());
-        const redemptions = getShopRedemptions(target);
-        root.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-            <h3 style="margin:0;">⚙️ 家長設定（${target === 'bro' ? '阿珠' : '米菇'}）</h3>
-            <div style="display:flex;gap:8px;">
-              <select id="selStudent">
-                <option value="sis" ${target === 'sis' ? 'selected' : ''}>米菇</option>
-                <option value="bro" ${target === 'bro' ? 'selected' : ''}>阿珠</option>
-              </select>
-              <button type="button" class="btn secondary" id="btnSyncNow">🔄 同步雲端並更新</button>
-            </div>
-          </div>
-          <div class="card" style="margin-bottom:12px;border:1px solid #cbbef0;">
-            <b>💰 R幣調整（可用：${prog.rCoins}）</b><br/>
-            <input id="setR" type="number" step="0.1" value="${prog.rCoins}" style="width:100px;margin:6px 0;">
-            <button type="button" class="btn" id="btnSetR">套用總數</button>
-            <input id="deltaR" type="number" step="0.1" placeholder="+50 或 -20" style="width:120px;margin:6px 0 6px 8px;">
-            <button type="button" class="btn green" id="btnDeltaR">套用增減</button>
-            <div style="margin-top:8px;font-size:12px;">
-              <b>📝 R幣調整紀錄：</b>
-              ${rCoinLogs.slice(0, 15).map((l) => `<div>• ${l.time}｜${l.delta >= 0 ? '+' : ''}${l.delta}（${l.beforeR} → ${l.afterR}）</div>`).join('') || '尚無紀錄'}
-            </div>
-          </div>
-          <div class="card" style="margin-bottom:12px;border:1px solid #cbbef0;">
-            <b>📚 今日英文抽考 20 字紀錄（${vocabLogs.length} 批）</b>
-            ${vocabLogs.map((b) => `<div style="margin-top:6px;font-size:12px;"><b>${b.time}</b>：${b.words.map((w) => `${w.word}(${w.zh})`).join('、')}</div>`).join('') || '<div style="font-size:12px;">今天尚未抽字</div>'}
-          </div>
-          <div class="card" style="border:1px solid #cbbef0;">
-            <b>🎁 兌換紀錄（${redemptions.length} 筆）</b>
-            ${redemptions.slice(0, 20).map((r) => `<div style="font-size:12px;">• ${r.time}｜${r.label}（-${r.costR}）</div>`).join('') || '<div style="font-size:12px;">尚無紀錄</div>'}
-          </div>
-        `;
-        root.querySelector('#selStudent').onchange = (e) => { parentPreviewStudent = e.target.value; pullProgressFromCloud(parentPreviewStudent).then(renderContent); };
-        root.querySelector('#btnSyncNow').onclick = async () => { await pullProgressFromCloud(target); renderContent(); };
-        root.querySelector('#btnSetR').onclick = () => {
-          const clean = round1(Number(root.querySelector('#setR').value));
-          const beforeR = getProgress(target).rCoins;
-          appendRCoinLog(target, { type: 'set', beforeR, delta: round1(clean - beforeR), afterR: clean });
-          setExactRCoins(target, clean, '家長設定總數');
-          renderContent();
-        };
-        root.querySelector('#btnDeltaR').onclick = () => {
-          const delta = round1(Number(root.querySelector('#deltaR').value));
-          if (!delta) return;
-          const beforeR = getProgress(target).rCoins;
-          const afterR = round1(beforeR + delta);
-          appendRCoinLog(target, { type: 'delta', beforeR, delta, afterR });
-          setExactRCoins(target, afterR, '家長增減R幣');
-          renderContent();
-        };
+      function getWheelCurrentKeys(profileKey) {
+        if (profileKey !== 'sis' && profileKey !== 'bro') return 0;
+        return Number(getProgress(profileKey).keys) || 0;
       }
 
       window.openLuckyWheelTab = function () {
-        currentTab = 'wheel';
+        document.querySelectorAll('.tabs [data-tab]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === 'wheel');
+        });
         const root = document.getElementById('content');
-        const target = getTargetStudentKey();
-        const keys = getProgress(target).keys;
-        const labels = LUCKY_WHEEL_SLICES.map((s, i) => `<div class="wheel-label" style="transform:rotate(${i * 60 + 30}deg) translateY(-92px) rotate(${-(i * 60 + 30)}deg)">${s.label}</div>`).join('');
-        root.innerHTML = `
-          <div class="wheel-wrap">
-            <h2 style="margin:0;">🎡 幸運轉輪</h2>
-            <div class="wheel-stage"><div class="wheel-pointer"></div><div id="wheelDisc" class="wheel-disc" style="transform:rotate(${wheelRotation}deg)">${labels}</div><div class="wheel-center">★</div></div>
-            <button id="btnSpin" type="button" class="btn green" ${!wheelFreeSpin && keys < LUCKY_WHEEL_COST_KEYS ? 'disabled' : ''}>${wheelFreeSpin ? '🔁 免費再轉一次' : `🚀 開始（-${LUCKY_WHEEL_COST_KEYS} 鑰匙）`}</button>
-            <div id="wheelRes" class="wheel-result"></div>
-          </div>
-        `;
-        root.querySelector('#btnSpin').onclick = () => {
-          if (wheelSpinning) return;
-          if (!wheelFreeSpin) adjustProgress(-LUCKY_WHEEL_COST_KEYS, 0, '轉輪扣鑰匙', { silent: true });
-          wheelFreeSpin = false;
-          wheelSpinning = true;
-          const total = LUCKY_WHEEL_SLICES.reduce((a, b) => a + b.weight, 0);
-          let roll = Math.random() * total, idx = 0;
-          for (let i = 0; i < LUCKY_WHEEL_SLICES.length; i += 1) { roll -= LUCKY_WHEEL_SLICES[i].weight; if (roll < 0) { idx = i; break; } }
-          const prize = LUCKY_WHEEL_SLICES[idx];
-          wheelRotation += 1800 + ((360 - (idx * 60 + 30) - (wheelRotation % 360) + 360) % 360);
-          document.getElementById('wheelDisc').style.transform = `rotate(${wheelRotation}deg)`;
-          setTimeout(() => {
-            wheelSpinning = false;
-            if (prize.again) { wheelFreeSpin = true; document.getElementById('wheelRes').textContent = '🔁 再轉一次！'; }
-            else if (prize.r > 0) { adjustProgress(0, prize.r, `轉輪 ${prize.label}`, { silent: true }); document.getElementById('wheelRes').textContent = `🎉 獲得 ${prize.r} R幣！`; }
-            else document.getElementById('wheelRes').textContent = '😅 沒中';
-            window.openLuckyWheelTab();
-          }, 4300);
-        };
+        if (!root) return;
+
+        const profileKey = getCurrentProfileKey();
+        const isStudent = profileKey === 'sis' || profileKey === 'bro';
+        const currentKeys = getWheelCurrentKeys(profileKey);
+
+        const labelsHtml = LUCKY_WHEEL_SLICES.map((slice, idx) => {
+          const angle = idx * 60 + 30;
+          return `<div class="wheel-label" style="transform: rotate(${angle}deg) translateY(-92px) rotate(${-angle}deg);">${slice.label}</div>`;
+        }).join('');
+
+        const costText = wheelFreeSpin
+          ? '本次為「再轉一次」免費轉動（不扣鑰匙）'
+          : `每次消耗 ${LUCKY_WHEEL_COST_KEYS} 把鑰匙（目前持有：${currentKeys} 把）`;
+
+        runWithoutObserver(() => {
+          root.innerHTML = `
+            <div class="wheel-wrap">
+              <h2 style="margin:0;">🎡 幸運轉輪</h2>
+              <div style="font-size:13px;color:#5b5378;">
+                600 R (1%)｜200 R (2%)｜100 R (3%)｜再轉一次 (10%)｜50 R (20%)｜沒中 (64%)
+              </div>
+              <div id="luckyWheelCostInfo" style="font-size:14px;font-weight:700;color:#6c4ce6;">
+                ${costText}
+              </div>
+              <div class="wheel-stage">
+                <div class="wheel-pointer"></div>
+                <div id="luckyWheelDisc" class="wheel-disc" style="transform: rotate(${wheelRotation}deg);">
+                  ${labelsHtml}
+                </div>
+                <div class="wheel-center">★</div>
+              </div>
+              <button id="btnSpinWheel" type="button" class="btn green" style="font-size:16px;padding:10px 26px;" ${isStudent && !wheelFreeSpin && currentKeys < LUCKY_WHEEL_COST_KEYS ? 'disabled' : ''}>
+                ${wheelFreeSpin ? '🔁 免費再轉一次' : `🚀 開始幸運轉輪（-${LUCKY_WHEEL_COST_KEYS} 鑰匙）`}
+              </button>
+              <div id="luckyWheelResult" class="wheel-result">
+                ${isStudent && !wheelFreeSpin && currentKeys < LUCKY_WHEEL_COST_KEYS ? `鑰匙不足 ${LUCKY_WHEEL_COST_KEYS} 把，先去答題賺鑰匙吧！` : '按下按鈕開始轉動！'}
+              </div>
+            </div>
+          `;
+        });
+
+        document.getElementById('btnSpinWheel')?.addEventListener('click', spinLuckyWheel);
       };
 
-      window.addEventListener('DOMContentLoaded', () => {
+      function spinLuckyWheel() {
+        if (wheelSpinning) return;
+        const disc = document.getElementById('luckyWheelDisc');
+        const btn = document.getElementById('btnSpinWheel');
+        const resultEl = document.getElementById('luckyWheelResult');
+        const costInfoEl = document.getElementById('luckyWheelCostInfo');
+        if (!disc || !btn || !resultEl) return;
+
+        const profileKey = getCurrentProfileKey();
+        const isStudent = profileKey === 'sis' || profileKey === 'bro';
+        const usingFreeSpin = wheelFreeSpin;
+
+        if (isStudent && !usingFreeSpin) {
+          const currentKeys = getWheelCurrentKeys(profileKey);
+          if (currentKeys < LUCKY_WHEEL_COST_KEYS) {
+            btn.disabled = true;
+            resultEl.textContent = `鑰匙不足（目前 ${currentKeys} 把，需要 ${LUCKY_WHEEL_COST_KEYS} 把）。`;
+            return;
+          }
+          adjustProgress(-LUCKY_WHEEL_COST_KEYS, 0, '幸運轉輪消耗鑰匙', { silent: true });
+        }
+
+        wheelFreeSpin = false;
+        wheelSpinning = true;
+        btn.disabled = true;
+        if (costInfoEl) {
+          costInfoEl.textContent = usingFreeSpin
+            ? '本次使用「再轉一次」免費機會中...'
+            : `已扣除 ${LUCKY_WHEEL_COST_KEYS} 把鑰匙（剩餘：${getWheelCurrentKeys(profileKey)} 把）`;
+        }
+        resultEl.textContent = '轉動中...';
+
+        const pickedIndex = pickWeightedSliceIndex();
+        const prize = LUCKY_WHEEL_SLICES[pickedIndex];
+
+        const targetMod = (360 - (pickedIndex * 60 + 30)) % 360;
+        const currentMod = ((wheelRotation % 360) + 360) % 360;
+        const deltaToTarget = (targetMod - currentMod + 360) % 360;
+        const extraSpins = 5 * 360;
+        wheelRotation += extraSpins + deltaToTarget;
+
+        disc.style.transform = `rotate(${wheelRotation}deg)`;
+
+        window.setTimeout(() => {
+          wheelSpinning = false;
+          const latestKeys = getWheelCurrentKeys(profileKey);
+
+          if (prize.again) {
+            wheelFreeSpin = true;
+            btn.disabled = false;
+            btn.textContent = '🔁 免費再轉一次';
+            if (costInfoEl) costInfoEl.textContent = '下次轉動免費（不扣鑰匙）';
+            resultEl.innerHTML = '🔁 抽中「<b>再轉一次</b>」！下次免費，快再按一次吧！';
+            return;
+          }
+
+          if (prize.r > 0 && isStudent) {
+            adjustProgress(0, prize.r, `幸運轉輪(${prize.label})`, { allowRankDrop: false, silent: true });
+            resultEl.innerHTML = `🎉 恭喜獲得 <b>${prize.r} R幣</b>！已自動入帳並同步。`;
+          } else {
+            resultEl.textContent = '😅 這次沒有得到 R 幣，下次再加油！';
+          }
+
+          const canSpinAgain = !isStudent || latestKeys >= LUCKY_WHEEL_COST_KEYS;
+          btn.disabled = !canSpinAgain;
+          btn.textContent = `🚀 開始幸運轉輪（-${LUCKY_WHEEL_COST_KEYS} 鑰匙）`;
+          if (costInfoEl && isStudent) {
+            costInfoEl.textContent = `每次消耗 ${LUCKY_WHEEL_COST_KEYS} 把鑰匙（目前持有：${latestKeys} 把）`;
+          }
+          if (isStudent && !canSpinAgain) {
+            resultEl.textContent += `（鑰匙已不足 ${LUCKY_WHEEL_COST_KEYS} 把）`;
+          }
+        }, 4300);
+      }
+
+      function runWithoutObserver(fn) {
+        const contentEl = document.getElementById('content');
+        if (window.__familyLabelObserver) window.__familyLabelObserver.disconnect();
+        try {
+          fn();
+        } finally {
+          if (contentEl && window.__familyLabelObserver) {
+            window.__familyLabelObserver.observe(contentEl, {
+              childList: true,
+              subtree: true,
+              characterData: true
+            });
+          }
+        }
+      }
+
+      function syncTopProfileButtons() {
+        const who = getCurrentProfileKey();
+        ['sis', 'bro', 'parent'].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (btn) btn.classList.toggle('active', Boolean(who) && id === who);
+        });
+        applyDeviceLockUi();
+        applyParentTabsVisibility();
+      }
+
+      function applyCustomizations() {
+        removeAdventureMapTab();
+        removeDailyTaskTab();
+        syncTopProfileButtons();
         updateOrientationHelper();
-        document.getElementById('btnRequestWakeLock')?.addEventListener('click', () => requestScreenWakeLock(true));
-        document.getElementById('btnDismissOrient')?.addEventListener('click', () => { orientDismissed = true; updateOrientationHelper(); });
+
+        const who = getCurrentProfileKey();
+        const contentEl = document.getElementById('content');
+        const tabsEl = document.querySelector('.tabs');
+
+        if (!who) {
+          const hero = document.getElementById('heroName');
+          if (hero) hero.textContent = '請選擇身分';
+          const mascot = document.getElementById('mascot');
+          if (mascot) mascot.innerHTML = '';
+          updateHeaderStatsAndRank();
+          runWithoutObserver(() => renderProfilePicker(contentEl));
+          return;
+        }
+
+        if (tabsEl) tabsEl.classList.remove('hide');
+
+        const hero = document.getElementById('heroName');
+        if (hero) {
+          hero.textContent = hero.textContent
+            .replaceAll('請選擇身分', who === 'sis' ? '米菇的競爭冒險' : who === 'bro' ? '阿珠的勇者冒險' : '家長後台')
+            .replaceAll('姊姊的魔法冒險', '米菇的競爭冒險')
+            .replaceAll('米菇的魔法冒險', '米菇的競爭冒險')
+            .replaceAll('弟弟的勇者冒險', '阿珠的勇者冒險')
+            .replaceAll('姊姊', '米菇')
+            .replaceAll('弟弟', '阿珠');
+        }
+
+        const parentSelect = document.getElementById('parentSelect');
+        if (parentSelect) {
+          parentSelect.querySelectorAll('option').forEach((opt) => {
+            if (opt.value === 'sis') opt.textContent = '預覽米菇題庫';
+            if (opt.value === 'bro') opt.textContent = '預覽阿珠題庫';
+          });
+        }
+
+        const mascot = document.getElementById('mascot');
+        if (mascot) {
+          const srcMap = {
+            sis: 'assets/items/MIGU.jpg',
+            bro: 'assets/items/TESLADIDI.jpg',
+            parent: 'assets/items/mikelin8814.jpg'
+          };
+          const src = srcMap[who] || '';
+          mascot.innerHTML = src
+            ? `<img src="${src}" alt="角色頭像" style="width:56px;height:56px;object-fit:cover;border-radius:12px;" onerror="this.style.display='none'">`
+            : '';
+        }
+
+        updateHeaderStatsAndRank();
+
+        if (document.querySelector('.tabs [data-tab="wheel"]')?.classList.contains('active')) {
+          return;
+        }
+
+        runWithoutObserver(() => {
+          replaceFamilyLabels(contentEl);
+          enhanceSubjectsPanel(contentEl);
+          renderMistakeBookPanel(contentEl);
+          renderShopRedeemPanel(contentEl);
+          renderParentBuffSettings(contentEl);
+          hideUnitTipBox();
+        });
+
+        if (contentEl && !window.__familyLabelObserver) {
+          window.__familyLabelObserver = new MutationObserver(() => {
+            applyCustomizations();
+          });
+          window.__familyLabelObserver.observe(contentEl, {
+            childList: true,
+            subtree: true,
+            characterData: true
+          });
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        removeAdventureMapTab();
+        removeDailyTaskTab();
+        updateOrientationHelper();
+
+        document.getElementById('btnRequestWakeLock')?.addEventListener('click', () => {
+          requestScreenWakeLock(true);
+        });
+        document.getElementById('btnDismissOrient')?.addEventListener('click', () => {
+          orientDismissed = true;
+          updateOrientationHelper();
+        });
         window.addEventListener('resize', updateOrientationHelper);
-        const boot = resolveInitialProfileForDevice();
-        window.setProfile(boot);
+        window.addEventListener('orientationchange', updateOrientationHelper);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            wakeLockSentinel = null;
+            requestScreenWakeLock(false);
+          }
+        });
+
+        const initialProfile = resolveInitialProfileForDevice();
+        document.body.dataset.profile = initialProfile;
+        syncTopProfileButtons();
+        if (!initialProfile) {
+          renderProfilePicker(document.getElementById('content'));
+        }
+
+        const staticJsonMap = [
+          { profile: 'sis', subject: 'chinese', url: 'data/jhs9_chinese.json' },
+          { profile: 'sis', subject: 'english', url: 'data/jhs9_english.json' },
+          { profile: 'sis', subject: 'math', url: 'data/jhs9_math.json' },
+          { profile: 'sis', subject: 'science', url: 'data/jhs9_science.json' },
+          { profile: 'sis', subject: 'social', url: 'data/jhs9_social.json' },
+          { profile: 'bro', subject: 'chinese', url: 'data/e4_chinese.json' },
+          { profile: 'bro', subject: 'english', url: 'data/e4_english.json' },
+          { profile: 'bro', subject: 'math', url: 'data/e4_math.json' },
+          { profile: 'bro', subject: 'science', url: 'data/e4_science.json' },
+          { profile: 'bro', subject: 'social', url: 'data/e4_social.json' }
+        ];
+        staticJsonMap.forEach(({ profile, subject, url }) => {
+          fetch(`${url}?v=${Date.now()}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              const items = Array.isArray(data)
+                ? data
+                : (data && Array.isArray(data.questions) ? data.questions : []);
+              if (!items.length) return;
+
+              const targetBank = profile === 'bro'
+                ? window.RIVALS_ELEM4_QUESTION_BANKS
+                : window.RIVALS_JHS9_QUESTION_BANKS;
+
+              if (targetBank && Array.isArray(targetBank[subject])) {
+                const existIds = new Set(targetBank[subject].map((x) => x.id));
+                let added = 0;
+                items.forEach((it) => {
+                  if (!it || !it.id || existIds.has(it.id)) return;
+                  const optsNorm = Array.isArray(it.opts)
+                    ? it.opts
+                    : (Array.isArray(it.options) ? it.options : (it.type === 'true_false' ? ['是', '非'] : []));
+                  const ansNorm = resolveChoiceAnswerIndex(it, optsNorm);
+                  const normalized = {
+                    ...it,
+                    q: it.q ?? it.question ?? '',
+                    opts: optsNorm,
+                    ans: ansNorm,
+                    explain: it.explain ?? it.exp ?? it.explanation ?? ''
+                  };
+                  targetBank[subject].push(normalized);
+                  existIds.add(it.id);
+                  added += 1;
+                });
+
+                const curWho = getCurrentProfileKey();
+                const curPanel = document.querySelector('#rivalsSubjectQuizPanel');
+                if (added > 0 && curWho === profile && curPanel && curPanel.dataset.subjectKey === subject && isSubjectEnabled(subject)) {
+                  const contentEl = document.getElementById('content');
+                  runWithoutObserver(() => renderSubjectQuizPanel(contentEl, subject, QUIZ_BATCH_COUNT));
+                }
+              }
+            })
+            .catch((err) => console.warn(`載入題庫失敗: ${url}`, err));
+        });
+
+        if (typeof window.setProfile === 'function') {
+          const origSetProfile = window.setProfile;
+          window.setProfile = function (...args) {
+            let nextProfile = args[0];
+            const urlRole = getUrlRoleParam();
+            if (!nextProfile) {
+              userSelectedProfile = false;
+              document.body.dataset.profile = 'bro';
+              applyCustomizations();
+              return;
+            }
+            if (isStrictDeviceLockedToMigu() && nextProfile !== 'sis') {
+              nextProfile = 'sis';
+            } else if (urlRole !== 'parent' && nextProfile !== 'bro' && !(urlRole === 'migu' || urlRole === 'sis')) {
+              nextProfile = 'bro';
+            }
+            userSelectedProfile = true;
+            document.body.dataset.profile = nextProfile;
+            requestScreenWakeLock(false);
+            const res = origSetProfile.apply(this, [nextProfile, ...args.slice(1)]);
+            syncTopProfileButtons();
+            if (nextProfile === 'parent') {
+              if (typeof window.tab === 'function') {
+                window.tab('settings');
+              } else {
+                document.querySelector('.tabs [data-tab="settings"]')?.click();
+              }
+            } else {
+              pullProgressFromCloud(nextProfile);
+              if (typeof window.tab === 'function') {
+                window.tab('words');
+              } else {
+                document.querySelector('.tabs [data-tab="words"]')?.click();
+              }
+            }
+            return res;
+          };
+        }
+
+        if (typeof window.render === 'function') {
+          const origRender = window.render;
+          window.render = function (...args) {
+            if (!getCurrentProfileKey()) {
+              applyCustomizations();
+              return;
+            }
+            const res = origRender.apply(this, args);
+            applyCustomizations();
+            return res;
+          };
+          applyCustomizations();
+        } else {
+          applyCustomizations();
+        }
+
+        setTimeout(() => {
+          const bootProfile = resolveInitialProfileForDevice();
+          if (!bootProfile) {
+            document.body.dataset.profile = 'bro';
+            syncTopProfileButtons();
+            applyCustomizations();
+            return;
+          }
+          userSelectedProfile = true;
+          if (typeof window.setProfile === 'function') {
+            window.setProfile(bootProfile);
+          } else {
+            document.body.dataset.profile = bootProfile;
+            syncTopProfileButtons();
+            if (bootProfile === 'parent') {
+              if (typeof window.tab === 'function') {
+                window.tab('settings');
+              } else {
+                document.querySelector('.tabs [data-tab="settings"]')?.click();
+              }
+            } else {
+              pullProgressFromCloud(bootProfile);
+              if (typeof window.tab === 'function') {
+                window.tab('words');
+              } else {
+                document.querySelector('.tabs [data-tab="words"]')?.click();
+              }
+            }
+          }
+        }, 50);
+
+        if (!window.__unitTipInterval) {
+          window.__unitTipInterval = setInterval(() => {
+            removeAdventureMapTab();
+            removeDailyTaskTab();
+            if (document.body && document.body.textContent.includes('單位換算小秘訣')) {
+              hideUnitTipBox();
+            }
+          }, 400);
+        }
       });
     })();
   </script>
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_code)
+
+print("Saved index.html successfully, size:", len(html_code))
