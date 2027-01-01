@@ -130,14 +130,23 @@
       let userSelectedProfile = false;
       const cloudSyncSeqByProfile = { sis: 0, bro: 0 };
 
+      function getUrlRoleParam() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          return (params.get('device') || params.get('profile') || '').toLowerCase();
+        } catch (e) {
+          return '';
+        }
+      }
+
       function resolveInitialProfileForDevice() {
         try {
           const params = new URLSearchParams(window.location.search);
-          const urlDev = (params.get('device') || params.get('profile') || '').toLowerCase();
+          const urlDev = getUrlRoleParam();
           if (urlDev === 'clear' || urlDev === 'reset') {
             localStorage.removeItem(BOUND_DEVICE_KEY);
             localStorage.removeItem(BOUND_DEVICE_STRICT_KEY);
-            return '';
+            return 'bro';
           }
 
           if (params.get('lock') === '1' && (urlDev === 'migu' || urlDev === 'sis')) {
@@ -151,13 +160,13 @@
           if (urlDev === 'azhu' || urlDev === 'bro') return 'bro';
           if (urlDev === 'parent') return 'parent';
         } catch (e) {}
-        return '';
+        return 'bro';
       }
 
       function isStrictDeviceLockedToMigu() {
         try {
           const params = new URLSearchParams(window.location.search);
-          const urlDev = (params.get('device') || params.get('profile') || '').toLowerCase();
+          const urlDev = getUrlRoleParam();
           return (urlDev === 'migu' || urlDev === 'sis') && params.get('lock') === '1';
         } catch (e) {
           return false;
@@ -165,11 +174,27 @@
       }
 
       function applyDeviceLockUi() {
-        const strict = isStrictDeviceLockedToMigu();
+        const strictMigu = isStrictDeviceLockedToMigu();
+        const urlDev = getUrlRoleParam();
+        const isParentMode = urlDev === 'parent';
+
+        const sisBtn = document.getElementById('sis');
         const broBtn = document.getElementById('bro');
         const parentBtn = document.getElementById('parent');
-        if (broBtn) broBtn.style.display = strict ? 'none' : '';
-        if (parentBtn) parentBtn.style.display = strict ? 'none' : '';
+
+        if (isParentMode) {
+          if (sisBtn) sisBtn.style.display = '';
+          if (broBtn) broBtn.style.display = '';
+          if (parentBtn) parentBtn.style.display = '';
+        } else if (strictMigu) {
+          if (sisBtn) sisBtn.style.display = '';
+          if (broBtn) broBtn.style.display = 'none';
+          if (parentBtn) parentBtn.style.display = 'none';
+        } else {
+          if (sisBtn) sisBtn.style.display = 'none';
+          if (broBtn) broBtn.style.display = '';
+          if (parentBtn) parentBtn.style.display = 'none';
+        }
       }
 
       function renderProfilePicker(root) {
@@ -179,19 +204,11 @@
         root.innerHTML = `
           <div style="text-align:center;padding:8px 4px;">
             <h2 style="margin:0 0 6px;">歡迎來到學霸冒險王</h2>
-            <div style="font-size:14px;color:#5b5378;">此裝置尚未指定預設身分，請點選下方角色開始（也可於「家長 → 設定」複製專屬網址）。</div>
+            <div style="font-size:14px;color:#5b5378;">請點選下方角色開始（也可於「家長 → 設定」複製專屬網址）。</div>
             <div class="picker-grid">
-              <button type="button" class="picker-card" data-pick="sis">
-                <img src="assets/items/MIGU.jpg" alt="米菇" style="width:68px;height:68px;object-fit:cover;border-radius:14px;" onerror="this.style.display='none'">
-                <span>米菇</span>
-              </button>
               <button type="button" class="picker-card" data-pick="bro">
                 <img src="assets/items/TESLADIDI.jpg" alt="阿珠" style="width:68px;height:68px;object-fit:cover;border-radius:14px;" onerror="this.style.display='none'">
                 <span>阿珠</span>
-              </button>
-              <button type="button" class="picker-card" data-pick="parent">
-                <img src="assets/items/mikelin8814.jpg" alt="家長" style="width:68px;height:68px;object-fit:cover;border-radius:14px;" onerror="this.style.display='none'">
-                <span>家長</span>
               </button>
             </div>
           </div>
@@ -545,7 +562,7 @@
       }
 
       function getWrongCooldownSet(profileKey = getCurrentProfileKey()) {
-        const key = `${WRONG_COOLDOWN_PREFIX}${profileKey || 'sis'}_${getTodayKey()}`;
+        const key = `${WRONG_COOLDOWN_PREFIX}${profileKey || 'bro'}_${getTodayKey()}`;
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
           return new Set(Array.isArray(arr) ? arr : []);
@@ -568,7 +585,7 @@
 
       function getMistakeBook(profileKey = getCurrentProfileKey()) {
         try {
-          const raw = localStorage.getItem(MISTAKE_BOOK_PREFIX + (profileKey || 'sis'));
+          const raw = localStorage.getItem(MISTAKE_BOOK_PREFIX + (profileKey || 'bro'));
           const list = raw ? JSON.parse(raw) : [];
           return Array.isArray(list) ? list : [];
         } catch (e) {
@@ -586,7 +603,7 @@
 
       function getMasteredSet(profileKey = getCurrentProfileKey()) {
         try {
-          const raw = localStorage.getItem(MASTERED_MISTAKE_PREFIX + (profileKey || 'sis'));
+          const raw = localStorage.getItem(MASTERED_MISTAKE_PREFIX + (profileKey || 'bro'));
           const arr = raw ? JSON.parse(raw) : [];
           return new Set(Array.isArray(arr) ? arr : []);
         } catch (e) {
@@ -803,7 +820,7 @@
 
       function getProgress(profileKey = getCurrentProfileKey()) {
         try {
-          const raw = localStorage.getItem(PROGRESS_STORAGE_PREFIX + (profileKey || 'sis'));
+          const raw = localStorage.getItem(PROGRESS_STORAGE_PREFIX + (profileKey || 'bro'));
           const parsed = raw ? JSON.parse(raw) : {};
           const rCoins = Math.max(0, Number(parsed.rCoins) || 0);
           const peakRCoins = Math.max(rCoins, Number(parsed.peakRCoins) || 0);
@@ -853,7 +870,7 @@
       }
 
       function adjustProgress(deltaKeys, deltaR, sourceLabel = '', options = {}) {
-        const profileKey = options.targetProfile || getCurrentProfileKey() || 'sis';
+        const profileKey = options.targetProfile || getCurrentProfileKey() || 'bro';
         const before = getProgress(profileKey);
         const beforeLv = calcLevelInfo(before.rCoins, before.peakRCoins).lv;
 
@@ -1257,7 +1274,7 @@
 
       function pickRandomQuestions(bank, subjectKey, count = 5, profileKey = getCurrentProfileKey(), excludeIds = new Set()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
-        const recentKey = `${profileKey || 'sis'}_${subjectKey}`;
+        const recentKey = `${profileKey || 'bro'}_${subjectKey}`;
         const queue = getRecentQueue(RECENT_SUBJ_PREFIX, recentKey);
         const seenOrder = getSeenOrder(SEEN_ORDER_SUBJ_PREFIX, recentKey);
         const list = (bank && bank[subjectKey]) || [];
@@ -1304,7 +1321,7 @@
 
       function generateVocabQuizFrom20(list, pool, questionCount = 12, profileKey = getCurrentProfileKey(), excludeWords = new Set()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
-        const recentKey = profileKey || 'sis';
+        const recentKey = profileKey || 'bro';
         const queue = getRecentQueue(RECENT_VOCAB_PREFIX, recentKey);
         const seenOrder = getSeenOrder(SEEN_ORDER_VOCAB_PREFIX, recentKey);
         const availableList = list.filter((item) => !cooldownSet.has(`vocab:${item.word.toLowerCase()}`));
@@ -1598,7 +1615,7 @@
       function renderSubjectQuizPanel(root, subjectKey, count = 5) {
         if (!root) return;
         const safeSubjectKey = isSubjectEnabled(subjectKey) ? subjectKey : 'chinese';
-        const profileKey = getCurrentProfileKey() || 'sis';
+        const profileKey = getCurrentProfileKey() || 'bro';
         const cfg = getBankConfigForProfile(profileKey);
         const meta = SUBJECT_META.find((m) => m.key === safeSubjectKey) || SUBJECT_META[0];
         const prog = getProgress(profileKey);
@@ -2176,6 +2193,8 @@
         const isStrict = isStrictDeviceLockedToMigu();
         const miguDirectUrl = `${window.location.origin}${window.location.pathname}?device=migu`;
         const miguStrictUrl = `${window.location.origin}${window.location.pathname}?device=migu&lock=1`;
+        const azhuUrl = `${window.location.origin}${window.location.pathname}`;
+        const parentUrl = `${window.location.origin}${window.location.pathname}?profile=parent`;
 
         const studyLogs = getStudyLogs(targetStudent);
         const subjectSummary = summarizeStudyBySubject(studyLogs);
@@ -2277,17 +2296,19 @@
           </div>
 
           <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
-            <div style="font-weight:700;margin-bottom:6px;">📱 起始角色設定（目前：<b>${isStrict ? '網址鎖定米菇' : '未預設（初始讓使用者自選）'}</b>）</div>
+            <div style="font-weight:700;margin-bottom:6px;">📱 裝置入口設定（目前：<b>${isStrict ? '網址鎖定米菇' : '其他裝置預設阿珠'}</b>）</div>
             <div style="font-size:12px;color:#5b5378;margin-bottom:8px;">
-              預設不綁定任何身分；若要讓米菇手機直接進入，可使用下方網址開啟。
+              未帶參數的裝置會直接進入阿珠且隱藏米菇、家長按鈕；家長後台請用專屬網址開啟。
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
               <button type="button" class="btn secondary" id="btnCopyMiguUrl">📋 複製米菇手機專用網址</button>
               <button type="button" class="btn secondary" id="btnCopyMiguStrictUrl">🔒 複製米菇鎖定版網址</button>
             </div>
             <div style="font-size:11px;color:#5b5378;margin-top:6px;word-break:break-all;">
+              阿珠／其他裝置網址：<code>${azhuUrl}</code><br/>
               米菇手機網址：<code>${miguDirectUrl}</code><br/>
-              米菇手機鎖定版網址：<code>${miguStrictUrl}</code>
+              米菇手機鎖定版網址：<code>${miguStrictUrl}</code><br/>
+              家長後台網址：<code>${parentUrl}</code>
             </div>
           </div>
 
@@ -2635,19 +2656,17 @@
           const origSetProfile = window.setProfile;
           window.setProfile = function (...args) {
             let nextProfile = args[0];
+            const urlRole = getUrlRoleParam();
             if (!nextProfile) {
               userSelectedProfile = false;
-              document.body.dataset.profile = '';
-              applyCustomizations();
-              return;
-            }
-            if (!userSelectedProfile && !resolveInitialProfileForDevice()) {
-              document.body.dataset.profile = '';
+              document.body.dataset.profile = 'bro';
               applyCustomizations();
               return;
             }
             if (isStrictDeviceLockedToMigu() && nextProfile !== 'sis') {
               nextProfile = 'sis';
+            } else if (urlRole !== 'parent' && nextProfile !== 'bro' && !(urlRole === 'migu' || urlRole === 'sis')) {
+              nextProfile = 'bro';
             }
             userSelectedProfile = true;
             document.body.dataset.profile = nextProfile;
@@ -2682,7 +2701,7 @@
         setTimeout(() => {
           const bootProfile = resolveInitialProfileForDevice();
           if (!bootProfile) {
-            document.body.dataset.profile = '';
+            document.body.dataset.profile = 'bro';
             syncTopProfileButtons();
             applyCustomizations();
             return;
