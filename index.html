@@ -37,6 +37,44 @@
     .report-table th, .report-table td { border-bottom: 1px solid #e6e0f8; padding: 8px 6px; text-align: left; }
     .report-table th { color: #5b5378; font-weight: 700; }
     .orient-banner { display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; background: #292343; color: #fff; font-size: 13px; }
+    .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 0; }
+    .wheel-stage { position: relative; width: 290px; height: 290px; }
+    .wheel-pointer {
+      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; z-index: 3;
+      border-left: 14px solid transparent; border-right: 14px solid transparent;
+      border-top: 26px solid #d9485f; filter: drop-shadow(0 2px 3px #0004);
+    }
+    .wheel-disc {
+      position: relative; width: 100%; height: 100%; border-radius: 50%;
+      border: 6px solid #292343; box-sizing: border-box;
+      box-shadow: 0 10px 26px #0002;
+      background: conic-gradient(
+        from 0deg,
+        #f59e0b 0deg 60deg,
+        #8b5cf6 60deg 120deg,
+        #3b82f6 120deg 180deg,
+        #10b981 180deg 240deg,
+        #06b6d4 240deg 300deg,
+        #94a3b8 300deg 360deg
+      );
+      transition: transform 4.2s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+    }
+    .wheel-label {
+      position: absolute; left: 50%; top: 50%;
+      width: 110px; margin-left: -55px; margin-top: -12px;
+      text-align: center; font-weight: 800; font-size: 14px; color: #fff;
+      text-shadow: 0 1px 3px #0006; pointer-events: none;
+    }
+    .wheel-center {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 44px; height: 44px; border-radius: 50%;
+      background: #292343; color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; border: 3px solid #fff; z-index: 2; box-shadow: 0 2px 8px #0003;
+    }
+    .wheel-result {
+      min-height: 28px; font-size: 16px; font-weight: 700; color: #292343; text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -77,6 +115,7 @@
     <button class="btn secondary active" data-tab="words" onclick="tab('words')">📚 我的題庫</button>
     <button class="btn secondary" data-tab="review" onclick="tab('review')">🔁 錯題複習</button>
     <button class="btn secondary" data-tab="shop" onclick="tab('shop')">🛍️ 商店</button>
+    <button class="btn secondary" data-tab="wheel" onclick="openLuckyWheelTab()">🎡 幸運轉輪</button>
     <button class="btn secondary" data-tab="pet" onclick="tab('pet')">🐾 寵物</button>
     <button class="btn secondary" data-tab="bag" onclick="tab('bag')">🎒 背包</button>
     <button class="btn secondary" data-tab="settings" onclick="tab('settings')">⚙️ 設定</button>
@@ -135,6 +174,20 @@
       const WAVE_SEEKER_PRICE_R = 200;
       const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
       const MIN_PHYSICAL_RCOIN_REDEEM = 500;
+
+      const LUCKY_WHEEL_COST_KEYS = 10;
+      const LUCKY_WHEEL_SLICES = [
+        { label: '600 R',    r: 600, weight: 1,  again: false },
+        { label: '400 R',    r: 400, weight: 4,  again: false },
+        { label: '100 R',    r: 100, weight: 5,  again: false },
+        { label: '再轉一次', r: 0,   weight: 10, again: true  },
+        { label: '50 R',     r: 50,  weight: 20, again: false },
+        { label: '銘謝惠顧', r: 0,   weight: 60, again: false }
+      ];
+
+      let wheelRotation = 0;
+      let wheelSpinning = false;
+      let wheelFreeSpin = false;
 
       let userSelectedProfile = false;
       const cloudSyncSeqByProfile = { sis: 0, bro: 0 };
@@ -293,7 +346,7 @@
         { key: 'science', label: '🔬 自然', match: '自然' },
         { key: 'social', label: '🌍 社會', match: '社會' }
       ];
-      const ENABLED_SUBJECT_KEYS = new Set(['chinese', 'english', 'science','social']);
+      const ENABLED_SUBJECT_KEYS = new Set(['chinese', 'english', 'science', 'social']);
 
       function isSubjectEnabled(subjectKey) {
         return ENABLED_SUBJECT_KEYS.has(subjectKey);
@@ -1072,7 +1125,7 @@
           };
         }
         return {
-          title: '🃏 國中 2000 單字＋常考片語｜20 字預習 → 隨機出題',
+          title: '🃏 國中 2000 單字＋常考片語｜20 字預習 → 全選擇題',
           pool: window.RIVALS_JHS_VOCAB_POOL,
           borderColor: '#6c4ce6',
           bgColor: '#faf8ff',
@@ -1402,11 +1455,12 @@
         saveRecentQueue(RECENT_VOCAB_PREFIX, recentKey, nextQueue);
         pushSeenToBack(SEEN_ORDER_VOCAB_PREFIX, recentKey, pickedWords);
 
+        const forceMcq = profileKey === 'sis';
         const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
         return selectedItems.map((item, idx) => {
           const type = types[idx % types.length];
           const shuffledType = types[Math.floor(Math.random() * types.length)];
-          const finalType = idx < 4 ? type : shuffledType;
+          const finalType = forceMcq ? 'mcq' : (idx < 4 ? type : shuffledType);
 
           if (finalType === 'en2zh') {
             return {
@@ -1428,7 +1482,7 @@
             const options = shuffleArray([item, ...distractors]);
             return {
               id: idx, vocabKey: item.word.toLowerCase(), type: 'mcq', label: '選擇題',
-              prompt: `選出最適合填入句子的選項：${item.ex}`, options: options.map((o) => o.word), answer: item.word,
+              prompt: `選出最適合填入句子的選項：${item.ex}（提示：${item.zh}）`, options: options.map((o) => o.word), answer: item.word,
               explain: `正確答案為 ${item.word}（${item.zh}）。`
             };
           }
@@ -1518,7 +1572,7 @@
             ${hasQuiz ? `
               <hr style="border:none;border-top:1px solid #e6e0f8;margin:16px 0;" />
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-                <h4 style="margin:0;">📝 本回隨機考題（共 ${state.questions.length} 題：英翻中／中翻英／選擇／填充）</h4>
+                <h4 style="margin:0;">📝 本回隨機考題（共 ${state.questions.length} 題：${who === 'sis' ? '全選擇題' : '英翻中／中翻英／選擇／填充'}）</h4>
                 <span id="vocabQuizScoreBadge" style="font-weight:700;color:#2b9348;">
                   ${state.lastSubmitted ? `上次得分：${state.lastScore} / ${state.questions.length}` : ''}
                 </span>
@@ -2552,6 +2606,146 @@
         }
       }
 
+      function pickWeightedSliceIndex() {
+        const total = LUCKY_WHEEL_SLICES.reduce((sum, s) => sum + s.weight, 0);
+        let roll = Math.random() * total;
+        for (let i = 0; i < LUCKY_WHEEL_SLICES.length; i += 1) {
+          roll -= LUCKY_WHEEL_SLICES[i].weight;
+          if (roll < 0) return i;
+        }
+        return LUCKY_WHEEL_SLICES.length - 1;
+      }
+
+      function getWheelCurrentKeys(profileKey) {
+        if (profileKey !== 'sis' && profileKey !== 'bro') return 0;
+        return Number(getProgress(profileKey).keys) || 0;
+      }
+
+      window.openLuckyWheelTab = function () {
+        document.querySelectorAll('.tabs [data-tab]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === 'wheel');
+        });
+        const root = document.getElementById('content');
+        if (!root) return;
+
+        const profileKey = getCurrentProfileKey();
+        const isStudent = profileKey === 'sis' || profileKey === 'bro';
+        const currentKeys = getWheelCurrentKeys(profileKey);
+
+        const labelsHtml = LUCKY_WHEEL_SLICES.map((slice, idx) => {
+          const angle = idx * 60 + 30;
+          return `<div class="wheel-label" style="transform: rotate(${angle}deg) translateY(-92px) rotate(${-angle}deg);">${slice.label}</div>`;
+        }).join('');
+
+        const costText = wheelFreeSpin
+          ? '本次為「再轉一次」免費轉動（不扣鑰匙）'
+          : `每次消耗 ${LUCKY_WHEEL_COST_KEYS} 把鑰匙（目前持有：${currentKeys} 把）`;
+
+        runWithoutObserver(() => {
+          root.innerHTML = `
+            <div class="wheel-wrap">
+              <h2 style="margin:0;">🎡 幸運轉輪</h2>
+              <div style="font-size:13px;color:#5b5378;">
+                600 R (1%)｜400 R (4%)｜100 R (5%)｜再轉一次 (10%)｜50 R (20%)｜沒中 (60%)
+              </div>
+              <div id="luckyWheelCostInfo" style="font-size:14px;font-weight:700;color:#6c4ce6;">
+                ${costText}
+              </div>
+              <div class="wheel-stage">
+                <div class="wheel-pointer"></div>
+                <div id="luckyWheelDisc" class="wheel-disc" style="transform: rotate(${wheelRotation}deg);">
+                  ${labelsHtml}
+                </div>
+                <div class="wheel-center">★</div>
+              </div>
+              <button id="btnSpinWheel" type="button" class="btn green" style="font-size:16px;padding:10px 26px;" ${isStudent && !wheelFreeSpin && currentKeys < LUCKY_WHEEL_COST_KEYS ? 'disabled' : ''}>
+                ${wheelFreeSpin ? '🔁 免費再轉一次' : `🚀 開始幸運轉輪（-${LUCKY_WHEEL_COST_KEYS} 鑰匙）`}
+              </button>
+              <div id="luckyWheelResult" class="wheel-result">
+                ${isStudent && !wheelFreeSpin && currentKeys < LUCKY_WHEEL_COST_KEYS ? '鑰匙不足 10 把，先去答題賺鑰匙吧！' : '按下按鈕開始轉動！'}
+              </div>
+            </div>
+          `;
+        });
+
+        document.getElementById('btnSpinWheel')?.addEventListener('click', spinLuckyWheel);
+      };
+
+      function spinLuckyWheel() {
+        if (wheelSpinning) return;
+        const disc = document.getElementById('luckyWheelDisc');
+        const btn = document.getElementById('btnSpinWheel');
+        const resultEl = document.getElementById('luckyWheelResult');
+        const costInfoEl = document.getElementById('luckyWheelCostInfo');
+        if (!disc || !btn || !resultEl) return;
+
+        const profileKey = getCurrentProfileKey();
+        const isStudent = profileKey === 'sis' || profileKey === 'bro';
+        const usingFreeSpin = wheelFreeSpin;
+
+        if (isStudent && !usingFreeSpin) {
+          const currentKeys = getWheelCurrentKeys(profileKey);
+          if (currentKeys < LUCKY_WHEEL_COST_KEYS) {
+            btn.disabled = true;
+            resultEl.textContent = `鑰匙不足（目前 ${currentKeys} 把，需要 ${LUCKY_WHEEL_COST_KEYS} 把）。`;
+            return;
+          }
+          adjustProgress(-LUCKY_WHEEL_COST_KEYS, 0, '幸運轉輪消耗鑰匙', { silent: true });
+        }
+
+        wheelFreeSpin = false;
+        wheelSpinning = true;
+        btn.disabled = true;
+        if (costInfoEl) {
+          costInfoEl.textContent = usingFreeSpin
+            ? '本次使用「再轉一次」免費機會中...'
+            : `已扣除 ${LUCKY_WHEEL_COST_KEYS} 把鑰匙（剩餘：${getWheelCurrentKeys(profileKey)} 把）`;
+        }
+        resultEl.textContent = '轉動中...';
+
+        const pickedIndex = pickWeightedSliceIndex();
+        const prize = LUCKY_WHEEL_SLICES[pickedIndex];
+
+        const targetMod = (360 - (pickedIndex * 60 + 30)) % 360;
+        const currentMod = ((wheelRotation % 360) + 360) % 360;
+        const deltaToTarget = (targetMod - currentMod + 360) % 360;
+        const extraSpins = 5 * 360;
+        wheelRotation += extraSpins + deltaToTarget;
+
+        disc.style.transform = `rotate(${wheelRotation}deg)`;
+
+        window.setTimeout(() => {
+          wheelSpinning = false;
+          const latestKeys = getWheelCurrentKeys(profileKey);
+
+          if (prize.again) {
+            wheelFreeSpin = true;
+            btn.disabled = false;
+            btn.textContent = '🔁 免費再轉一次';
+            if (costInfoEl) costInfoEl.textContent = '下次轉動免費（不扣鑰匙）';
+            resultEl.innerHTML = '🔁 抽中「<b>再轉一次</b>」！下次免費，快再按一次吧！';
+            return;
+          }
+
+          if (prize.r > 0 && isStudent) {
+            adjustProgress(0, prize.r, `幸運轉輪(${prize.label})`, { allowRankDrop: false, silent: true });
+            resultEl.innerHTML = `🎉 恭喜獲得 <b>${prize.r} R幣</b>！已自動入帳並同步。`;
+          } else {
+            resultEl.textContent = '😅 這次沒有得到 R 幣，下次再加油！';
+          }
+
+          const canSpinAgain = !isStudent || latestKeys >= LUCKY_WHEEL_COST_KEYS;
+          btn.disabled = !canSpinAgain;
+          btn.textContent = `🚀 開始幸運轉輪（-${LUCKY_WHEEL_COST_KEYS} 鑰匙）`;
+          if (costInfoEl && isStudent) {
+            costInfoEl.textContent = `每次消耗 ${LUCKY_WHEEL_COST_KEYS} 把鑰匙（目前持有：${latestKeys} 把）`;
+          }
+          if (isStudent && !canSpinAgain) {
+            resultEl.textContent += `（鑰匙已不足 ${LUCKY_WHEEL_COST_KEYS} 把）`;
+          }
+        }, 4300);
+      }
+
       function runWithoutObserver(fn) {
         const contentEl = document.getElementById('content');
         if (window.__familyLabelObserver) window.__familyLabelObserver.disconnect();
@@ -2632,6 +2826,10 @@
         }
 
         updateHeaderStatsAndRank();
+
+        if (document.querySelector('.tabs [data-tab="wheel"]')?.classList.contains('active')) {
+          return;
+        }
 
         runWithoutObserver(() => {
           replaceFamilyLabels(contentEl);
@@ -2830,4 +3028,3 @@
   </script>
 </body>
 </html>
-```[cite: 82]
