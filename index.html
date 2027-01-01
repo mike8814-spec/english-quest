@@ -130,6 +130,15 @@
       let userSelectedProfile = false;
       const cloudSyncSeqByProfile = { sis: 0, bro: 0 };
 
+      function resolveTrueFalseAnswer(item) {
+        if (!item) return '是';
+        if (typeof item.answer_bool === 'boolean') return item.answer_bool ? '是' : '非';
+        const raw = item.answer !== undefined ? item.answer : item.ans;
+        if (raw === 0 || raw === '0' || raw === '是' || raw === true) return '是';
+        if (raw === 1 || raw === '1' || raw === '非' || raw === false) return '非';
+        return '是';
+      }
+
       function getUrlRoleParam() {
         try {
           const params = new URLSearchParams(window.location.search);
@@ -1692,9 +1701,11 @@
                   : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : []));
                 const ansIdx = typeof item.ans === 'number'
                   ? item.ans
-                  : (typeof item.answer_index === 'number' ? item.answer_index : optsList.indexOf(item.answer));
+                  : (typeof item.answer_index === 'number'
+                    ? item.answer_index
+                    : (typeof item.answer === 'number' ? item.answer : optsList.indexOf(item.answer)));
                 const ansDisplay = isTF
-                  ? (item.answer || (typeof item.answer_bool === 'boolean' ? (item.answer_bool ? '是' : '非') : (optsList[ansIdx] || '是')))
+                  ? resolveTrueFalseAnswer(item)
                   : (item.ansText || (ansIdx >= 0 && optsList[ansIdx] !== undefined ? `${['A', 'B', 'C', 'D'][ansIdx]}. ${optsList[ansIdx]}` : (item.answer || '')));
                 return `
                   <div class="card hw-q-card" data-qidx="${idx}" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
@@ -1859,14 +1870,16 @@
 
             if (isTF) {
               const pickedTF = checked ? checked.value : '';
-              const expectedTF = item.answer || (typeof item.answer_bool === 'boolean' ? (item.answer_bool ? '是' : '非') : '是');
+              const expectedTF = resolveTrueFalseAnswer(item);
               correctLabel = expectedTF;
               isCorrect = pickedTF === expectedTF;
             } else {
               const picked = checked ? Number(checked.value) : -1;
               const expectedIdx = typeof item.ans === 'number'
                 ? item.ans
-                : (typeof item.answer_index === 'number' ? item.answer_index : optsList.indexOf(item.answer));
+                : (typeof item.answer_index === 'number'
+                  ? item.answer_index
+                  : (typeof item.answer === 'number' ? item.answer : optsList.indexOf(item.answer)));
               correctLabel = expectedIdx >= 0 && optsList[expectedIdx] !== undefined
                 ? `${['A', 'B', 'C', 'D'][expectedIdx] || (expectedIdx + 1)}. ${optsList[expectedIdx]}`
                 : (item.answer || '');
@@ -2627,7 +2640,9 @@
                     ? it.ans
                     : (typeof it.answer_index === 'number'
                       ? it.answer_index
-                      : (optsNorm.length ? optsNorm.indexOf(it.answer) : -1));
+                      : (typeof it.answer === 'number'
+                        ? it.answer
+                        : (optsNorm.length ? optsNorm.indexOf(it.answer) : -1)));
                   const normalized = {
                     ...it,
                     q: it.q ?? it.question ?? '',
