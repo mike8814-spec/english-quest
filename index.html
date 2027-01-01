@@ -15,8 +15,6 @@
     .btn.locked-subject { opacity: 0.42; background: #dcd8ea; color: #6e6788; cursor: not-allowed; filter: grayscale(0.65); }
     .active { outline: 3px solid #292343; }
     .hide { display: none !important; }
-    .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-    .level { padding: 12px; border-radius: 12px; border: 1px solid #d7cef0; background: #fff; text-align: left; cursor: pointer; }
     .card { background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 8px 24px #0001; }
     .rank-track { height: 10px; background: #e6e0f8; border-radius: 999px; overflow: hidden; margin: 6px 0; }
     .rank-fill { height: 100%; background: #6c4ce6; transition: width 0.25s ease; }
@@ -161,7 +159,7 @@
       const MISTAKE_BOOK_PREFIX = 'rivals_mistake_book_v1_';
       const MASTERED_MISTAKE_PREFIX = 'rivals_mastered_mistakes_v1_';
       const SUBJECT_BUFF_PREFIX = 'rivals_subject_buff_v1_';
-      const ATTACK_BOOST_PREFIX = 'rivals_rank_attack_boost_v1_';
+      const BATCH_ATK_PREFIX = 'rivals_batch_atk_v2_';
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
       const STUDY_LOG_PREFIX = 'rivals_study_logs_v1_';
       const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
@@ -600,63 +598,51 @@
         return clean;
       }
 
-      function getRankAttackQuota(lv) {
-        return Math.max(1, Math.min(MAX_LEVEL, Number(lv) || 1));
-      }
-
-      function getAttackBoostMap(profileKey, dateKey = getTodayKey()) {
+      // ===== 單次隨機出題用完即消失的攻擊加成（per-batch）=====
+      function getBatchAttackState(profileKey) {
         const target = profileKey === 'bro' ? 'bro' : 'sis';
-        const key = `${ATTACK_BOOST_PREFIX}${target}_${dateKey}`;
         try {
-          const raw = JSON.parse(localStorage.getItem(key) || '{}');
-          const clean = {
-            lockedSubject: typeof raw.lockedSubject === 'string' ? raw.lockedSubject : '',
-            used: Math.max(0, Number(raw.used) || 0)
+          const raw = JSON.parse(localStorage.getItem(BATCH_ATK_PREFIX + target) || '{}');
+          return {
+            subjectKey: typeof raw.subjectKey === 'string' ? raw.subjectKey : '',
+            pct: Math.max(0, Number(raw.pct) || 0)
           };
-          return { key, map: clean };
         } catch (e) {
-          return { key, map: { lockedSubject: '', used: 0 } };
+          return { subjectKey: '', pct: 0 };
         }
       }
 
-      function consumeAttackBoost(profileKey, subjectKey) {
+      function setBatchAttackState(profileKey, subjectKey, pct) {
         const target = profileKey === 'bro' ? 'bro' : 'sis';
-        const prog = getProgress(target);
-        const lv = calcLevelInfo(prog.rCoins, prog.peakRCoins).lv;
-        const quota = getRankAttackQuota(lv);
-        const { key, map } = getAttackBoostMap(target);
-
-        if (map.lockedSubject && map.lockedSubject !== subjectKey) {
-          return { ok: false, reason: 'locked_other', lockedSubject: map.lockedSubject, used: map.used, quota };
+        const cleanPct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        if (!subjectKey || cleanPct <= 0) {
+          localStorage.removeItem(BATCH_ATK_PREFIX + target);
+          return { subjectKey: '', pct: 0 };
         }
-        if (map.used >= quota) {
-          return { ok: false, reason: 'exhausted', lockedSubject: map.lockedSubject, used: map.used, quota };
-        }
+        const next = { subjectKey, pct: cleanPct };
+        localStorage.setItem(BATCH_ATK_PREFIX + target, JSON.stringify(next));
+        return next;
+      }
 
-        const nextMap = {
-          lockedSubject: subjectKey,
-          used: map.used + 1
-        };
-        localStorage.setItem(key, JSON.stringify(nextMap));
-        return { ok: true, lockedSubject: nextMap.lockedSubject, used: nextMap.used, quota };
+      function clearBatchAttackBoost(profileKey) {
+        return setBatchAttackState(profileKey, '', 0);
+      }
+
+      function activateBatchAttackBoost(profileKey, subjectKey) {
+        const cur = getBatchAttackState(profileKey);
+        const base = (cur.subjectKey === subjectKey ? cur.pct : 0);
+        const nextPct = Math.min(100, base + ATTACK_BOOST_STEP_PCT);
+        return setBatchAttackState(profileKey, subjectKey, nextPct);
       }
 
       function getEffectiveSubjectPct(profileKey, subjectKey) {
         const parentBuff = getSubjectBuffs(profileKey)[subjectKey] || 0;
-        const prog = getProgress(profileKey);
-        const lv = calcLevelInfo(prog.rCoins, prog.peakRCoins).lv;
-        const quota = getRankAttackQuota(lv);
-        const { map } = getAttackBoostMap(profileKey);
-        const isThisSubject = map.lockedSubject === subjectKey;
-        const used = isThisSubject ? Math.min(quota, map.used) : 0;
-        const atkPct = used * ATTACK_BOOST_STEP_PCT;
+        const batch = getBatchAttackState(profileKey);
+        const atkPct = batch.subjectKey === subjectKey ? batch.pct : 0;
         return {
           parentBuff,
           atkPct,
-          used,
-          quota,
-          lockedSubject: map.lockedSubject,
-          isLockedToOther: Boolean(map.lockedSubject && !isThisSubject),
+          hasBatchAtk: atkPct > 0,
           totalPct: parentBuff + atkPct
         };
       }
@@ -815,8 +801,7 @@
           mistakeBook: getMistakeBook(profileKey),
           masteredMistakes: [...getMasteredSet(profileKey)],
           subjectBuffs: getSubjectBuffs(profileKey),
-          attackBoostDate: today,
-          attackBoostMap: getAttackBoostMap(profileKey, today).map,
+          batchAttackState: getBatchAttackState(profileKey),
           shopRedemptions: getShopRedemptions(profileKey),
           studyLogs: getStudyLogs(profileKey)
         };
@@ -887,11 +872,8 @@
             if (d.subjectBuffs && typeof d.subjectBuffs === 'object') {
               saveSubjectBuffs(target, d.subjectBuffs);
             }
-            if (d.attackBoostDate === today && d.attackBoostMap && typeof d.attackBoostMap === 'object') {
-              localStorage.setItem(`${ATTACK_BOOST_PREFIX}${target}_${today}`, JSON.stringify({
-                lockedSubject: typeof d.attackBoostMap.lockedSubject === 'string' ? d.attackBoostMap.lockedSubject : '',
-                used: Math.max(0, Number(d.attackBoostMap.used) || 0)
-              }));
+            if (d.batchAttackState && typeof d.batchAttackState === 'object') {
+              setBatchAttackState(target, d.batchAttackState.subjectKey || '', Number(d.batchAttackState.pct) || 0);
             }
             if (Array.isArray(d.shopRedemptions) && !hasLocalRedeem) {
               localStorage.setItem(SHOP_REDEEM_PREFIX + target, JSON.stringify(d.shopRedemptions.slice(0, 50)));
@@ -999,7 +981,9 @@
 
         const afterInfo = calcLevelInfo(after.rCoins, after.peakRCoins);
         updateHeaderStatsAndRank();
-        pushProgressToCloud(profileKey, sourceLabel || '進度更新');
+        if (!options.skipCloudPush) {
+          pushProgressToCloud(profileKey, sourceLabel || '進度更新');
+        }
 
         if (!options.silent) {
           if (afterInfo.lv > beforeLv) {
@@ -1734,17 +1718,7 @@
         const profileKey = getCurrentProfileKey() || 'bro';
         const cfg = getBankConfigForProfile(profileKey);
         const meta = SUBJECT_META.find((m) => m.key === safeSubjectKey) || SUBJECT_META[0];
-        const prog = getProgress(profileKey);
-        const lvInfo = calcLevelInfo(prog.rCoins, prog.peakRCoins);
         const eff = getEffectiveSubjectPct(profileKey, safeSubjectKey);
-        const remainingAtk = Math.max(0, eff.quota - eff.used);
-        const lockedMeta = SUBJECT_META.find((m) => m.key === eff.lockedSubject);
-        const canUseAtk = !eff.isLockedToOther && remainingAtk > 0;
-        const atkLabel = eff.isLockedToOther
-          ? `🔒 今日已選 ${lockedMeta ? lockedMeta.label : eff.lockedSubject}`
-          : remainingAtk <= 0
-            ? '⛔ 今日加成已用完'
-            : `⚔️ 攻擊加成（+${ATTACK_BOOST_STEP_PCT}%）`;
         const rewardR = getCorrectRewardR(profileKey, safeSubjectKey);
 
         let panel = root.querySelector('#rivalsSubjectQuizPanel');
@@ -1756,37 +1730,46 @@
           root.appendChild(panel);
         }
 
+        const prevSubject = panel.dataset.subjectKey || '';
         const prevIds = new Set(
           String(panel.dataset.lastIds || '')
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean)
         );
+        // 切換科目時，上一科未用完的單次攻擊加成不帶過去
+        if (prevSubject && prevSubject !== safeSubjectKey) {
+          clearBatchAttackBoost(profileKey);
+        }
         panel.dataset.subjectKey = safeSubjectKey;
         delete panel.dataset.submitted;
+
         const pickedPack = pickRandomQuestions(cfg.bank, safeSubjectKey, count, profileKey, prevIds);
         const questions = pickedPack.items;
         panel.dataset.lastIds = questions.map((q) => q.id).join(',');
         const storageKey = `${cfg.storagePrefix}_${safeSubjectKey}_cleared`;
         const cleared = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
 
+        const activeEff = getEffectiveSubjectPct(profileKey, safeSubjectKey);
+        const activeRewardR = getCorrectRewardR(profileKey, safeSubjectKey);
+
         panel.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px;">
             <div>
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
                 <h3 style="margin:0;">${meta.label} ${cfg.gradeLabel}隨機複習</h3>
-                <span class="buff-pill ${eff.totalPct > 0 ? 'pos' : eff.totalPct < 0 ? 'neg' : ''}">
-                  總加成 ${formatBuffText(eff.totalPct)}（家長 ${formatBuffText(eff.parentBuff)} / 攻擊 ${formatBuffText(eff.atkPct)}）
+                <span class="buff-pill ${activeEff.totalPct > 0 ? 'pos' : activeEff.totalPct < 0 ? 'neg' : ''}">
+                  總加成 ${formatBuffText(activeEff.totalPct)}（家長 ${formatBuffText(activeEff.parentBuff)} / 本批攻擊 ${formatBuffText(activeEff.atkPct)}）
                 </span>
-                <button type="button" class="btn green" id="btnRankAttackBoost" ${canUseAtk ? '' : 'disabled'}>
-                  ${atkLabel}
+                <button type="button" class="btn green" id="btnRankAttackBoost">
+                  ⚔️ 本批攻擊加成（+${ATTACK_BOOST_STEP_PCT}%）
                 </button>
                 <span id="rankAttackRemaining" style="font-size:12px;font-weight:700;color:#6c4ce6;">
-                  ${lvInfo.rankObj.name} 今日剩餘 ${eff.isLockedToOther ? 0 : remainingAtk} / ${eff.quota} 次（限選 1 科）
+                  ${activeEff.hasBatchAtk ? `本批已啟用 +${activeEff.atkPct}%（交卷後失效）` : '本批尚未啟用（用完即消失）'}
                 </span>
               </div>
               <div style="font-size:13px;opacity:.8;margin-top:4px;">
-                本次抽 ${questions.length} 題（今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜答對 +${rewardR} R幣（基礎 5 × ${1 + eff.totalPct / 100}，+1 鑰匙），答錯固定 ${BASE_WRONG_R} R幣
+                本次抽 ${questions.length} 題（今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜答對 +${activeRewardR} R幣（基礎 5 × ${1 + activeEff.totalPct / 100}，+1 鑰匙），答錯固定 ${BASE_WRONG_R} R幣
               </div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -1902,34 +1885,44 @@
         });
 
         panel.querySelector('#btnRankAttackBoost')?.addEventListener('click', () => {
-          const res = consumeAttackBoost(profileKey, safeSubjectKey);
-          if (!res.ok) {
-            if (res.reason === 'locked_other') {
-              const otherMeta = SUBJECT_META.find((m) => m.key === res.lockedSubject);
-              alert(`今日攻擊加成已綁定「${otherMeta ? otherMeta.label : res.lockedSubject}」，不能改選其他科目！`);
-            } else {
-              alert('今日攻擊加成次數已用完，明天會重新計算！');
-            }
-            return;
-          }
-          pushProgressToCloud(profileKey, `鎖定並使用${meta.label}攻擊加成`);
+          const nextState = activateBatchAttackBoost(profileKey, safeSubjectKey);
+          pushProgressToCloud(profileKey, `啟用本批${meta.label}攻擊加成 +${nextState.pct}%`);
           const n = Number(panel.querySelector('#quizCountSelect')?.value || count);
-          runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, n));
+          // 保留目前抽到的題目批次，只刷新加成顯示
+          const curIds = questions.map((q) => q.id).join(',');
+          panel.dataset.lastIds = '';
+          const bankList = (cfg.bank && cfg.bank[safeSubjectKey]) || [];
+          const byId = new Map(bankList.map((x) => [String(x.id), x]));
+          const keepItems = curIds.split(',').map((id) => byId.get(id)).filter(Boolean);
+          if (keepItems.length === questions.length) {
+            const origPick = window.__keepBatchOverride;
+            window.__keepBatchOverride = { subjectKey: safeSubjectKey, items: keepItems };
+            runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, n));
+            window.__keepBatchOverride = origPick;
+          } else {
+            runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, n));
+          }
         });
+
         panel.querySelector('#quizCountSelect')?.addEventListener('change', (e) => {
+          clearBatchAttackBoost(profileKey);
           runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, Number(e.target.value)));
         });
+
         panel.querySelector('#btnReRollSubject')?.addEventListener('click', () => {
           requestScreenWakeLock(false);
+          clearBatchAttackBoost(profileKey);
           const n = Number(panel.querySelector('#quizCountSelect')?.value || count);
           runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, n));
         });
+
         panel.querySelector('#btnSubmitSubject')?.addEventListener('click', () => {
           if (panel.dataset.submitted === '1') {
             alert('本批考卷已結算過，請按「重新隨機出題」換下一批（今日錯題不會再出）。');
             return;
           }
 
+          const batchRewardR = getCorrectRewardR(profileKey, safeSubjectKey);
           let correctCount = 0;
           let wrongCount = 0;
           const newlyWrongIds = [];
@@ -1948,7 +1941,7 @@
                   correctCount += 1;
                   cleared.add(item.id);
                   fb.style.color = '#2b9348';
-                  fb.textContent = `✅ 手寫自評正確（+${rewardR} R幣）！正解：${ansDisplay}｜${item.explain || ''}`;
+                  fb.textContent = `✅ 手寫自評正確（+${batchRewardR} R幣）！正解：${ansDisplay}｜${item.explain || ''}`;
                 } else {
                   wrongCount += 1;
                   newlyWrongIds.push(`subj:${item.id}`);
@@ -2003,7 +1996,7 @@
               cleared.add(item.id);
               if (fb) {
                 fb.style.color = '#2b9348';
-                fb.textContent = `✅ 答對了（+${rewardR} R幣）！解析：${explainText}`;
+                fb.textContent = `✅ 答對了（+${batchRewardR} R幣）！解析：${explainText}`;
               }
             } else {
               wrongCount += 1;
@@ -2031,7 +2024,7 @@
           }
 
           panel.dataset.submitted = '1';
-          const deltaR = correctCount * rewardR + wrongCount * BASE_WRONG_R;
+          const deltaR = correctCount * batchRewardR + wrongCount * BASE_WRONG_R;
           appendStudyLog(profileKey, {
             subjectKey: safeSubjectKey,
             subjectLabel: meta.label,
@@ -2040,6 +2033,10 @@
             wrong: wrongCount,
             deltaR
           });
+
+          // 本批隨機出題用完即清除攻擊加成
+          clearBatchAttackBoost(profileKey);
+
           const result = adjustProgress(
             correctCount,
             deltaR,
@@ -2049,7 +2046,7 @@
           const summary = panel.querySelector('#subjectScoreSummary');
           const signR = result.deltaR >= 0 ? `+${result.deltaR}` : `${result.deltaR}`;
           if (summary) {
-            summary.textContent = `對 ${correctCount} / 錯 ${wrongCount}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜錯題 ${wrongCount} 題已收入錯題複習`;
+            summary.textContent = `對 ${correctCount} / 錯 ${wrongCount}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜本批攻擊加成已用完（下一批重新計算）`;
           }
         });
       }
