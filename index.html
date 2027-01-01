@@ -1,6 +1,4 @@
-import os
-
-html_code = r"""<!doctype html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
@@ -215,7 +213,6 @@ html_code = r"""<!doctype html>
           .replace(/>/g, '&gt;');
       }
 
-      // 統一解析選擇題正解索引（相容 0/1/2/3、1/2/3/4、A/B/C/D、全形ＡＢＣＤ、選項文字）
       function resolveChoiceAnswerIndex(item, optsList) {
         const opts = Array.isArray(optsList) ? optsList : [];
         const rawCandidates = [item?.ans, item?.answer_index, item?.answer, item?.correct_index, item?.correct];
@@ -229,7 +226,6 @@ html_code = r"""<!doctype html>
           const s = String(raw).trim();
           if (!s) continue;
 
-          // 字母選項（A-D / a-d / Ａ-Ｄ）
           const letterMap = { A: 0, B: 1, C: 2, D: 3, 'Ａ': 0, 'Ｂ': 1, 'Ｃ': 2, 'Ｄ': 3 };
           const upper = s.replace(/[）\)\.．:：、\s]/g, '').toUpperCase();
           if (Object.prototype.hasOwnProperty.call(letterMap, upper)) {
@@ -237,14 +233,12 @@ html_code = r"""<!doctype html>
             if (idx < opts.length) return idx;
           }
 
-          // 數字選項（1-4 或 0-3）
           if (/^[0-9]$/.test(upper)) {
             const num = Number(upper);
             if (num >= 1 && num <= opts.length) return num - 1;
             if (num >= 0 && num < opts.length) return num;
           }
 
-          // 文字比對（去除前綴 ABCD / 1234）
           const normRaw = normalizeAnswer(s.replace(/^[A-Da-dＡ-Ｄ1-4][\.．、\)\）:\s]+/, ''));
           const foundIdx = opts.findIndex((o) => {
             const normOpt = normalizeAnswer(String(o).replace(/^[A-Da-dＡ-Ｄ1-4][\.．、\)\）:\s]+/, ''));
@@ -255,7 +249,6 @@ html_code = r"""<!doctype html>
         return -1;
       }
 
-      // 5 題隨機出題 RB 階梯制：全對 10 RB、答對 4 題 5 RB、其餘 0 RB
       function calcBatchTieredR(totalQ, correctCount) {
         if (totalQ === QUIZ_BATCH_COUNT) {
           if (correctCount === 5) return 10;
@@ -531,6 +524,18 @@ html_code = r"""<!doctype html>
       function saveVocabDrawLogs(profileKey, list) {
         const target = profileKey === 'bro' ? 'bro' : 'sis';
         localStorage.setItem(VOCAB_DRAW_LOG_PREFIX + target, JSON.stringify(list.slice(0, 50)));
+      }
+
+      function mergeVocabDrawLogs(localList, cloudList) {
+        const map = new Map();
+        [...(Array.isArray(cloudList) ? cloudList : []), ...(Array.isArray(localList) ? localList : [])].forEach((item) => {
+          if (!item) return;
+          const key = item.id || `${item.date || ''}_${item.time || ''}_${(item.words || []).length}`;
+          if (!map.has(key)) map.set(key, item);
+        });
+        return [...map.values()]
+          .sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')))
+          .slice(0, 50);
       }
 
       function appendVocabDrawLog(profileKey, wordsArr) {
@@ -818,11 +823,6 @@ html_code = r"""<!doctype html>
         };
       }
 
-      function getCorrectRewardR(profileKey, subjectKey) {
-        const { totalPct } = getEffectiveSubjectPct(profileKey, subjectKey);
-        return Math.max(0, round1(BASE_CORRECT_R * (1 + totalPct / 100)));
-      }
-
       function formatBuffText(pct) {
         if (pct > 0) return `+${pct}%`;
         return `${pct}%`;
@@ -931,6 +931,16 @@ html_code = r"""<!doctype html>
         localStorage.setItem(SHOP_REDEEM_PREFIX + profileKey, JSON.stringify(list.slice(0, 50)));
       }
 
+      function mergeShopRedemptions(localList, cloudList) {
+        const map = new Map();
+        [...(Array.isArray(cloudList) ? cloudList : []), ...(Array.isArray(localList) ? localList : [])].forEach((r) => {
+          if (!r) return;
+          const key = r.id || `${r.time || ''}_${r.label || ''}_${r.costR || ''}`;
+          if (!map.has(key)) map.set(key, r);
+        });
+        return [...map.values()].slice(0, 50);
+      }
+
       function appendShopRedemption(profileKey, entry) {
         const list = getShopRedemptions(profileKey);
         list.unshift({
@@ -1015,7 +1025,6 @@ html_code = r"""<!doctype html>
         }
       }
 
-      // 同步修復：阿珠與米菇各自以 profile 獨立拉取並合併，不再把 keys/rCoins 錯誤蓋回
       async function pullProgressFromCloud(profileKey = getCurrentProfileKey()) {
         if (!profileKey || !CLOUD_API_URL || CLOUD_API_URL.includes('貼上你的')) return;
         const target = profileKey === 'bro' ? 'bro' : 'sis';
@@ -1080,8 +1089,8 @@ html_code = r"""<!doctype html>
             if (d.batchAttackState && typeof d.batchAttackState === 'object') {
               setBatchAttackState(target, d.batchAttackState.subjectKey || '', Number(d.batchAttackState.pct) || 0);
             }
-            if (Array.isArray(d.shopRedemptions) && d.shopRedemptions.length >= getShopRedemptions(target).length) {
-              saveShopRedemptions(target, d.shopRedemptions);
+            if (Array.isArray(d.shopRedemptions)) {
+              saveShopRedemptions(target, mergeShopRedemptions(getShopRedemptions(target), d.shopRedemptions));
             }
             if (cloudLogs.length >= localLogs.length && cloudLogs.length > 0) {
               saveStudyLogs(target, cloudLogs);
@@ -1090,7 +1099,8 @@ html_code = r"""<!doctype html>
               saveRCoinLogs(target, d.rCoinLogs);
             }
             if (Array.isArray(d.vocabDrawLogs)) {
-              saveVocabDrawLogs(target, d.vocabDrawLogs);
+              const mergedVocabLogs = mergeVocabDrawLogs(getVocabDrawLogs(target), d.vocabDrawLogs);
+              saveVocabDrawLogs(target, mergedVocabLogs);
             }
             updateHeaderStatsAndRank();
             setCloudStatus(`✅ 已載入${target === 'bro' ? '阿珠' : '米菇'}雲端進度（${new Date().toLocaleTimeString()}）`, '#2b9348');
@@ -1584,7 +1594,6 @@ html_code = r"""<!doctype html>
         };
       }
 
-      // 答對抽除：排除已答對題目，不再重複出現
       function pickRandomQuestions(bank, subjectKey, count = QUIZ_BATCH_COUNT, profileKey = getCurrentProfileKey(), excludeIds = new Set()) {
         const cooldownSet = getWrongCooldownSet(profileKey);
         const clearedSet = getClearedQuestionsSet(profileKey, subjectKey);
@@ -1947,7 +1956,6 @@ html_code = r"""<!doctype html>
         });
       }
 
-      // 固定 5 題隨機出題（移除 3/5/6 下拉選單）
       function renderSubjectQuizPanel(root, subjectKey, count = QUIZ_BATCH_COUNT) {
         if (!root) return;
         const batchCount = QUIZ_BATCH_COUNT;
@@ -1955,7 +1963,6 @@ html_code = r"""<!doctype html>
         const profileKey = getCurrentProfileKey() || 'bro';
         const cfg = getBankConfigForProfile(profileKey);
         const meta = SUBJECT_META.find((m) => m.key === safeSubjectKey) || SUBJECT_META[0];
-        const eff = getEffectiveSubjectPct(profileKey, safeSubjectKey);
 
         let panel = root.querySelector('#rivalsSubjectQuizPanel');
         if (!panel) {
@@ -2112,16 +2119,7 @@ html_code = r"""<!doctype html>
         panel.querySelector('#btnRankAttackBoost')?.addEventListener('click', () => {
           const nextState = activateBatchAttackBoost(profileKey, safeSubjectKey);
           pushProgressToCloud(profileKey, `啟用本批${meta.label}攻擊加成 +${nextState.pct}%`);
-          const curIds = questions.map((q) => q.id).join(',');
-          panel.dataset.lastIds = '';
-          const bankList = (cfg.bank && cfg.bank[safeSubjectKey]) || [];
-          const byId = new Map(bankList.map((x) => [String(x.id), x]));
-          const keepItems = curIds.split(',').map((id) => byId.get(id)).filter(Boolean);
-          if (keepItems.length === questions.length) {
-            runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, QUIZ_BATCH_COUNT));
-          } else {
-            runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, QUIZ_BATCH_COUNT));
-          }
+          runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, QUIZ_BATCH_COUNT));
         });
 
         panel.querySelector('#btnReRollSubject')?.addEventListener('click', () => {
@@ -2536,7 +2534,8 @@ html_code = r"""<!doctype html>
         const rCoinLogs = getRCoinLogs(targetStudent);
         const vocabDrawLogs = getVocabDrawLogs(targetStudent);
         const todayStr = getTodayKey();
-        const todayVocabDraws = vocabDrawLogs.filter((d) => d.date === todayStr);
+        const availableVocabDates = [...new Set(vocabDrawLogs.map((d) => d.date).filter(Boolean))]
+          .sort((a, b) => b.localeCompare(a));
 
         let panel = existing;
         if (!panel) {
@@ -2546,6 +2545,17 @@ html_code = r"""<!doctype html>
           panel.style.cssText = 'margin-top:14px;border:2px solid #6c4ce6;background:#faf8ff;';
           root.appendChild(panel);
         }
+
+        let selectedVocabDate = panel.dataset.vocabDate || '';
+        if (!selectedVocabDate) {
+          selectedVocabDate = availableVocabDates.includes(todayStr)
+            ? todayStr
+            : (availableVocabDates[0] || todayStr);
+        }
+
+        const filteredVocabDraws = selectedVocabDate === 'ALL'
+          ? vocabDrawLogs
+          : vocabDrawLogs.filter((d) => d.date === selectedVocabDate);
 
         panel.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
@@ -2618,15 +2628,25 @@ html_code = r"""<!doctype html>
           </div>
 
           <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
-            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">
-              📚 ${targetLabel} 今日英文抽考 20 個單字紀錄（今天共抽 ${todayVocabDraws.length} 批）
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+              <div style="font-weight:700;font-size:15px;">
+                📚 ${targetLabel} 英文抽考 20 個單字紀錄（${selectedVocabDate === 'ALL' ? `全部共 ${filteredVocabDraws.length} 批` : `${selectedVocabDate} 共 ${filteredVocabDraws.length} 批`}）
+              </div>
+              <select id="parentVocabDateSelect" style="padding:5px 8px;border-radius:8px;border:1px solid #cbbef0;font-size:12px;font-weight:700;">
+                <option value="${todayStr}" ${selectedVocabDate === todayStr ? 'selected' : ''}>今天（${todayStr}）</option>
+                ${availableVocabDates
+                  .filter((dt) => dt !== todayStr)
+                  .map((dt) => `<option value="${dt}" ${selectedVocabDate === dt ? 'selected' : ''}>${dt}（${vocabDrawLogs.filter((x) => x.date === dt).length} 批）</option>`)
+                  .join('')}
+                <option value="ALL" ${selectedVocabDate === 'ALL' ? 'selected' : ''}>顯示全部近期紀錄（${vocabDrawLogs.length} 批）</option>
+              </select>
             </div>
-            ${todayVocabDraws.length ? `
+            ${filteredVocabDraws.length ? `
               <div style="display:grid;gap:10px;">
-                ${todayVocabDraws.map((batch, idx) => `
+                ${filteredVocabDraws.map((batch, idx) => `
                   <div style="padding:10px;border-radius:10px;background:#f6f4fc;border:1px solid #e6e0f8;">
                     <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:6px;">
-                      今日第 ${todayVocabDraws.length - idx} 批｜時間：${batch.time}（共 ${batch.words.length} 字）
+                      第 ${filteredVocabDraws.length - idx} 批｜日期：${batch.date || '-'}｜時間：${batch.time}（共 ${batch.words.length} 字）
                     </div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;font-size:12px;">
                       ${batch.words.map((w, wi) => `
@@ -2639,22 +2659,7 @@ html_code = r"""<!doctype html>
                   </div>
                 `).join('')}
               </div>
-            ` : `<div style="font-size:13px;color:#5b5378;">今天（${todayStr}）尚未抽出英文 20 個單字。</div>`}
-            ${vocabDrawLogs.length > todayVocabDraws.length ? `
-              <details style="margin-top:10px;">
-                <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#6c4ce6;">查看歷史抽字紀錄（共 ${vocabDrawLogs.length - todayVocabDraws.length} 批）</summary>
-                <div style="margin-top:6px;display:grid;gap:8px;font-size:12px;">
-                  ${vocabDrawLogs.filter((d) => d.date !== todayStr).slice(0, 10).map((batch) => `
-                    <div style="padding:8px;border-radius:8px;background:#faf8ff;border:1px solid #e6e0f8;">
-                      <div style="font-weight:700;color:#5b5378;margin-bottom:4px;">${batch.time}（${batch.words.length} 字）</div>
-                      <div style="color:#5b5378;line-height:1.6;">
-                        ${batch.words.map((w) => `<b>${w.word}</b>(${w.zh})`).join('、')}
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-              </details>
-            ` : ''}
+            ` : `<div style="font-size:13px;color:#5b5378;">${selectedVocabDate === 'ALL' ? '目前尚無任何抽字紀錄。' : `${selectedVocabDate} 尚未抽出英文 20 個單字（可切換上方日期查看近幾天紀錄）。`}</div>`}
           </div>
 
           <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
@@ -2736,6 +2741,11 @@ html_code = r"""<!doctype html>
           </div>
         `;
 
+        panel.querySelector('#parentVocabDateSelect')?.addEventListener('change', (e) => {
+          panel.dataset.vocabDate = e.target.value;
+          runWithoutObserver(() => renderParentBuffSettings(root));
+        });
+
         panel.querySelector('#btnRefreshParentReport')?.addEventListener('click', async () => {
           await pullProgressFromCloud(targetStudent);
           runWithoutObserver(() => renderParentBuffSettings(root));
@@ -2760,6 +2770,7 @@ html_code = r"""<!doctype html>
         });
 
         panel.querySelector('#parentBuffStudentSelect')?.addEventListener('change', (e) => {
+          delete panel.dataset.vocabDate;
           const sel = document.querySelector('#parentSelect select');
           if (sel) {
             sel.value = e.target.value;
@@ -3307,9 +3318,3 @@ html_code = r"""<!doctype html>
   </script>
 </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_code)
-
-print("Saved index.html successfully, size:", len(html_code))
