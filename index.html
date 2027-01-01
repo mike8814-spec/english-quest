@@ -175,14 +175,14 @@
       const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
       const MIN_PHYSICAL_RCOIN_REDEEM = 500;
 
-      const LUCKY_WHEEL_COST_KEYS = 10;
+      const LUCKY_WHEEL_COST_KEYS = 20;
       const LUCKY_WHEEL_SLICES = [
         { label: '600 R',    r: 600, weight: 1,  again: false },
-        { label: '400 R',    r: 400, weight: 4,  again: false },
-        { label: '100 R',    r: 100, weight: 5,  again: false },
+        { label: '200 R',    r: 200, weight: 2,  again: false },
+        { label: '100 R',    r: 100, weight: 3,  again: false },
         { label: '再轉一次', r: 0,   weight: 10, again: true  },
         { label: '50 R',     r: 50,  weight: 20, again: false },
-        { label: '銘謝惠顧', r: 0,   weight: 60, again: false }
+        { label: '沒中',     r: 0,   weight: 64, again: false }
       ];
 
       let wheelRotation = 0;
@@ -2649,7 +2649,7 @@
             <div class="wheel-wrap">
               <h2 style="margin:0;">🎡 幸運轉輪</h2>
               <div style="font-size:13px;color:#5b5378;">
-                600 R (1%)｜400 R (4%)｜100 R (5%)｜再轉一次 (10%)｜50 R (20%)｜沒中 (60%)
+                600 R (1%)｜200 R (2%)｜100 R (3%)｜再轉一次 (10%)｜50 R (20%)｜沒中 (64%)
               </div>
               <div id="luckyWheelCostInfo" style="font-size:14px;font-weight:700;color:#6c4ce6;">
                 ${costText}
@@ -2665,7 +2665,7 @@
                 ${wheelFreeSpin ? '🔁 免費再轉一次' : `🚀 開始幸運轉輪（-${LUCKY_WHEEL_COST_KEYS} 鑰匙）`}
               </button>
               <div id="luckyWheelResult" class="wheel-result">
-                ${isStudent && !wheelFreeSpin && currentKeys < LUCKY_WHEEL_COST_KEYS ? '鑰匙不足 10 把，先去答題賺鑰匙吧！' : '按下按鈕開始轉動！'}
+                ${isStudent && !wheelFreeSpin && currentKeys < LUCKY_WHEEL_COST_KEYS ? `鑰匙不足 ${LUCKY_WHEEL_COST_KEYS} 把，先去答題賺鑰匙吧！` : '按下按鈕開始轉動！'}
               </div>
             </div>
           `;
