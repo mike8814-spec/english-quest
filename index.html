@@ -162,6 +162,8 @@
       const BATCH_ATK_PREFIX = 'rivals_batch_atk_v2_';
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
       const STUDY_LOG_PREFIX = 'rivals_study_logs_v1_';
+      const RCOIN_LOG_PREFIX = 'rivals_rcoin_logs_v1_';
+      const VOCAB_DRAW_LOG_PREFIX = 'rivals_vocab_draw_logs_v1_';
       const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
       const RECENT_VOCAB_PREFIX = 'rivals_recent_vocab_v1_';
       const SEEN_ORDER_SUBJ_PREFIX = 'rivals_seen_order_subj_v1_';
@@ -311,6 +313,19 @@
         }
       }
 
+      // ===== 家長模式下只保留「設定」分頁，隱藏其餘分頁 =====
+      function applyParentTabsVisibility() {
+        const who = getCurrentProfileKey();
+        const isParent = who === 'parent';
+        const tabsToHideForParent = ['words', 'review', 'shop', 'wheel', 'pet', 'bag'];
+        document.querySelectorAll('.tabs [data-tab]').forEach((btn) => {
+          const t = btn.dataset.tab;
+          if (tabsToHideForParent.includes(t)) {
+            btn.classList.toggle('hide', isParent);
+          }
+        });
+      }
+
       function renderProfilePicker(root) {
         if (!root) return;
         const tabsEl = document.querySelector('.tabs');
@@ -384,6 +399,69 @@
           ...entry
         });
         saveStudyLogs(target, list);
+      }
+
+      // ===== R幣手動調整紀錄（家長設定）=====
+      function getRCoinLogs(profileKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        try {
+          const raw = localStorage.getItem(RCOIN_LOG_PREFIX + target);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveRCoinLogs(profileKey, list) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        localStorage.setItem(RCOIN_LOG_PREFIX + target, JSON.stringify(list.slice(0, 100)));
+      }
+
+      function appendRCoinLog(profileKey, entry) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const list = getRCoinLogs(target);
+        list.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          date: getTodayKey(),
+          ...entry
+        });
+        saveRCoinLogs(target, list);
+      }
+
+      // ===== 英文抽考 20 個單字紀錄 =====
+      function getVocabDrawLogs(profileKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        try {
+          const raw = localStorage.getItem(VOCAB_DRAW_LOG_PREFIX + target);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveVocabDrawLogs(profileKey, list) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        localStorage.setItem(VOCAB_DRAW_LOG_PREFIX + target, JSON.stringify(list.slice(0, 50)));
+      }
+
+      function appendVocabDrawLog(profileKey, wordsArr) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const list = getVocabDrawLogs(target);
+        const cleanWords = (Array.isArray(wordsArr) ? wordsArr : []).map((w) => ({
+          word: w.word || '',
+          pos: w.pos || '',
+          zh: w.zh || ''
+        }));
+        list.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          time: new Date().toLocaleString('zh-TW', { hour12: false }),
+          date: getTodayKey(),
+          words: cleanWords
+        });
+        saveVocabDrawLogs(target, list);
       }
 
       function summarizeStudyBySubject(logs) {
@@ -811,7 +889,9 @@
           subjectBuffs: getSubjectBuffs(profileKey),
           batchAttackState: getBatchAttackState(profileKey),
           shopRedemptions: getShopRedemptions(profileKey),
-          studyLogs: getStudyLogs(profileKey)
+          studyLogs: getStudyLogs(profileKey),
+          rCoinLogs: getRCoinLogs(profileKey),
+          vocabDrawLogs: getVocabDrawLogs(profileKey)
         };
       }
 
@@ -890,6 +970,12 @@
             }
             if (Array.isArray(d.studyLogs)) {
               saveStudyLogs(target, d.studyLogs);
+            }
+            if (Array.isArray(d.rCoinLogs)) {
+              saveRCoinLogs(target, d.rCoinLogs);
+            }
+            if (Array.isArray(d.vocabDrawLogs)) {
+              saveVocabDrawLogs(target, d.vocabDrawLogs);
             }
             updateHeaderStatsAndRank();
             setCloudStatus(`✅ 已載入雲端最新進度（${new Date().toLocaleTimeString()}）`, '#2b9348');
@@ -1618,6 +1704,11 @@
           state.lastSubmitted = false;
           state.rewardGranted = false;
           state.lastScore = 0;
+
+          // 記錄本次抽出的 20 個英文單字並同步雲端，供家長設定頁面查閱
+          appendVocabDrawLog(who, state.study20);
+          pushProgressToCloud(who, '抽出今日 20 個英文單字');
+
           runWithoutObserver(() => renderVocab20Panel(root));
         });
 
@@ -1754,7 +1845,6 @@
             .map((s) => s.trim())
             .filter(Boolean)
         );
-        // 切換科目時，上一科未用完的單次攻擊加成不帶過去
         if (prevSubject && prevSubject !== safeSubjectKey) {
           clearBatchAttackBoost(profileKey);
         }
@@ -2258,7 +2348,6 @@
           const warnNeg = afterR < 0 ? `\n（兌換後 R幣將變為 ${afterR}，允許先預支）` : '';
           if (!confirm(`確認花費 ${cost} R幣買入「波導探求者」${qty} 份？（等級不會下降）${warnNeg}`)) return;
 
-          // 先寫入兌換紀錄，再扣款並同步雲端，確保紀錄與餘額一併上傳
           appendShopRedemption(who, { type: 'wave_seeker', qty, costR: cost, label: `買入 波導探求者 x${qty}` });
           adjustProgress(0, -cost, `買入波導探求者 x${qty}`, { isRedemption: true });
           if (statusEl) statusEl.textContent = `✅ 已兌換「波導探求者」x${qty}（扣除 ${cost} R幣，已同步雲端）。`;
@@ -2276,7 +2365,6 @@
           const warnNeg = afterR < 0 ? `\n（兌換後 R幣將變為 ${afterR}，允許先預支）` : '';
           if (!confirm(`確認將 ${qty} R幣兌換為實體R幣 ${qty} 顆？（等級不會下降）${warnNeg}`)) return;
 
-          // 先寫入兌換紀錄，再扣款並同步雲端，確保紀錄與餘額一併上傳
           appendShopRedemption(who, { type: 'physical_rcoin', qty, costR: qty, label: `R幣兌換實體R幣 x${qty}` });
           adjustProgress(0, -qty, `兌換實體R幣 x${qty}`, { isRedemption: true });
           if (statusEl) statusEl.textContent = `✅ 已兌換實體R幣 ${qty} 顆（扣除 ${qty} R幣，已同步雲端）。`;
@@ -2341,6 +2429,10 @@
         const totalQuestionsDone = studyLogs.reduce((s, x) => s + (Number(x.totalQ) || 0), 0);
         const totalCorrectDone = studyLogs.reduce((s, x) => s + (Number(x.correct) || 0), 0);
         const redemptions = getShopRedemptions(targetStudent);
+        const rCoinLogs = getRCoinLogs(targetStudent);
+        const vocabDrawLogs = getVocabDrawLogs(targetStudent);
+        const todayStr = getTodayKey();
+        const todayVocabDraws = vocabDrawLogs.filter((d) => d.date === todayStr);
 
         let panel = existing;
         if (!panel) {
@@ -2354,7 +2446,7 @@
         panel.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
             <div>
-              <h3 style="margin:0;">⚡ 家長設定：學習報告、兌換紀錄、R幣修改與課目 BUFF</h3>
+              <h3 style="margin:0;">⚡ 家長設定：學習報告、英文抽考單字、R幣修改與紀錄</h3>
               <div style="font-size:13px;opacity:.8;">基礎：答對 +${BASE_CORRECT_R} R幣、答錯固定 ${BASE_WRONG_R} R幣。BUFF 只乘在答對 R幣，答錯不受影響（支援小數第一位與負數）。</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
@@ -2422,6 +2514,46 @@
           </div>
 
           <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">
+              📚 ${targetLabel} 今日英文抽考 20 個單字紀錄（今天共抽 ${todayVocabDraws.length} 批）
+            </div>
+            ${todayVocabDraws.length ? `
+              <div style="display:grid;gap:10px;">
+                ${todayVocabDraws.map((batch, idx) => `
+                  <div style="padding:10px;border-radius:10px;background:#f6f4fc;border:1px solid #e6e0f8;">
+                    <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:6px;">
+                      今日第 ${todayVocabDraws.length - idx} 批｜時間：${batch.time}（共 ${batch.words.length} 字）
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;font-size:12px;">
+                      ${batch.words.map((w, wi) => `
+                        <div style="background:#fff;padding:4px 8px;border-radius:6px;border:1px solid #e6e0f8;">
+                          <b>${wi + 1}. ${w.word}</b> <span style="color:#6c4ce6;">${w.pos || ''}</span><br/>
+                          <span style="color:#5b5378;">${w.zh || ''}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div style="font-size:13px;color:#5b5378;">今天（${todayStr}）尚未抽出英文 20 個單字。</div>`}
+            ${vocabDrawLogs.length > todayVocabDraws.length ? `
+              <details style="margin-top:10px;">
+                <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#6c4ce6;">查看歷史抽字紀錄（共 ${vocabDrawLogs.length - todayVocabDraws.length} 批）</summary>
+                <div style="margin-top:6px;display:grid;gap:8px;font-size:12px;">
+                  ${vocabDrawLogs.filter((d) => d.date !== todayStr).slice(0, 10).map((batch) => `
+                    <div style="padding:8px;border-radius:8px;background:#faf8ff;border:1px solid #e6e0f8;">
+                      <div style="font-weight:700;color:#5b5378;margin-bottom:4px;">${batch.time}（${batch.words.length} 字）</div>
+                      <div style="color:#5b5378;line-height:1.6;">
+                        ${batch.words.map((w) => `<b>${w.word}</b>(${w.zh})`).join('、')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </details>
+            ` : ''}
+          </div>
+
+          <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
             <div style="font-weight:700;font-size:15px;margin-bottom:6px;">🎁 ${targetLabel} 兌換紀錄（共 ${redemptions.length} 筆）</div>
             ${redemptions.length ? `
               <div style="display:grid;gap:6px;font-size:13px;">
@@ -2454,7 +2586,7 @@
 
           <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
             <div style="font-weight:700;margin-bottom:8px;">💰 修改 ${targetLabel} 的 R幣（可用：<b style="${targetProg.rCoins < 0 ? 'color:#d9485f;' : ''}">${targetProg.rCoins}</b>｜最高里程碑：<b>${targetProg.peakRCoins}</b>｜Lv.${targetLv.lv} ${targetLv.rankObj.name}）</div>
-            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;">
               <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
                 <span>直接設為：</span>
                 <input id="parentSetRCoinInput" type="number" step="0.1" value="${targetProg.rCoins}" class="quiz-input" style="width:120px;text-align:center;" />
@@ -2465,6 +2597,23 @@
                 <input id="parentDeltaRCoinInput" type="number" step="0.1" placeholder="例如 +50.5 或 -20" class="quiz-input" style="width:150px;text-align:center;" />
                 <button id="btnApplyDeltaRCoin" type="button" class="btn green">套用增減</button>
               </label>
+            </div>
+            <div style="border-top:1px dashed #e6e0f8;padding-top:8px;">
+              <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:#5b5378;">📝 R幣手動調整紀錄（共 ${rCoinLogs.length} 筆）</div>
+              ${rCoinLogs.length ? `
+                <div style="display:grid;gap:4px;font-size:12px;max-height:200px;overflow-y:auto;">
+                  ${rCoinLogs.slice(0, 30).map((log) => {
+                    const signDelta = log.delta >= 0 ? `+${round1(log.delta)}` : `${round1(log.delta)}`;
+                    const deltaColor = log.delta >= 0 ? '#2b9348' : '#d9485f';
+                    return `
+                      <div style="padding:6px 10px;border-radius:6px;background:#f6f4fc;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <span><b>${log.type === 'set' ? '直接設定' : '增減調整'}</b>｜<span style="color:${deltaColor};font-weight:700;">${signDelta} R幣</span>（${log.beforeR} → ${log.afterR}）</span>
+                        <span style="color:#5b5378;">${log.time}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `<div style="font-size:12px;color:#5b5378;">尚無手動調整紀錄。</div>`}
             </div>
           </div>
 
@@ -2524,6 +2673,9 @@
             return;
           }
           const clean = round1(raw);
+          const beforeR = getProgress(targetStudent).rCoins;
+          const delta = round1(clean - beforeR);
+          appendRCoinLog(targetStudent, { type: 'set', beforeR, delta, afterR: clean });
           const res = setExactRCoins(targetStudent, clean, `家長設定R幣為 ${clean}`);
           alert(`已將 ${targetLabel} 的 R幣從 ${res.before.rCoins} 修改為 ${res.cleanR}（Lv.${res.afterInfo.lv} ${res.afterInfo.rankObj.name}）。`);
           runWithoutObserver(() => renderParentBuffSettings(root));
@@ -2538,6 +2690,7 @@
           }
           const beforeR = getProgress(targetStudent).rCoins;
           const nextR = round1(beforeR + delta);
+          appendRCoinLog(targetStudent, { type: 'delta', beforeR, delta, afterR: nextR });
           const res = setExactRCoins(targetStudent, nextR, `家長調整R幣 ${delta >= 0 ? '+' : ''}${delta}`);
           alert(`已調整 ${targetLabel} 的 R幣：${beforeR} → ${res.cleanR}（Lv.${res.afterInfo.lv} ${res.afterInfo.rankObj.name}）。`);
           runWithoutObserver(() => renderParentBuffSettings(root));
@@ -2783,6 +2936,7 @@
           if (btn) btn.classList.toggle('active', Boolean(who) && id === who);
         });
         applyDeviceLockUi();
+        applyParentTabsVisibility();
       }
 
       function applyCustomizations() {
@@ -2979,11 +3133,20 @@
             requestScreenWakeLock(false);
             const res = origSetProfile.apply(this, [nextProfile, ...args.slice(1)]);
             syncTopProfileButtons();
-            pullProgressFromCloud(nextProfile);
-            if (typeof window.tab === 'function') {
-              window.tab('words');
+            if (nextProfile === 'parent') {
+              // 家長模式一按就預設到「設定」頁面
+              if (typeof window.tab === 'function') {
+                window.tab('settings');
+              } else {
+                document.querySelector('.tabs [data-tab="settings"]')?.click();
+              }
             } else {
-              document.querySelector('.tabs [data-tab="words"]')?.click();
+              pullProgressFromCloud(nextProfile);
+              if (typeof window.tab === 'function') {
+                window.tab('words');
+              } else {
+                document.querySelector('.tabs [data-tab="words"]')?.click();
+              }
             }
             return res;
           };
@@ -3019,11 +3182,19 @@
           } else {
             document.body.dataset.profile = bootProfile;
             syncTopProfileButtons();
-            pullProgressFromCloud(bootProfile);
-            if (typeof window.tab === 'function') {
-              window.tab('words');
+            if (bootProfile === 'parent') {
+              if (typeof window.tab === 'function') {
+                window.tab('settings');
+              } else {
+                document.querySelector('.tabs [data-tab="settings"]')?.click();
+              }
             } else {
-              document.querySelector('.tabs [data-tab="words"]')?.click();
+              pullProgressFromCloud(bootProfile);
+              if (typeof window.tab === 'function') {
+                window.tab('words');
+              } else {
+                document.querySelector('.tabs [data-tab="words"]')?.click();
+              }
             }
           }
         }, 50);
