@@ -36,10 +36,18 @@
     .report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .report-table th, .report-table td { border-bottom: 1px solid #e6e0f8; padding: 8px 6px; text-align: left; }
     .report-table th { color: #5b5378; font-weight: 700; }
+    .orient-banner { display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; background: #292343; color: #fff; font-size: 13px; }
   </style>
 </head>
 <body>
   <div id="cloudPanel" style="display:none;"></div>
+  <div id="orientBanner" class="orient-banner" role="status">
+    <span>📱 偵測到目前為直向畫面，建議將手機轉為<strong>橫向</strong>閱讀與作答（iOS 需關閉直向鎖定）。</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="btnRequestWakeLock" type="button" class="btn green" style="padding:5px 10px;font-size:12px;">💡 保持螢幕恆亮</button>
+      <button id="btnDismissOrient" type="button" class="btn secondary" style="padding:5px 10px;font-size:12px;">知道了</button>
+    </div>
+  </div>
 
   <header class="topbar">
     <button id="sis" class="btn secondary" type="button" onclick="setProfile('sis')"><img src="assets/items/MIGU.jpg" alt="米菇" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;" onerror="this.style.display='none'"><span>米菇</span></button>
@@ -126,9 +134,47 @@
       const BOUND_DEVICE_STRICT_KEY = 'rivals_bound_device_strict_v1';
       const WAVE_SEEKER_PRICE_R = 200;
       const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
+      const MIN_PHYSICAL_RCOIN_REDEEM = 500;
 
       let userSelectedProfile = false;
       const cloudSyncSeqByProfile = { sis: 0, bro: 0 };
+      let wakeLockSentinel = null;
+      let orientDismissed = false;
+
+      function escapeAttr(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      async function requestScreenWakeLock(showToast = false) {
+        try {
+          if (!('wakeLock' in navigator) || typeof navigator.wakeLock.request !== 'function') {
+            if (showToast) alert('此瀏覽器不支援自動防休眠，建議在系統設定延長自動鎖定時間。');
+            return;
+          }
+          if (wakeLockSentinel) return;
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+          });
+          if (showToast) alert('✅ 已啟用螢幕恆亮（切換分頁或鎖屏後回到此頁會自動重試）。');
+        } catch (err) {
+          if (showToast) alert('目前無法啟用螢幕恆亮，請確認畫面處於前景且電量充足。');
+        }
+      }
+
+      function updateOrientationHelper() {
+        const banner = document.getElementById('orientBanner');
+        if (!banner) return;
+        const isPortrait = window.matchMedia
+          ? window.matchMedia('(orientation: portrait)').matches
+          : window.innerHeight > window.innerWidth;
+        const isMobileWidth = window.innerWidth <= 900;
+        banner.style.display = (isPortrait && isMobileWidth && !orientDismissed) ? 'flex' : 'none';
+      }
 
       function resolveTrueFalseAnswer(item) {
         if (!item) return '是';
@@ -226,6 +272,7 @@
           card.addEventListener('click', () => {
             const picked = card.dataset.pick;
             userSelectedProfile = true;
+            requestScreenWakeLock(false);
             if (typeof window.setProfile === 'function') {
               window.setProfile(picked);
             } else {
@@ -346,6 +393,7 @@
         let drawing = false;
         canvas.addEventListener('pointerdown', (e) => {
           e.preventDefault();
+          requestScreenWakeLock(false);
           history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
           if (history.length > 20) history.shift();
           drawing = true;
@@ -1484,7 +1532,7 @@
                       <div style="display:grid;gap:6px;">
                         ${q.options.map((opt, oIdx) => `
                           <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:#f6f4fc;">
-                            <input type="radio" name="vq_${q.id}" value="${opt.replace(/"/g, '"')}" />
+                            <input type="radio" name="vq_${q.id}" value="${escapeAttr(opt)}" />
                             <span>${['A', 'B', 'C', 'D'][oIdx]}. ${opt}</span>
                           </label>
                         `).join('')}
@@ -1505,6 +1553,7 @@
         `;
 
         panel.querySelector('#btnDraw20Vocab')?.addEventListener('click', () => {
+          requestScreenWakeLock(false);
           state.study20 = shuffleArray(cfg.pool).slice(0, Math.min(20, cfg.pool.length));
           state.questions = [];
           state.hideStudy = false;
@@ -1516,6 +1565,7 @@
 
         const startQuiz = () => {
           if (!state.study20.length) return;
+          requestScreenWakeLock(false);
           const prevWords = new Set(state.questions.map((q) => String(q.vocabKey || '').toLowerCase()).filter(Boolean));
           const qs = generateVocabQuizFrom20(state.study20, cfg.pool, 12, who, prevWords);
           if (!qs.length) {
@@ -1752,7 +1802,7 @@
                         `).join('')}
                       </div>
                     `}
-                    <div class="subj-feedback" data-qid="${item.id}" style="margin-top:8px;font-size:13px;display:none;"></div>
+                    <div class="subj-feedback" data-qid="${escapeAttr(item.id)}" style="margin-top:8px;font-size:13px;display:none;"></div>
                   </div>
                 `;
               }).join('')}
@@ -1813,6 +1863,7 @@
           runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, Number(e.target.value)));
         });
         panel.querySelector('#btnReRollSubject')?.addEventListener('click', () => {
+          requestScreenWakeLock(false);
           const n = Number(panel.querySelector('#quizCountSelect')?.value || count);
           runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, n));
         });
@@ -1828,31 +1879,34 @@
           const newlyWrongEntries = [];
 
           questions.forEach((item, idx) => {
-            const fb = panel.querySelector(`.subj-feedback[data-qid="${item.id}"]`);
+            const cards = panel.querySelectorAll('.subj-feedback');
+            const fb = cards[idx] || null;
             if (isHandwritingQuestion(item)) {
               const card = panel.querySelector(`.hw-q-card[data-qidx="${idx}"]`);
               const judge = card?.dataset.hwJudge || 'wrong';
               const ansDisplay = item.ansText || '（依課本／老師解答）';
-              fb.style.display = 'block';
-              if (judge === 'right') {
-                correctCount += 1;
-                cleared.add(item.id);
-                fb.style.color = '#2b9348';
-                fb.textContent = `✅ 手寫自評正確（+${rewardR} R幣）！正解：${ansDisplay}｜${item.explain || ''}`;
-              } else {
-                wrongCount += 1;
-                newlyWrongIds.push(`subj:${item.id}`);
-                newlyWrongEntries.push({
-                  key: `subj:${item.id}`,
-                  subject: meta.label,
-                  topic: item.topic,
-                  q: item.q,
-                  opts: item.opts,
-                  ansText: ansDisplay,
-                  explain: item.explain || ''
-                });
-                fb.style.color = '#d9485f';
-                fb.textContent = `❌ 手寫自評未通過（${BASE_WRONG_R} R幣，今日鎖定）｜正解：${ansDisplay}｜${item.explain || ''}`;
+              if (fb) {
+                fb.style.display = 'block';
+                if (judge === 'right') {
+                  correctCount += 1;
+                  cleared.add(item.id);
+                  fb.style.color = '#2b9348';
+                  fb.textContent = `✅ 手寫自評正確（+${rewardR} R幣）！正解：${ansDisplay}｜${item.explain || ''}`;
+                } else {
+                  wrongCount += 1;
+                  newlyWrongIds.push(`subj:${item.id}`);
+                  newlyWrongEntries.push({
+                    key: `subj:${item.id}`,
+                    subject: meta.label,
+                    topic: item.topic,
+                    q: item.q,
+                    opts: item.opts,
+                    ansText: ansDisplay,
+                    explain: item.explain || ''
+                  });
+                  fb.style.color = '#d9485f';
+                  fb.textContent = `❌ 手寫自評未通過（${BASE_WRONG_R} R幣，今日鎖定）｜正解：${ansDisplay}｜${item.explain || ''}`;
+                }
               }
               return;
             }
@@ -1886,12 +1940,14 @@
               isCorrect = expectedIdx >= 0 && picked === expectedIdx;
             }
 
-            fb.style.display = 'block';
+            if (fb) fb.style.display = 'block';
             if (isCorrect) {
               correctCount += 1;
               cleared.add(item.id);
-              fb.style.color = '#2b9348';
-              fb.textContent = `✅ 答對了（+${rewardR} R幣）！解析：${explainText}`;
+              if (fb) {
+                fb.style.color = '#2b9348';
+                fb.textContent = `✅ 答對了（+${rewardR} R幣）！解析：${explainText}`;
+              }
             } else {
               wrongCount += 1;
               newlyWrongIds.push(`subj:${item.id}`);
@@ -1904,8 +1960,10 @@
                 ansText: correctLabel,
                 explain: explainText
               });
-              fb.style.color = '#d9485f';
-              fb.textContent = `❌ 答錯了（${BASE_WRONG_R} R幣，今日鎖定）｜正解為 ${correctLabel}。解析：${explainText}`;
+              if (fb) {
+                fb.style.color = '#d9485f';
+                fb.textContent = `❌ 答錯了（${BASE_WRONG_R} R幣，今日鎖定）｜正解為 ${correctLabel}。解析：${explainText}`;
+              }
             }
           });
 
@@ -1933,7 +1991,9 @@
 
           const summary = panel.querySelector('#subjectScoreSummary');
           const signR = result.deltaR >= 0 ? `+${result.deltaR}` : `${result.deltaR}`;
-          summary.textContent = `對 ${correctCount} / 錯 ${wrongCount}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜錯題 ${wrongCount} 題已收入錯題複習`;
+          if (summary) {
+            summary.textContent = `對 ${correctCount} / 錯 ${wrongCount}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜錯題 ${wrongCount} 題已收入錯題複習`;
+          }
         });
       }
 
@@ -1981,7 +2041,7 @@
                     ${m.explain ? `<div style="font-size:12px;color:#5b5378;margin-top:2px;">解析：${m.explain}</div>` : ''}
                   </div>
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 10px;border-radius:8px;background:#f6f4fc;white-space:nowrap;font-weight:700;">
-                    <input type="checkbox" class="mistake-done-cb" data-mkey="${String(m.key).replace(/"/g, '"')}" />
+                    <input type="checkbox" class="mistake-done-cb" data-mkey="${escapeAttr(m.key)}" />
                     <span>已學會</span>
                   </label>
                 </div>
@@ -2096,10 +2156,10 @@
             <div class="card" style="padding:12px;box-shadow:none;border:1px solid #d7cef0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
               <div>
                 <div style="font-weight:700;font-size:15px;">2. R幣兌換實體R幣</div>
-                <div style="font-size:13px;color:#5b5378;">在後方方格自行填入要兌換的 R幣數量（1:1 扣除）</div>
+                <div style="font-size:13px;color:#5b5378;">在後方方格自行填入要兌換的 R幣數量（<b>最低 ${MIN_PHYSICAL_RCOIN_REDEEM} R幣</b>，1:1 扣除）</div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <input id="physicalRCoinInput" type="number" min="1" step="1" placeholder="輸入數量" class="quiz-input" style="width:120px;text-align:center;" />
+                <input id="physicalRCoinInput" type="number" min="${MIN_PHYSICAL_RCOIN_REDEEM}" step="1" placeholder="至少 ${MIN_PHYSICAL_RCOIN_REDEEM}" class="quiz-input" style="width:120px;text-align:center;" />
                 <button id="btnConfirmPhysicalRCoin" type="button" class="btn">確認兌換</button>
               </div>
             </div>
@@ -2139,8 +2199,8 @@
 
         panel.querySelector('#btnConfirmPhysicalRCoin')?.addEventListener('click', () => {
           const qty = Math.floor(Number(panel.querySelector('#physicalRCoinInput')?.value || 0));
-          if (!Number.isFinite(qty) || qty <= 0) {
-            alert('請在方格中填入要兌換的實體R幣數量（至少 1）。');
+          if (!Number.isFinite(qty) || qty < MIN_PHYSICAL_RCOIN_REDEEM) {
+            alert(`兌換實體R幣至少需要 ${MIN_PHYSICAL_RCOIN_REDEEM} R幣，請重新輸入。`);
             return;
           }
           const current = getProgress(who);
@@ -2474,6 +2534,7 @@
             : `${meta.label} <small style="opacity:.85;">（暫不開放）</small>`;
           if (enabled) {
             btn.addEventListener('click', () => {
+              requestScreenWakeLock(false);
               bar.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
               btn.classList.add('active');
               runWithoutObserver(() => renderSubjectQuizPanel(root, meta.key, 5));
@@ -2520,6 +2581,7 @@
         removeAdventureMapTab();
         removeDailyTaskTab();
         syncTopProfileButtons();
+        updateOrientationHelper();
 
         const who = getCurrentProfileKey();
         const contentEl = document.getElementById('content');
@@ -2595,6 +2657,23 @@
       window.addEventListener('DOMContentLoaded', () => {
         removeAdventureMapTab();
         removeDailyTaskTab();
+        updateOrientationHelper();
+
+        document.getElementById('btnRequestWakeLock')?.addEventListener('click', () => {
+          requestScreenWakeLock(true);
+        });
+        document.getElementById('btnDismissOrient')?.addEventListener('click', () => {
+          orientDismissed = true;
+          updateOrientationHelper();
+        });
+        window.addEventListener('resize', updateOrientationHelper);
+        window.addEventListener('orientationchange', updateOrientationHelper);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            wakeLockSentinel = null;
+            requestScreenWakeLock(false);
+          }
+        });
 
         const initialProfile = resolveInitialProfileForDevice();
         document.body.dataset.profile = initialProfile;
@@ -2685,6 +2764,7 @@
             }
             userSelectedProfile = true;
             document.body.dataset.profile = nextProfile;
+            requestScreenWakeLock(false);
             const res = origSetProfile.apply(this, [nextProfile, ...args.slice(1)]);
             syncTopProfileButtons();
             pullProgressFromCloud(nextProfile);
@@ -2750,3 +2830,4 @@
   </script>
 </body>
 </html>
+```[cite: 82]
