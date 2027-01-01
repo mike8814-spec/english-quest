@@ -1455,8 +1455,10 @@
         saveRecentQueue(RECENT_VOCAB_PREFIX, recentKey, nextQueue);
         pushSeenToBack(SEEN_ORDER_VOCAB_PREFIX, recentKey, pickedWords);
 
-        const forceMcq = profileKey === 'sis';
+        const curProfile = profileKey || document.body.dataset.profile || getCurrentProfileKey();
+        const forceMcq = curProfile === 'sis' || pool === window.RIVALS_JHS_VOCAB_POOL;
         const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
+
         return selectedItems.map((item, idx) => {
           const type = types[idx % types.length];
           const shuffledType = types[Math.floor(Math.random() * types.length)];
@@ -1506,6 +1508,7 @@
         }
 
         const cfg = getVocabConfig(who);
+        const isMiguJhs = who === 'sis' || cfg.pool === window.RIVALS_JHS_VOCAB_POOL;
         const state = VOCAB_STATE_BY_PROFILE[who];
         const cooldownSet = getWrongCooldownSet(who);
         const todayCooldownVocabCount = [...cooldownSet].filter((k) => k.startsWith('vocab:')).length;
@@ -1572,7 +1575,7 @@
             ${hasQuiz ? `
               <hr style="border:none;border-top:1px solid #e6e0f8;margin:16px 0;" />
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-                <h4 style="margin:0;">📝 本回隨機考題（共 ${state.questions.length} 題：${who === 'sis' ? '全選擇題' : '英翻中／中翻英／選擇／填充'}）</h4>
+                <h4 style="margin:0;">📝 本回隨機考題（共 ${state.questions.length} 題：${isMiguJhs ? '全選擇題' : '英翻中／中翻英／選擇／填充'}）</h4>
                 <span id="vocabQuizScoreBadge" style="font-weight:700;color:#2b9348;">
                   ${state.lastSubmitted ? `上次得分：${state.lastScore} / ${state.questions.length}` : ''}
                 </span>
