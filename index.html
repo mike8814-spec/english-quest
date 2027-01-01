@@ -192,6 +192,14 @@
       let wakeLockSentinel = null;
       let orientDismissed = false;
 
+      // R幣統一四捨五入至小數第一位，避免浮點誤差
+      function round1(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return 0;
+        const r = Math.round((n + Number.EPSILON) * 10) / 10;
+        return Object.is(r, -0) ? 0 : r;
+      }
+
       function escapeAttr(str) {
         return String(str ?? '')
           .replace(/&/g, '&amp;')
@@ -391,7 +399,7 @@
           row.totalQ += Number(log.totalQ) || 0;
           row.correct += Number(log.correct) || 0;
           row.wrong += Number(log.wrong) || 0;
-          row.deltaR += Number(log.deltaR) || 0;
+          row.deltaR = round1(row.deltaR + (Number(log.deltaR) || 0));
         });
         return [...map.values()];
       }
@@ -649,7 +657,7 @@
 
       function getCorrectRewardR(profileKey, subjectKey) {
         const { totalPct } = getEffectiveSubjectPct(profileKey, subjectKey);
-        return Math.max(0, Math.round(BASE_CORRECT_R * (1 + totalPct / 100)));
+        return Math.max(0, round1(BASE_CORRECT_R * (1 + totalPct / 100)));
       }
 
       function formatBuffText(pct) {
@@ -792,8 +800,8 @@
 
         return {
           keys: prog.keys,
-          rCoins: prog.rCoins,
-          peakRCoins: prog.peakRCoins,
+          rCoins: round1(prog.rCoins),
+          peakRCoins: round1(prog.peakRCoins),
           updatedAtMs: Date.now(),
           cooldownDate: today,
           cooldownList,
@@ -843,11 +851,13 @@
           if (record && record.data) {
             const d = record.data;
             const localProg = getProgress(target);
-            const cloudR = Number(d.rCoins) || 0;
-            const cloudPeak = Math.max(cloudR, Number(d.peakRCoins) || 0);
-            const hasLocalRedeem = getShopRedemptions(target).length > (Array.isArray(d.shopRedemptions) ? d.shopRedemptions.length : 0);
-            const resolvedR = hasLocalRedeem ? Math.min(localProg.rCoins, cloudR) : cloudR;
-            const resolvedPeak = Math.max(localProg.peakRCoins, cloudPeak, resolvedR);
+            const cloudR = round1(d.rCoins);
+            const cloudPeak = Math.max(0, round1(Math.max(cloudR, Number(d.peakRCoins) || 0)));
+            const localRedeemCount = getShopRedemptions(target).length;
+            const cloudRedeemCount = Array.isArray(d.shopRedemptions) ? d.shopRedemptions.length : 0;
+            const hasLocalRedeem = localRedeemCount > cloudRedeemCount;
+            const resolvedR = round1(hasLocalRedeem ? Math.min(localProg.rCoins, cloudR) : cloudR);
+            const resolvedPeak = Math.max(0, round1(Math.max(localProg.peakRCoins, cloudPeak, resolvedR)));
 
             saveProgress(target, {
               keys: hasLocalRedeem ? localProg.keys : (Number(d.keys) || 0),
@@ -882,7 +892,7 @@
               saveStudyLogs(target, d.studyLogs);
             }
             updateHeaderStatsAndRank();
-            setCloudStatus(`✅ 已載入雲端最新等級（${new Date().toLocaleTimeString()}）`, '#2b9348');
+            setCloudStatus(`✅ 已載入雲端最新進度（${new Date().toLocaleTimeString()}）`, '#2b9348');
           } else {
             setCloudStatus('☁️ 雲端尚無紀錄，答題後將自動建立存檔', '#5b5378');
           }
@@ -914,10 +924,10 @@
         try {
           const raw = localStorage.getItem(PROGRESS_STORAGE_PREFIX + (profileKey || 'bro'));
           const parsed = raw ? JSON.parse(raw) : {};
-          const rCoins = Math.max(0, Number(parsed.rCoins) || 0);
-          const peakRCoins = Math.max(rCoins, Number(parsed.peakRCoins) || 0);
+          const rCoins = round1(parsed.rCoins);
+          const peakRCoins = Math.max(0, round1(Math.max(rCoins, Number(parsed.peakRCoins) || 0)));
           return {
-            keys: Number(parsed.keys) || 0,
+            keys: Math.max(0, Math.floor(Number(parsed.keys) || 0)),
             rCoins,
             peakRCoins
           };
@@ -927,18 +937,18 @@
       }
 
       function saveProgress(profileKey, prog) {
-        const rCoins = Math.max(0, Math.floor(prog.rCoins || 0));
-        const peakRCoins = Math.max(rCoins, Math.floor(prog.peakRCoins ?? rCoins));
+        const rCoins = round1(prog.rCoins);
+        const peakRCoins = Math.max(0, round1(Math.max(rCoins, Number(prog.peakRCoins ?? rCoins) || 0)));
         localStorage.setItem(PROGRESS_STORAGE_PREFIX + profileKey, JSON.stringify({
-          keys: Math.max(0, Math.floor(prog.keys || 0)),
+          keys: Math.max(0, Math.floor(Number(prog.keys) || 0)),
           rCoins,
           peakRCoins
         }));
       }
 
       function calcLevelInfo(rCoins, peakRCoins = rCoins) {
-        const currentR = Math.max(0, Number(rCoins) || 0);
-        const rankBasisR = Math.max(currentR, Number(peakRCoins) || 0);
+        const currentR = round1(rCoins);
+        const rankBasisR = Math.max(0, round1(Math.max(currentR, Number(peakRCoins) || 0)));
         let lv = 1;
         let spent = 0;
 
@@ -954,8 +964,8 @@
 
         const isMax = lv >= MAX_LEVEL;
         const reqNext = isMax ? 0 : getRequiredRForNextLevel(lv);
-        const currentInLevel = isMax ? reqNext : Math.max(0, rankBasisR - spent);
-        const needed = isMax ? 0 : Math.max(0, reqNext - currentInLevel);
+        const currentInLevel = isMax ? reqNext : Math.max(0, round1(rankBasisR - spent));
+        const needed = isMax ? 0 : Math.max(0, round1(reqNext - currentInLevel));
         const pct = isMax ? 100 : Math.min(100, Math.round((currentInLevel / reqNext) * 100));
         const rankObj = RIVALS_RANKS[lv - 1];
         return { lv, isMax, currentInLevel, reqNext, needed, pct, rankObj, totalR: currentR, peakR: rankBasisR };
@@ -966,11 +976,11 @@
         const before = getProgress(profileKey);
         const beforeLv = calcLevelInfo(before.rCoins, before.peakRCoins).lv;
 
-        const nextR = Math.max(0, before.rCoins + Math.round(deltaR || 0));
+        const nextR = round1(before.rCoins + round1(deltaR));
         const isRedemption = Boolean(options.isRedemption) || (deltaR < 0 && !options.allowRankDrop);
         const nextPeak = isRedemption
-          ? Math.max(before.peakRCoins, before.rCoins, nextR)
-          : Math.max(nextR, Math.min(before.peakRCoins, nextR));
+          ? Math.max(0, round1(Math.max(before.peakRCoins, before.rCoins, nextR)))
+          : Math.max(0, round1(Math.max(nextR, Math.min(before.peakRCoins, nextR))));
 
         const after = {
           keys: Math.max(0, before.keys + Math.floor(deltaKeys || 0)),
@@ -992,17 +1002,24 @@
             alert(`⚠️ 等級下降！${sourceLabel ? `（${sourceLabel}）\n` : ''}Lv.${beforeLv} → Lv.${afterInfo.lv} ${afterInfo.rankObj.name}`);
           }
         }
-        return { beforeLv, afterInfo, after, deltaR: after.rCoins - before.rCoins, deltaKeys: after.keys - before.keys };
+        return {
+          beforeLv,
+          afterInfo,
+          after,
+          deltaR: round1(after.rCoins - before.rCoins),
+          deltaKeys: after.keys - before.keys
+        };
       }
 
       function setExactRCoins(profileKey, newRCoins, sourceLabel = '家長修改R幣') {
         const target = profileKey === 'bro' ? 'bro' : 'sis';
         const before = getProgress(target);
         const beforeLv = calcLevelInfo(before.rCoins, before.peakRCoins).lv;
-        const cleanR = Math.max(0, Math.round(Number(newRCoins) || 0));
+        const cleanR = round1(newRCoins);
+        const cleanPeak = Math.max(0, cleanR);
 
-        saveProgress(target, { keys: before.keys, rCoins: cleanR, peakRCoins: cleanR });
-        const afterInfo = calcLevelInfo(cleanR, cleanR);
+        saveProgress(target, { keys: before.keys, rCoins: cleanR, peakRCoins: cleanPeak });
+        const afterInfo = calcLevelInfo(cleanR, cleanPeak);
         updateHeaderStatsAndRank();
         pushProgressToCloud(target, sourceLabel);
         return { before, cleanR, beforeLv, afterInfo };
@@ -1283,7 +1300,7 @@
           heroRankEl.innerHTML = `
             <div class="rank-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
               <span>${getRivalsRankSvg(info.rankObj.tier, info.rankObj.sub)}<b>Lv.${info.lv} / ${MAX_LEVEL} ${info.rankObj.name}</b></span>
-              <span style="font-size:13px;opacity:.85;">可用 ${info.totalR} R幣（最高 ${info.peakR}）</span>
+              <span style="font-size:13px;opacity:.85;">可用 <span style="${info.totalR < 0 ? 'color:#d9485f;font-weight:700;' : ''}">${info.totalR}</span> R幣（最高 ${info.peakR}）</span>
             </div>
             <div class="rank-track"><div class="rank-fill" style="width:${info.pct}%;"></div></div>
             <div style="font-size:12px;opacity:.8;">
@@ -1689,7 +1706,7 @@
           }
 
           const deltaKeys = score;
-          const deltaR = score * enRewardR + wrongCount * BASE_WRONG_R;
+          const deltaR = round1(score * enRewardR + wrongCount * BASE_WRONG_R);
           appendStudyLog(who, {
             subjectKey: 'vocab',
             subjectLabel: '🃏 單字測驗',
@@ -1769,7 +1786,7 @@
                 </span>
               </div>
               <div style="font-size:13px;opacity:.8;margin-top:4px;">
-                本次抽 ${questions.length} 題（今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜答對 +${activeRewardR} R幣（基礎 5 × ${1 + activeEff.totalPct / 100}，+1 鑰匙），答錯固定 ${BASE_WRONG_R} R幣
+                本次抽 ${questions.length} 題（今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜答對 +${activeRewardR} R幣（基礎 5 × ${round1(1 + activeEff.totalPct / 100)}，+1 鑰匙），答錯固定 ${BASE_WRONG_R} R幣
               </div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -1888,7 +1905,6 @@
           const nextState = activateBatchAttackBoost(profileKey, safeSubjectKey);
           pushProgressToCloud(profileKey, `啟用本批${meta.label}攻擊加成 +${nextState.pct}%`);
           const n = Number(panel.querySelector('#quizCountSelect')?.value || count);
-          // 保留目前抽到的題目批次，只刷新加成顯示
           const curIds = questions.map((q) => q.id).join(',');
           panel.dataset.lastIds = '';
           const bankList = (cfg.bank && cfg.bank[safeSubjectKey]) || [];
@@ -2024,7 +2040,7 @@
           }
 
           panel.dataset.submitted = '1';
-          const deltaR = correctCount * batchRewardR + wrongCount * BASE_WRONG_R;
+          const deltaR = round1(correctCount * batchRewardR + wrongCount * BASE_WRONG_R);
           appendStudyLog(profileKey, {
             subjectKey: safeSubjectKey,
             subjectLabel: meta.label,
@@ -2034,7 +2050,6 @@
             deltaR
           });
 
-          // 本批隨機出題用完即清除攻擊加成
           clearBatchAttackBoost(profileKey);
 
           const result = adjustProgress(
@@ -2187,7 +2202,7 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
             <div>
               <h3 style="margin:0;">🎁 R幣兌換專區</h3>
-              <div style="font-size:13px;color:#5b5378;">目前可用 R幣：<b>${prog.rCoins}</b> 顆（兌換不會掉等）</div>
+              <div style="font-size:13px;color:#5b5378;">目前可用 R幣：<b style="${prog.rCoins < 0 ? 'color:#d9485f;' : ''}">${prog.rCoins}</b> 顆（允許負數，兌換不會掉等）</div>
             </div>
           </div>
 
@@ -2210,10 +2225,10 @@
             <div class="card" style="padding:12px;box-shadow:none;border:1px solid #d7cef0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
               <div>
                 <div style="font-weight:700;font-size:15px;">2. R幣兌換實體R幣</div>
-                <div style="font-size:13px;color:#5b5378;">在後方方格自行填入要兌換的 R幣數量（<b>最低 ${MIN_PHYSICAL_RCOIN_REDEEM} R幣</b>，1:1 扣除）</div>
+                <div style="font-size:13px;color:#5b5378;">在後方方格自行填入要兌換的 R幣數量（<b>最低 ${MIN_PHYSICAL_RCOIN_REDEEM} R幣</b>，支援小數第一位，1:1 扣除）</div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <input id="physicalRCoinInput" type="number" min="${MIN_PHYSICAL_RCOIN_REDEEM}" step="1" placeholder="至少 ${MIN_PHYSICAL_RCOIN_REDEEM}" class="quiz-input" style="width:120px;text-align:center;" />
+                <input id="physicalRCoinInput" type="number" min="${MIN_PHYSICAL_RCOIN_REDEEM}" step="0.1" placeholder="至少 ${MIN_PHYSICAL_RCOIN_REDEEM}" class="quiz-input" style="width:120px;text-align:center;" />
                 <button id="btnConfirmPhysicalRCoin" type="button" class="btn">確認兌換</button>
               </div>
             </div>
@@ -2237,36 +2252,34 @@
             alert('請先輸入有效的購買份數（至少 1 份）。');
             return;
           }
-          const cost = qty * WAVE_SEEKER_PRICE_R;
+          const cost = round1(qty * WAVE_SEEKER_PRICE_R);
           const current = getProgress(who);
-          if (current.rCoins < cost) {
-            alert(`R幣不足！買 ${qty} 份波導探求者需要 ${cost} R幣，目前只有 ${current.rCoins} R幣。`);
-            return;
-          }
-          if (!confirm(`確認花費 ${cost} R幣買入「波導探求者」${qty} 份？（等級不會下降）`)) return;
+          const afterR = round1(current.rCoins - cost);
+          const warnNeg = afterR < 0 ? `\n（兌換後 R幣將變為 ${afterR}，允許先預支）` : '';
+          if (!confirm(`確認花費 ${cost} R幣買入「波導探求者」${qty} 份？（等級不會下降）${warnNeg}`)) return;
 
-          adjustProgress(0, -cost, `買入波導探求者 x${qty}`, { isRedemption: true });
+          // 先寫入兌換紀錄，再扣款並同步雲端，確保紀錄與餘額一併上傳
           appendShopRedemption(who, { type: 'wave_seeker', qty, costR: cost, label: `買入 波導探求者 x${qty}` });
-          if (statusEl) statusEl.textContent = `✅ 已兌換「波導探求者」x${qty}（扣除 ${cost} R幣，等級維持不變）。`;
+          adjustProgress(0, -cost, `買入波導探求者 x${qty}`, { isRedemption: true });
+          if (statusEl) statusEl.textContent = `✅ 已兌換「波導探求者」x${qty}（扣除 ${cost} R幣，已同步雲端）。`;
           runWithoutObserver(() => renderShopRedeemPanel(root));
         });
 
         panel.querySelector('#btnConfirmPhysicalRCoin')?.addEventListener('click', () => {
-          const qty = Math.floor(Number(panel.querySelector('#physicalRCoinInput')?.value || 0));
+          const qty = round1(Number(panel.querySelector('#physicalRCoinInput')?.value || 0));
           if (!Number.isFinite(qty) || qty < MIN_PHYSICAL_RCOIN_REDEEM) {
             alert(`兌換實體R幣至少需要 ${MIN_PHYSICAL_RCOIN_REDEEM} R幣，請重新輸入。`);
             return;
           }
           const current = getProgress(who);
-          if (current.rCoins < qty) {
-            alert(`R幣不足！兌換 ${qty} 顆實體R幣需要 ${qty} R幣，目前只有 ${current.rCoins} R幣。`);
-            return;
-          }
-          if (!confirm(`確認將 ${qty} R幣兌換為實體R幣 ${qty} 顆？（等級不會下降）`)) return;
+          const afterR = round1(current.rCoins - qty);
+          const warnNeg = afterR < 0 ? `\n（兌換後 R幣將變為 ${afterR}，允許先預支）` : '';
+          if (!confirm(`確認將 ${qty} R幣兌換為實體R幣 ${qty} 顆？（等級不會下降）${warnNeg}`)) return;
 
-          adjustProgress(0, -qty, `兌換實體R幣 x${qty}`, { isRedemption: true });
+          // 先寫入兌換紀錄，再扣款並同步雲端，確保紀錄與餘額一併上傳
           appendShopRedemption(who, { type: 'physical_rcoin', qty, costR: qty, label: `R幣兌換實體R幣 x${qty}` });
-          if (statusEl) statusEl.textContent = `✅ 已兌換實體R幣 ${qty} 顆（扣除 ${qty} R幣，等級維持不變）。`;
+          adjustProgress(0, -qty, `兌換實體R幣 x${qty}`, { isRedemption: true });
+          if (statusEl) statusEl.textContent = `✅ 已兌換實體R幣 ${qty} 顆（扣除 ${qty} R幣，已同步雲端）。`;
           runWithoutObserver(() => renderShopRedeemPanel(root));
         });
       }
@@ -2342,7 +2355,7 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
             <div>
               <h3 style="margin:0;">⚡ 家長設定：學習報告、兌換紀錄、R幣修改與課目 BUFF</h3>
-              <div style="font-size:13px;opacity:.8;">基礎：答對 +${BASE_CORRECT_R} R幣、答錯固定 ${BASE_WRONG_R} R幣。BUFF 只乘在答對 R幣，答錯不受影響。</div>
+              <div style="font-size:13px;opacity:.8;">基礎：答對 +${BASE_CORRECT_R} R幣、答錯固定 ${BASE_WRONG_R} R幣。BUFF 只乘在答對 R幣，答錯不受影響（支援小數第一位與負數）。</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <select id="parentBuffStudentSelect" style="padding:6px 10px;border-radius:8px;border:1px solid #cbbef0;font-weight:700;">
@@ -2400,7 +2413,7 @@
                 <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#6c4ce6;">查看最近 ${Math.min(20, studyLogs.length)} 筆作答明細</summary>
                 <div style="margin-top:6px;display:grid;gap:4px;font-size:12px;color:#5b5378;">
                   ${studyLogs.slice(0, 20).map((log) => {
-                    const signR = (log.deltaR || 0) >= 0 ? `+${log.deltaR || 0}` : `${log.deltaR || 0}`;
+                    const signR = (log.deltaR || 0) >= 0 ? `+${round1(log.deltaR)}` : `${round1(log.deltaR)}`;
                     return `<div>• ${log.time}｜<b>${log.subjectLabel}</b>｜${log.totalQ} 題（對 ${log.correct} / 錯 ${log.wrong}）｜R幣 ${signR}</div>`;
                   }).join('')}
                 </div>
@@ -2440,16 +2453,16 @@
           </div>
 
           <div class="card" style="padding:12px;box-shadow:none;border:1px solid #cbbef0;background:#fff;margin-bottom:12px;">
-            <div style="font-weight:700;margin-bottom:8px;">💰 修改 ${targetLabel} 的 R幣（可用：<b>${targetProg.rCoins}</b>｜最高里程碑：<b>${targetProg.peakRCoins}</b>｜Lv.${targetLv.lv} ${targetLv.rankObj.name}）</div>
+            <div style="font-weight:700;margin-bottom:8px;">💰 修改 ${targetLabel} 的 R幣（可用：<b style="${targetProg.rCoins < 0 ? 'color:#d9485f;' : ''}">${targetProg.rCoins}</b>｜最高里程碑：<b>${targetProg.peakRCoins}</b>｜Lv.${targetLv.lv} ${targetLv.rankObj.name}）</div>
             <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
               <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
                 <span>直接設為：</span>
-                <input id="parentSetRCoinInput" type="number" min="0" step="1" value="${targetProg.rCoins}" class="quiz-input" style="width:120px;text-align:center;" />
+                <input id="parentSetRCoinInput" type="number" step="0.1" value="${targetProg.rCoins}" class="quiz-input" style="width:120px;text-align:center;" />
                 <button id="btnApplySetRCoin" type="button" class="btn">套用總數</button>
               </label>
               <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
-                <span>增減調整（可負數）：</span>
-                <input id="parentDeltaRCoinInput" type="number" step="1" placeholder="例如 +50 或 -20" class="quiz-input" style="width:140px;text-align:center;" />
+                <span>增減調整（可負數/小數）：</span>
+                <input id="parentDeltaRCoinInput" type="number" step="0.1" placeholder="例如 +50.5 或 -20" class="quiz-input" style="width:150px;text-align:center;" />
                 <button id="btnApplyDeltaRCoin" type="button" class="btn green">套用增減</button>
               </label>
             </div>
@@ -2463,7 +2476,7 @@
                 <div class="card" style="padding:10px;box-shadow:none;border:1px solid #e6e0f8;">
                   <div style="font-weight:700;margin-bottom:6px;">${m.label}</div>
                   <select class="parent-buff-select" data-subj="${m.key}" style="width:100%;padding:6px 8px;border-radius:8px;border:1px solid #cbbef0;">
-                    ${options.map((v) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${formatBuffText(v)}（對+${Math.max(0, Math.round(BASE_CORRECT_R * (1 + v / 100)))}）</option>`).join('')}
+                    ${options.map((v) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${formatBuffText(v)}（對+${Math.max(0, round1(BASE_CORRECT_R * (1 + v / 100)))}）</option>`).join('')}
                   </select>
                   <div style="font-size:12px;color:#5b5378;margin-top:4px;">目前：對 +${previewR} / 錯 ${BASE_WRONG_R}</div>
                 </div>
@@ -2506,24 +2519,25 @@
 
         panel.querySelector('#btnApplySetRCoin')?.addEventListener('click', () => {
           const raw = Number(panel.querySelector('#parentSetRCoinInput')?.value);
-          if (!Number.isFinite(raw) || raw < 0) {
-            alert('請輸入 0 以上的 R幣數量。');
+          if (!Number.isFinite(raw)) {
+            alert('請輸入有效的 R幣數量（支援負數與小數第一位）。');
             return;
           }
-          const res = setExactRCoins(targetStudent, raw, `家長設定R幣為 ${Math.round(raw)}`);
+          const clean = round1(raw);
+          const res = setExactRCoins(targetStudent, clean, `家長設定R幣為 ${clean}`);
           alert(`已將 ${targetLabel} 的 R幣從 ${res.before.rCoins} 修改為 ${res.cleanR}（Lv.${res.afterInfo.lv} ${res.afterInfo.rankObj.name}）。`);
           runWithoutObserver(() => renderParentBuffSettings(root));
         });
 
         panel.querySelector('#btnApplyDeltaRCoin')?.addEventListener('click', () => {
           const raw = Number(panel.querySelector('#parentDeltaRCoinInput')?.value);
-          if (!Number.isFinite(raw) || Math.round(raw) === 0) {
-            alert('請輸入非 0 的增減數量（例如 50 或 -20）。');
+          const delta = round1(raw);
+          if (!Number.isFinite(raw) || delta === 0) {
+            alert('請輸入非 0 的增減數量（例如 50.5 或 -20）。');
             return;
           }
-          const delta = Math.round(raw);
           const beforeR = getProgress(targetStudent).rCoins;
-          const nextR = Math.max(0, beforeR + delta);
+          const nextR = round1(beforeR + delta);
           const res = setExactRCoins(targetStudent, nextR, `家長調整R幣 ${delta >= 0 ? '+' : ''}${delta}`);
           alert(`已調整 ${targetLabel} 的 R幣：${beforeR} → ${res.cleanR}（Lv.${res.afterInfo.lv} ${res.afterInfo.rankObj.name}）。`);
           runWithoutObserver(() => renderParentBuffSettings(root));
