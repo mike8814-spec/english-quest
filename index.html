@@ -167,6 +167,7 @@
       const STUDY_LOG_PREFIX = 'rivals_study_logs_v1_';
       const RCOIN_LOG_PREFIX = 'rivals_rcoin_logs_v1_';
       const VOCAB_DRAW_LOG_PREFIX = 'rivals_vocab_draw_logs_v1_';
+      const DAILY_VOCAB_PREFIX = 'rivals_daily_vocab_v1_';
       const RECENT_SUBJ_PREFIX = 'rivals_recent_subj_v1_';
       const RECENT_VOCAB_PREFIX = 'rivals_recent_vocab_v1_';
       const SEEN_ORDER_SUBJ_PREFIX = 'rivals_seen_order_subj_v1_';
@@ -998,7 +999,8 @@
           shopRedemptions: getShopRedemptions(target),
           studyLogs: getStudyLogs(target),
           rCoinLogs: getRCoinLogs(target),
-          vocabDrawLogs: getVocabDrawLogs(target)
+          vocabDrawLogs: getVocabDrawLogs(target),
+          dailyVocab: getDailyVocabRecord(target)
         };
       }
 
@@ -1101,6 +1103,9 @@
             if (Array.isArray(d.vocabDrawLogs)) {
               const mergedVocabLogs = mergeVocabDrawLogs(getVocabDrawLogs(target), d.vocabDrawLogs);
               saveVocabDrawLogs(target, mergedVocabLogs);
+            }
+            if (d.dailyVocab && d.dailyVocab.date === getTodayKey() && Array.isArray(d.dailyVocab.words) && d.dailyVocab.words.length > 0) {
+              saveDailyVocabRecord(target, d.dailyVocab.words);
             }
             updateHeaderStatsAndRank();
             setCloudStatus(`✅ 已載入${target === 'bro' ? '阿珠' : '米菇'}雲端進度（${new Date().toLocaleTimeString()}）`, '#2b9348');
@@ -1319,6 +1324,38 @@
         { word: 'soccer', pos: 'n.', zh: '足球', ex: 'They play ____ in the park.' },
         { word: 'library', pos: 'n.', zh: '圖書館', ex: 'We read books in the ____.' }
       ];
+
+      function getDailyVocabRecord(profileKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const today = getTodayKey();
+        try {
+          const raw = localStorage.getItem(`${DAILY_VOCAB_PREFIX}${target}_${today}`);
+          const parsed = raw ? JSON.parse(raw) : null;
+          if (parsed && parsed.date === today && Array.isArray(parsed.words) && parsed.words.length > 0) {
+            return parsed;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function saveDailyVocabRecord(profileKey, wordsArr) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const today = getTodayKey();
+        const rec = {
+          date: today,
+          words: Array.isArray(wordsArr) ? wordsArr : []
+        };
+        localStorage.setItem(`${DAILY_VOCAB_PREFIX}${target}_${today}`, JSON.stringify(rec));
+        return rec;
+      }
+
+      function calcMiguVocab20R(totalQ, correctCount) {
+        if (totalQ === 20) {
+          if (correctCount === 20) return 200; // 5 * 20 = 100 + bonus 100
+          if (correctCount >= 16) return 100;
+        }
+        return 0;
+      }
 
       const VOCAB_STATE_BY_PROFILE = {
         sis: { study20: [], questions: [], hideStudy: false, lastSubmitted: false, rewardGranted: false, lastScore: 0 },
@@ -1644,44 +1681,50 @@
         };
       }
 
-      function generateVocabQuizFrom20(list, pool, questionCount = 12, profileKey = getCurrentProfileKey(), excludeWords = new Set()) {
-        const cooldownSet = getWrongCooldownSet(profileKey);
-        const clearedVocab = getClearedVocabSet(profileKey);
-        const recentKey = profileKey || 'bro';
-        const queue = getRecentQueue(RECENT_VOCAB_PREFIX, recentKey);
-        const seenOrder = getSeenOrder(SEEN_ORDER_VOCAB_PREFIX, recentKey);
-        const availableList = list.filter((item) => {
-          const w = item.word.toLowerCase();
-          return !cooldownSet.has(`vocab:${w}`) && !clearedVocab.has(w);
-        });
+      function generateVocabQuizFrom20(list, pool, questionCount = 20, profileKey = getCurrentProfileKey(), excludeWords = new Set()) {
+        const curProfile = profileKey || document.body.dataset.profile || getCurrentProfileKey();
+        const isMigu = curProfile === 'sis' || pool === window.RIVALS_JHS_VOCAB_POOL;
 
-        let candidates = availableList.filter((item) => !excludeWords.has(item.word.toLowerCase()));
-        if (!candidates.length && availableList.length) {
-          candidates = [...availableList];
+        let selectedItems = [];
+        if (isMigu) {
+          selectedItems = shuffleArray(list).slice(0, Math.min(20, list.length));
+        } else {
+          const cooldownSet = getWrongCooldownSet(profileKey);
+          const clearedVocab = getClearedVocabSet(profileKey);
+          const recentKey = profileKey || 'bro';
+          const queue = getRecentQueue(RECENT_VOCAB_PREFIX, recentKey);
+          const seenOrder = getSeenOrder(SEEN_ORDER_VOCAB_PREFIX, recentKey);
+          const availableList = list.filter((item) => {
+            const w = item.word.toLowerCase();
+            return !cooldownSet.has(`vocab:${w}`) && !clearedVocab.has(w);
+          });
+
+          let candidates = availableList.filter((item) => !excludeWords.has(item.word.toLowerCase()));
+          if (!candidates.length && availableList.length) {
+            candidates = [...availableList];
+          }
+
+          const orderedCandidates = sortBySeenOrderToBack(
+            candidates,
+            (item) => item.word.toLowerCase(),
+            seenOrder
+          );
+          selectedItems = orderedCandidates.slice(0, Math.min(questionCount, orderedCandidates.length));
+          const pickedWords = selectedItems.map((item) => item.word.toLowerCase());
+          const nextQueue = [
+            ...queue.filter((w) => !pickedWords.includes(w)),
+            ...pickedWords
+          ];
+          saveRecentQueue(RECENT_VOCAB_PREFIX, recentKey, nextQueue);
+          pushSeenToBack(SEEN_ORDER_VOCAB_PREFIX, recentKey, pickedWords);
         }
 
-        const orderedCandidates = sortBySeenOrderToBack(
-          candidates,
-          (item) => item.word.toLowerCase(),
-          seenOrder
-        );
-        const selectedItems = orderedCandidates.slice(0, Math.min(questionCount, orderedCandidates.length));
-        const pickedWords = selectedItems.map((item) => item.word.toLowerCase());
-        const nextQueue = [
-          ...queue.filter((w) => !pickedWords.includes(w)),
-          ...pickedWords
-        ];
-        saveRecentQueue(RECENT_VOCAB_PREFIX, recentKey, nextQueue);
-        pushSeenToBack(SEEN_ORDER_VOCAB_PREFIX, recentKey, pickedWords);
-
-        const curProfile = profileKey || document.body.dataset.profile || getCurrentProfileKey();
-        const forceMcq = curProfile === 'sis' || pool === window.RIVALS_JHS_VOCAB_POOL;
         const types = ['en2zh', 'zh2en', 'mcq', 'fill'];
 
         return selectedItems.map((item, idx) => {
           const type = types[idx % types.length];
           const shuffledType = types[Math.floor(Math.random() * types.length)];
-          const finalType = forceMcq ? 'mcq' : (idx < 4 ? type : shuffledType);
+          const finalType = isMigu ? 'mcq' : (idx < 4 ? type : shuffledType);
 
           if (finalType === 'en2zh') {
             return {
@@ -1729,6 +1772,12 @@
         const cfg = getVocabConfig(who);
         const isMiguJhs = who === 'sis' || cfg.pool === window.RIVALS_JHS_VOCAB_POOL;
         const state = VOCAB_STATE_BY_PROFILE[who];
+        const dailyRec = isMiguJhs ? getDailyVocabRecord(who) : null;
+        if (dailyRec && dailyRec.words.length > 0) {
+          state.study20 = dailyRec.words;
+        }
+        const lockedToday = isMiguJhs && Boolean(dailyRec);
+
         const cooldownSet = getWrongCooldownSet(who);
         const clearedVocab = getClearedVocabSet(who);
         const todayCooldownVocabCount = [...cooldownSet].filter((k) => k.startsWith('vocab:')).length;
@@ -1751,17 +1800,20 @@
         const has20 = state.study20.length > 0;
         const hasQuiz = state.questions.length > 0;
         const showStudyList = has20 && !state.hideStudy;
+        const miguRewardText = '國三 20 題抽考：全對 200 R（5×20+100 Bonus）、16～19 題 100 R、一天固定 20 字不換';
 
         panel.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;">
             <div>
               <h3 style="margin:0;">${cfg.title}</h3>
-              <div style="font-size:13px;opacity:.8;">${cfg.rewardLabel}｜已答對抽除：${clearedVocab.size} 字｜今日錯題鎖定：${todayCooldownVocabCount} 字</div>
+              <div style="font-size:13px;opacity:.8;">${isMiguJhs ? miguRewardText : cfg.rewardLabel}｜已答對抽除：${clearedVocab.size} 字｜今日錯題鎖定：${todayCooldownVocabCount} 字</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button type="button" class="btn" id="btnDraw20Vocab">${has20 ? '🔄 重新抽 20 個單字' : '✨ 抽出 20 個單字'}</button>
-              <button type="button" class="btn green" id="btnQuizFrom20" ${has20 ? '' : 'disabled'}>🎯 依這 20 字隨機出考題</button>
-              <button type="button" class="btn secondary" id="btnReshuffle20Quiz" ${has20 ? '' : 'disabled'}>🎲 同批重洗考題</button>
+              <button type="button" class="btn" id="btnDraw20Vocab" ${lockedToday ? 'disabled' : ''}>
+                ${lockedToday ? '🔒 今日 20 字已鎖定' : (has20 ? '🔄 重新抽 20 個單字' : '✨ 抽出今日 20 個單字')}
+              </button>
+              <button type="button" class="btn green" id="btnQuizFrom20" ${has20 ? '' : 'disabled'}>🎯 ${isMiguJhs ? '開始 20 題抽考' : '依這 20 字隨機出考題'}</button>
+              ${isMiguJhs ? '' : `<button type="button" class="btn secondary" id="btnReshuffle20Quiz" ${has20 ? '' : 'disabled'}>🎲 同批重洗考題</button>`}
               ${has20 && hasQuiz ? `<button type="button" class="btn secondary" id="btnToggleStudy">${state.hideStudy ? '👁️ 顯示預習單字' : '🙈 隱藏預習單字'}</button>` : ''}
             </div>
           </div>
@@ -1769,14 +1821,14 @@
           <div id="vocab20Stage">
             ${!has20 ? `
               <div style="padding:14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:14px;">
-                尚未抽出本回單字。點選上方「<b>抽出 20 個單字</b>」即可先看 20 張預習卡片。
+                尚未抽出本回單字。點選上方「<b>抽出今日 20 個單字</b>」即可鎖定今天 20 個單字並開始背誦。
               </div>
             ` : showStudyList ? `
-              <div style="font-weight:700;margin-bottom:6px;">📖 本回預習清單（共 ${state.study20.length} 筆）</div>
+              <div style="font-weight:700;margin-bottom:6px;">📖 今日固定預習清單（共 ${state.study20.length} 筆${lockedToday ? '・已鎖定' : ''}）</div>
               <div class="vocab-grid">
                 ${state.study20.map((v, i) => {
                   const locked = cooldownSet.has(`vocab:${v.word.toLowerCase()}`);
-                  const cleared = clearedVocab.has(v.word.toLowerCase());
+                  const cleared = !isMiguJhs && clearedVocab.has(v.word.toLowerCase());
                   return `
                     <div class="vocab-item" style="${locked || cleared ? 'opacity:.6;border-style:dashed;' : ''}">
                       <div><b>${i + 1}. ${v.word}</b><span class="vocab-pos">${v.pos}</span> ${cleared ? '<span style="font-size:11px;color:#2b9348;font-weight:700;">（已答對抽除）</span>' : locked ? '<span style="font-size:11px;color:#d9485f;font-weight:700;">（今日錯題鎖定）</span>' : ''}</div>
@@ -1795,7 +1847,7 @@
             ${hasQuiz ? `
               <hr style="border:none;border-top:1px solid #e6e0f8;margin:16px 0;" />
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-                <h4 style="margin:0;">📝 本回隨機考題（共 ${state.questions.length} 題：${isMiguJhs ? '全選擇題' : '英翻中／中翻英／選擇／填充'}）</h4>
+                <h4 style="margin:0;">📝 本回考題（共 ${state.questions.length} 題：${isMiguJhs ? '每字 1 題・全選擇題' : '英翻中／中翻英／選擇／填充'}）</h4>
                 <span id="vocabQuizScoreBadge" style="font-weight:700;color:#2b9348;">
                   ${state.lastSubmitted ? `上次得分：${state.lastScore} / ${state.questions.length}` : ''}
                 </span>
@@ -1830,10 +1882,16 @@
         `;
 
         panel.querySelector('#btnDraw20Vocab')?.addEventListener('click', () => {
+          if (isMiguJhs && getDailyVocabRecord(who)) {
+            alert('今天已經抽過 20 個單字了，今天固定把這 20 個背熟喔！');
+            return;
+          }
           requestScreenWakeLock(false);
           const clearedVocabNow = getClearedVocabSet(who);
-          const poolFiltered = cfg.pool.filter((v) => !clearedVocabNow.has(v.word.toLowerCase()));
-          const sourcePool = poolFiltered.length >= 10 ? poolFiltered : cfg.pool;
+          const poolFiltered = isMiguJhs
+            ? cfg.pool
+            : cfg.pool.filter((v) => !clearedVocabNow.has(v.word.toLowerCase()));
+          const sourcePool = poolFiltered.length >= 20 ? poolFiltered : cfg.pool;
           state.study20 = shuffleArray(sourcePool).slice(0, Math.min(20, sourcePool.length));
           state.questions = [];
           state.hideStudy = false;
@@ -1841,6 +1899,9 @@
           state.rewardGranted = false;
           state.lastScore = 0;
 
+          if (isMiguJhs) {
+            saveDailyVocabRecord(who, state.study20);
+          }
           appendVocabDrawLog(who, state.study20);
           pushProgressToCloud(who, '抽出今日 20 個英文單字');
 
@@ -1851,7 +1912,7 @@
           if (!state.study20.length) return;
           requestScreenWakeLock(false);
           const prevWords = new Set(state.questions.map((q) => String(q.vocabKey || '').toLowerCase()).filter(Boolean));
-          const qs = generateVocabQuizFrom20(state.study20, cfg.pool, 12, who, prevWords);
+          const qs = generateVocabQuizFrom20(state.study20, cfg.pool, isMiguJhs ? 20 : 12, who, prevWords);
           if (!qs.length) {
             alert('這批 20 字今天都已答對抽除或進入錯題冷卻，請重新抽一批單字！');
             return;
@@ -1873,7 +1934,7 @@
 
         panel.querySelector('#btnGradeVocabQuiz')?.addEventListener('click', () => {
           if (state.rewardGranted) {
-            alert('本回考卷已結算過，請按「同批重洗考題」再挑戰。');
+            alert('本回考卷已結算過，請按「開始 20 題抽考」或「同批重洗考題」再挑戰。');
             return;
           }
 
@@ -1905,7 +1966,7 @@
 
             if (ok) {
               score += 1;
-              if (q.vocabKey) clearedVocabNow.add(String(q.vocabKey).toLowerCase());
+              if (!isMiguJhs && q.vocabKey) clearedVocabNow.add(String(q.vocabKey).toLowerCase());
             } else {
               wrongCount += 1;
               newlyWrongKeys.push(`vocab:${q.vocabKey}`);
@@ -1923,27 +1984,36 @@
               fb.style.display = 'block';
               fb.style.color = ok ? '#2b9348' : '#d9485f';
               fb.textContent = ok
-                ? `✅ 答對了（已抽除，不再重複）！${q.explain}`
+                ? (isMiguJhs ? `✅ 答對了！${q.explain}` : `✅ 答對了（已抽除，不再重複）！${q.explain}`)
                 : `❌ 答錯了（今日鎖定）｜你的答案：「${userAns || '未作答'}」｜${q.explain}`;
             }
           });
 
-          saveClearedVocabSet(who, clearedVocabNow);
+          if (!isMiguJhs) {
+            saveClearedVocabSet(who, clearedVocabNow);
+          }
           if (newlyWrongKeys.length) {
             addWrongCooldownIds(newlyWrongKeys, who);
             recordMistakes(newlyWrongEntries, who);
           }
 
           const deltaKeys = score;
+          const deltaR = isMiguJhs ? calcMiguVocab20R(state.questions.length, score) : 0;
           appendStudyLog(who, {
             subjectKey: 'vocab',
             subjectLabel: '🃏 單字測驗',
             totalQ: state.questions.length,
             correct: score,
             wrong: wrongCount,
-            deltaR: 0
+            deltaR
           });
-          const result = adjustProgress(deltaKeys, 0, `單字測驗（對 ${score} / 錯 ${wrongCount}）`);
+          const result = adjustProgress(
+            deltaKeys,
+            deltaR,
+            isMiguJhs
+              ? `國三英文單字20題（對 ${score} / ${state.questions.length}，+${deltaR} RB）`
+              : `單字測驗（對 ${score} / 錯 ${wrongCount}）`
+          );
 
           state.lastSubmitted = true;
           state.lastScore = score;
@@ -1951,7 +2021,9 @@
 
           const summary = panel.querySelector('#vocabQuizSummary');
           if (summary) {
-            summary.textContent = `得分：${score} / ${state.questions.length}｜獲得鑰匙 +${result.deltaKeys}｜答對 ${score} 字已抽除、錯題 ${wrongCount} 題已收入錯題複習`;
+            summary.textContent = isMiguJhs
+              ? `得分：${score} / ${state.questions.length}｜獲得鑰匙 +${result.deltaKeys}｜獲得 R幣 +${deltaR}${score === 20 ? '（含全對 Bonus +100！）' : score >= 16 ? '（達 16 題門檻）' : ''}`
+              : `得分：${score} / ${state.questions.length}｜獲得鑰匙 +${result.deltaKeys}｜答對 ${score} 字已抽除、錯題 ${wrongCount} 題已收入錯題複習`;
           }
         });
       }
