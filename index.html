@@ -254,11 +254,17 @@
         if (totalQ === QUIZ_BATCH_COUNT) {
           if (correctCount === 5) return 10;
           if (correctCount === 4) return 5;
-          return 0;
+          if (correctCount === 3) return 0;
+          if (correctCount === 2) return -5;
+          if (correctCount === 1) return -10;
+          return -20;
         }
         if (correctCount === totalQ && totalQ > 0) return 10;
         if (correctCount === totalQ - 1 && totalQ >= 4) return 5;
-        return 0;
+        if (correctCount === totalQ - 2 && totalQ >= 3) return 0;
+        if (correctCount === 2) return -5;
+        if (correctCount === 1) return -10;
+        return -20;
       }
 
       async function requestScreenWakeLock(showToast = false) {
@@ -2082,7 +2088,7 @@
                 </span>
               </div>
               <div style="font-size:13px;opacity:.8;margin-top:4px;">
-                本次抽 ${questions.length} 題（已答對抽除 ${pickedPack.clearedCount} 題・今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜RB 規則：5題全對 <b>+10 RB</b>、對 4 題 <b>+5 RB</b>、其餘 <b>0 RB</b>（答對抽除，不再重複）
+                本次抽 ${questions.length} 題（已答對抽除 ${pickedPack.clearedCount} 題・今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜RB 規則：對5題 <b>+10 RB</b>、對4題 <b>+5 RB</b>、對3題 <b>0 RB</b>、對2題 <b>-5 RB</b>、對1題 <b>-10 RB</b>、對0題 <b>-20 RB</b>（答對抽除，不再重複）
               </div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -2562,7 +2568,7 @@
 
         banner.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-            <b style="font-size:14px;">⚡ ${studentName} 課目 BUFF 狀態｜5題隨機出題 RB 階梯：全對 +10 RB、對 4 題 +5 RB、其餘 0 RB</b>
+            <b style="font-size:14px;">⚡ ${studentName} 課目 BUFF 狀態｜5題隨機出題 RB 階梯：對5題 +10、對4題 +5、對3題 0、對2題 -5、對1題 -10、對0題 -20 RB</b>
             <span style="font-size:12px;color:#5b5378;">可至「家長 → 設定」調整</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -2633,7 +2639,7 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
             <div>
               <h3 style="margin:0;">⚡ 家長設定：學習報告、英文抽考單字、R幣修改與紀錄</h3>
-              <div style="font-size:13px;opacity:.8;">5 題隨機出題 RB 階梯：全對 +10 RB、對 4 題 +5 RB、其餘 0 RB（答對題目自動抽除不再重複）。</div>
+              <div style="font-size:13px;opacity:.8;">5 題隨機出題 RB 階梯：對5題 +10、對4題 +5、對3題 0、對2題 -5、對1題 -10、對0題 -20 RB（答對題目自動抽除不再重複）。</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <select id="parentBuffStudentSelect" style="padding:6px 10px;border-radius:8px;border:1px solid #cbbef0;font-weight:700;">
