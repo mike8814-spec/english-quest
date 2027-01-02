@@ -122,7 +122,7 @@
   <main id="content" class="card"></main>
 
   <script src="app.js" defer></script>
-  <script src="question_generator.js" defer></script>
+  <!-- 已移除 question_generator.js，改為僅從 data/ 內 JSON 載入題庫 -->
   <script>
     (function () {
       const RIVALS_RANKS = [
@@ -1648,19 +1648,6 @@
         const notWrong = list.filter((item) => !cooldownSet.has(`subj:${item.id}`));
         let pool = notWrong.filter((item) => !clearedSet.has(String(item.id)) && !excludeIds.has(String(item.id)));
         let cycleReset = false;
-
-        if (pool.length < count && typeof window.getDynamicQuestions === 'function') {
-          const dynamicResult = window.getDynamicQuestions(profileKey, subjectKey, count * 3, cooldownSet);
-          const dynItems = (dynamicResult && Array.isArray(dynamicResult.items)) ? dynamicResult.items : [];
-          const existingIds = new Set(pool.map((x) => String(x.id)));
-          dynItems.forEach((it) => {
-            const idStr = String(it?.id ?? '');
-            if (it && idStr && !existingIds.has(idStr) && !clearedSet.has(idStr) && !excludeIds.has(idStr)) {
-              pool.push(it);
-              existingIds.add(idStr);
-            }
-          });
-        }
 
         if (pool.length === 0 && notWrong.length > 0) {
           saveClearedQuestionsSet(profileKey, subjectKey, new Set());
@@ -3252,7 +3239,7 @@
           { profile: 'bro', subject: 'social', url: 'data/e4_social.json' }
         ];
         staticJsonMap.forEach(({ profile, subject, url }) => {
-          fetch(`${url}?v=${Date.now()}`)
+          fetch(`${url}?v=${Date.now()}`, { cache: 'no-store' })
             .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
               const items = Array.isArray(data)
@@ -3265,29 +3252,32 @@
                 : window.RIVALS_JHS9_QUESTION_BANKS;
 
               if (targetBank && Array.isArray(targetBank[subject])) {
-                const existIds = new Set(targetBank[subject].map((x) => x.id));
-                let added = 0;
-                items.forEach((it) => {
-                  if (!it || !it.id || existIds.has(it.id)) return;
+                const existIds = new Set();
+                const normalizedList = [];
+                items.forEach((it, idx) => {
+                  if (!it) return;
+                  const id = it.id || `${profile}_${subject}_${idx}`;
+                  if (existIds.has(id)) return;
                   const optsNorm = Array.isArray(it.opts)
                     ? it.opts
                     : (Array.isArray(it.options) ? it.options : (it.type === 'true_false' ? ['是', '非'] : []));
                   const ansNorm = resolveChoiceAnswerIndex(it, optsNorm);
-                  const normalized = {
+                  normalizedList.push({
                     ...it,
+                    id,
                     q: it.q ?? it.question ?? '',
                     opts: optsNorm,
                     ans: ansNorm,
                     explain: it.explain ?? it.exp ?? it.explanation ?? ''
-                  };
-                  targetBank[subject].push(normalized);
-                  existIds.add(it.id);
-                  added += 1;
+                  });
+                  existIds.add(id);
                 });
+
+                targetBank[subject] = normalizedList;
 
                 const curWho = getCurrentProfileKey();
                 const curPanel = document.querySelector('#rivalsSubjectQuizPanel');
-                if (added > 0 && curWho === profile && curPanel && curPanel.dataset.subjectKey === subject && isSubjectEnabled(subject)) {
+                if (normalizedList.length > 0 && curWho === profile && curPanel && curPanel.dataset.subjectKey === subject && isSubjectEnabled(subject)) {
                   const contentEl = document.getElementById('content');
                   runWithoutObserver(() => renderSubjectQuizPanel(contentEl, subject, QUIZ_BATCH_COUNT));
                 }
