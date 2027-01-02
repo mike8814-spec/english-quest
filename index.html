@@ -164,6 +164,7 @@
       const MASTERED_MISTAKE_PREFIX = 'rivals_mastered_mistakes_v1_';
       const SUBJECT_BUFF_PREFIX = 'rivals_subject_buff_v1_';
       const BATCH_ATK_PREFIX = 'rivals_batch_atk_v2_';
+      const RANK_ATK_USED_PREFIX = 'rivals_rank_atk_used_v1_';
       const SHOP_REDEEM_PREFIX = 'rivals_shop_redemptions_v1_';
       const STUDY_LOG_PREFIX = 'rivals_study_logs_v1_';
       const RCOIN_LOG_PREFIX = 'rivals_rcoin_logs_v1_';
@@ -826,6 +827,28 @@
         return setBatchAttackState(profileKey, subjectKey, nextPct);
       }
 
+      function getRankAttackLimit(profileKey) {
+        const prog = getProgress(profileKey);
+        const info = calcLevelInfo(prog.rCoins, prog.peakRCoins);
+        return info.lv;
+      }
+
+      function getRankAttackUsed(profileKey) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        return Math.max(0, Math.floor(Number(localStorage.getItem(RANK_ATK_USED_PREFIX + target)) || 0));
+      }
+
+      function setRankAttackUsed(profileKey, count) {
+        const target = profileKey === 'bro' ? 'bro' : 'sis';
+        const clean = Math.max(0, Math.floor(Number(count) || 0));
+        localStorage.setItem(RANK_ATK_USED_PREFIX + target, String(clean));
+        return clean;
+      }
+
+      function getRankAttackRemaining(profileKey) {
+        return Math.max(0, getRankAttackLimit(profileKey) - getRankAttackUsed(profileKey));
+      }
+
       function getEffectiveSubjectPct(profileKey, subjectKey) {
         const parentBuff = getSubjectBuffs(profileKey)[subjectKey] || 0;
         const batch = getBatchAttackState(profileKey);
@@ -1010,6 +1033,7 @@
           masteredMistakes: [...getMasteredSet(target)],
           subjectBuffs: getSubjectBuffs(target),
           batchAttackState: getBatchAttackState(target),
+          rankAttackUsed: getRankAttackUsed(target),
           shopRedemptions: getShopRedemptions(target),
           studyLogs: getStudyLogs(target),
           rCoinLogs: getRCoinLogs(target),
@@ -1104,6 +1128,9 @@
             }
             if (d.batchAttackState && typeof d.batchAttackState === 'object') {
               setBatchAttackState(target, d.batchAttackState.subjectKey || '', Number(d.batchAttackState.pct) || 0);
+            }
+            if (typeof d.rankAttackUsed === 'number' && Number.isFinite(d.rankAttackUsed)) {
+              setRankAttackUsed(target, Math.max(getRankAttackUsed(target), d.rankAttackUsed));
             }
             if (Array.isArray(d.shopRedemptions)) {
               saveShopRedemptions(target, mergeShopRedemptions(getShopRedemptions(target), d.shopRedemptions));
@@ -2067,6 +2094,9 @@
         const cleared = getClearedQuestionsSet(profileKey, safeSubjectKey);
 
         const activeEff = getEffectiveSubjectPct(profileKey, safeSubjectKey);
+        const atkLimit = getRankAttackLimit(profileKey);
+        const atkUsed = getRankAttackUsed(profileKey);
+        const atkRemaining = Math.max(0, atkLimit - atkUsed);
         const ruleDescription = useMathG9Rule
           ? 'RB 規則（國三數學新制）：每答對 1 題 <b>+5 RB</b>、答錯 1 題 <b>-2 RB</b>、未作答 <b>0 RB</b>（不加也不扣；答對抽除，不再重複）'
           : 'RB 規則：對5題 <b>+10 RB</b>、對4題 <b>+5 RB</b>、對3題 <b>0 RB</b>、對2題 <b>-5 RB</b>、對1題 <b>-10 RB</b>、對0題 <b>-20 RB</b>（答對抽除，不再重複）';
@@ -2079,11 +2109,15 @@
                 <span class="buff-pill ${activeEff.totalPct > 0 ? 'pos' : activeEff.totalPct < 0 ? 'neg' : ''}">
                   總加成 ${formatBuffText(activeEff.totalPct)}（家長 ${formatBuffText(activeEff.parentBuff)} / 本批攻擊 ${formatBuffText(activeEff.atkPct)}）
                 </span>
-                <button type="button" class="btn green" id="btnRankAttackBoost">
-                  ⚔️ 本批攻擊加成（+${ATTACK_BOOST_STEP_PCT}%）
+                <button type="button" class="btn green" id="btnRankAttackBoost" ${(!activeEff.hasBatchAtk && atkRemaining <= 0) ? 'disabled' : ''}>
+                  ⚔️ 本批大幅加成（+${ATTACK_BOOST_STEP_PCT}%）
                 </button>
-                <span id="rankAttackRemaining" style="font-size:12px;font-weight:700;color:#6c4ce6;">
-                  ${activeEff.hasBatchAtk ? `本批已啟用 +${activeEff.atkPct}%（交卷後失效）` : '本批尚未啟用（用完即消失）'}
+                <span id="rankAttackRemaining" style="font-size:12px;font-weight:700;color:${atkRemaining > 0 || activeEff.hasBatchAtk ? '#6c4ce6' : '#d9485f'};">
+                  ${activeEff.hasBatchAtk
+                    ? `本批已啟用 +${activeEff.atkPct}%（用掉 1 次題組額度）｜剩餘 ${atkRemaining} / ${atkLimit} 次`
+                    : (atkRemaining > 0
+                      ? `段位額度：剩餘 ${atkRemaining} / ${atkLimit} 次題組`
+                      : `段位額度已用完（0 / ${atkLimit} 次）`)}
                 </span>
               </div>
               <div style="font-size:13px;opacity:.8;margin-top:4px;">
@@ -2194,8 +2228,17 @@
         });
 
         panel.querySelector('#btnRankAttackBoost')?.addEventListener('click', () => {
+          const curEff = getEffectiveSubjectPct(profileKey, safeSubjectKey);
+          const remainingNow = getRankAttackRemaining(profileKey);
+          const limitNow = getRankAttackLimit(profileKey);
+          if (!curEff.hasBatchAtk && remainingNow <= 0) {
+            alert(`目前段位可用的大幅加成題組已用完（0 / ${limitNow} 次）！`);
+            return;
+          }
           const nextState = activateBatchAttackBoost(profileKey, safeSubjectKey);
-          pushProgressToCloud(profileKey, `啟用本批${meta.label}攻擊加成 +${nextState.pct}%`);
+          const nextUsed = setRankAttackUsed(profileKey, getRankAttackUsed(profileKey) + 1);
+          const remAfter = Math.max(0, limitNow - nextUsed);
+          pushProgressToCloud(profileKey, `啟用本批${meta.label}大幅加成 +${nextState.pct}%（剩餘 ${remAfter}/${limitNow} 次）`);
           runWithoutObserver(() => renderSubjectQuizPanel(root, safeSubjectKey, QUIZ_BATCH_COUNT));
         });
 
