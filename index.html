@@ -303,12 +303,44 @@
         banner.style.display = (isPortrait && isMobileWidth && !orientDismissed) ? 'flex' : 'none';
       }
 
+      function isTrueFalseQuestion(item) {
+        if (!item) return false;
+        return item.type === 'true_false' || item.type === 'tf';
+      }
+
+      function isCompareQuestion(item) {
+        if (!item) return false;
+        return item.type === 'cmp' || item.type === 'compare';
+      }
+
+      function isFillTextQuestion(item) {
+        if (!item) return false;
+        if (isHandwritingQuestion(item) || isTrueFalseQuestion(item) || isCompareQuestion(item)) return false;
+        const optsList = Array.isArray(item.opts) && item.opts.length
+          ? item.opts
+          : (Array.isArray(item.options) ? item.options : []);
+        if (['fill', 'calc', 'word'].includes(item.type)) return true;
+        return optsList.length === 0;
+      }
+
+      function normalizeLooseAnswer(str) {
+        return String(str ?? '')
+          .toLowerCase()
+          .replace(/[（）()，,、。.\s:：=＝]/g, '')
+          .replace(/＞/g, '>')
+          .replace(/＜/g, '<')
+          .trim();
+      }
+
       function resolveTrueFalseAnswer(item) {
         if (!item) return '是';
         if (typeof item.answer_bool === 'boolean') return item.answer_bool ? '是' : '非';
         const raw = item.answer !== undefined ? item.answer : item.ans;
         if (raw === 0 || raw === '0' || raw === '是' || raw === true) return '是';
         if (raw === 1 || raw === '1' || raw === '非' || raw === false) return '非';
+        const s = String(raw || '').trim();
+        if (/^(對|○|o|yes|true|正確|是)$/i.test(s)) return '是';
+        if (/^(錯|×|x|no|false|錯誤|非)$/i.test(s)) return '非';
         return '是';
       }
 
@@ -592,6 +624,7 @@
       function isHandwritingQuestion(item) {
         if (!item) return false;
         if (item.type === 'handwriting') return true;
+        if (['fill', 'calc', 'word', 'cmp', 'compare', 'tf', 'true_false', 'mcq'].includes(item.type)) return false;
         if (!Array.isArray(item.opts) || item.opts.length === 0) {
           const t = String(item.topic || '');
           return /改錯|注音|國字|形音義|聽寫|寫字/.test(t);
@@ -1485,14 +1518,7 @@
           { id: 'e4-en-5', topic: 'Present Continuous', q: 'Look! Tom is _____ a book.', opts: ['read', 'reads', 'reading', 'readed'], ans: 2, explain: 'Look! 提示現在進行式，用 be + V-ing。' },
           { id: 'e4-en-6', topic: 'Phonics & Plural', q: 'There are three _____ in the box.', opts: ['apple', 'apples', 'an apple', 'applees'], ans: 1, explain: 'three 後面接複數名詞 apples。' }
         ],
-        math: [
-          { id: 'e4-ma-1', topic: '大數概念', q: '「三百零五萬零四十」用數字寫出來是哪一個？', opts: ['3050040', '3050400', '3500040', '3005040'], ans: 0, explain: '305 萬是 3050000，加上 40 是 3050040。' },
-          { id: 'e4-ma-2', topic: '分數加減', q: '3/8 + 2/8 等於多少？', opts: ['5/16', '5/8', '1/8', '6/8'], ans: 1, explain: '同分母相加，分母維持 8，分子 3 + 2 = 5。' },
-          { id: 'e4-ma-3', topic: '小數比較', q: '下列哪一個小數最大？', opts: ['0.45', '0.5', '0.409', '0.099'], ans: 1, explain: '十分位 5 最大，所以 0.5 最大。' },
-          { id: 'e4-ma-4', topic: '周長計算', q: '一個邊長 9 公分的正方形，周長是多少公分？', opts: ['18', '27', '36', '81'], ans: 2, explain: '正方形周長＝邊長 × 4＝9 × 4＝36 公分。' },
-          { id: 'e4-ma-5', topic: '時間換算', q: '2 小時 25 分鐘等於幾分鐘？', opts: ['125', '145', '225', '85'], ans: 1, explain: '2 × 60 + 25 = 145 分鐘。' },
-          { id: 'e4-ma-6', topic: '乘除估算', q: '48 × 5 的結果最接近哪一個數？', opts: ['200', '240', '300', '480'], ans: 1, explain: '48 × 5 = 240。' }
-        ],
+        math: [],
         science: [
           { id: 'e4-sc-1', topic: '水的三態', q: '把冰塊放在室溫下慢慢變成水，這個過程稱為？', opts: ['凝固', '熔化', '凝結', '昇華'], ans: 1, explain: '固態冰受熱變成液態水稱為熔化。' },
           { id: 'e4-sc-2', topic: '昆蟲構造', q: '下列哪一種動物具有昆蟲「頭、胸、腹三部分與六隻腳」的特徵？', opts: ['蜘蛛', '蝴蝶', '螃蟹', '蚯蚓'], ans: 1, explain: '蝴蝶是昆蟲；蜘蛛有 8 隻腳，螃蟹有 10 隻腳。' },
@@ -2132,18 +2158,23 @@
             <div style="display:grid;gap:12px;">
               ${questions.map((item, idx) => {
                 const isHw = isHandwritingQuestion(item);
-                const isTF = item.type === 'true_false';
+                const isTF = isTrueFalseQuestion(item);
+                const isCmp = isCompareQuestion(item);
+                const isFill = isFillTextQuestion(item);
                 const optsList = Array.isArray(item.opts) && item.opts.length
                   ? item.opts
-                  : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : []));
+                  : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : (isCmp ? ['>', '=', '<'] : [])));
                 const ansIdx = resolveChoiceAnswerIndex(item, optsList);
                 const ansDisplay = isTF
                   ? resolveTrueFalseAnswer(item)
-                  : (item.ansText || (ansIdx >= 0 && optsList[ansIdx] !== undefined ? `${['A', 'B', 'C', 'D'][ansIdx] || (ansIdx + 1)}. ${optsList[ansIdx]}` : (item.answer || '')));
+                  : (isCmp || isFill
+                    ? String(item.answer ?? item.ansText ?? item.ans ?? '')
+                    : (item.ansText || (ansIdx >= 0 && optsList[ansIdx] !== undefined ? `${['A', 'B', 'C', 'D'][ansIdx] || (ansIdx + 1)}. ${optsList[ansIdx]}` : (item.answer || ''))));
+                const typeBadge = isTF ? '⭕❌ 是非題' : isCmp ? '⚖️ 比大小' : isFill ? '✏️ 填空/計算題' : isHw ? '✍️ 手寫題' : '';
                 return `
                   <div class="card hw-q-card" data-qidx="${idx}" style="padding:12px;box-shadow:none;border:1px solid #e6e0f8;">
                     <div style="font-size:12px;font-weight:700;color:#6c4ce6;margin-bottom:4px;">
-                      第 ${idx + 1} 題・${item.topic || '綜合'} ${isTF ? '⭕❌ 是非題' : ''} ${isHw ? '✍️ 手寫題' : ''} ${cleared.has(String(item.id)) ? '✅ 已通關' : ''}
+                      第 ${idx + 1} 題・${item.topic || '綜合'} ${typeBadge} ${cleared.has(String(item.id)) ? '✅ 已通關' : ''}
                     </div>
                     <div style="font-weight:700;margin-bottom:8px;">${item.q || item.question || ''}</div>
                     ${isHw ? `
@@ -2158,7 +2189,7 @@
                         </div>
                         <canvas class="hw-canvas" width="320" height="210"></canvas>
                         <div class="hw-ans-box" style="display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:#f6f4fc;font-size:13px;">
-                          <b>正解：</b>${ansDisplay || '（依課本／老師解答）'} ${item.explain ? `｜${item.explain}` : ''}
+                          <b>正解：</b>${ansDisplay || '（依課本／老師解答）'} ${item.explain || item.exp ? `｜${item.explain || item.exp}` : ''}
                         </div>
                         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
                           <button type="button" class="btn green hw-judge" data-judge="right" style="padding:5px 12px;font-size:12px;">✅ 我寫對了</button>
@@ -2174,6 +2205,19 @@
                             <span>${tfLabel === '是' ? '⭕ 是' : '❌ 非'}</span>
                           </label>
                         `).join('')}
+                      </div>
+                    ` : isCmp ? `
+                      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        ${['>', '=', '<'].map((sym) => `
+                          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;padding:8px 18px;border-radius:10px;background:#f6f4fc;font-weight:700;font-size:16px;">
+                            <input type="radio" name="subj_q_${idx}" value="${sym}" />
+                            <span>${sym}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    ` : isFill ? `
+                      <div>
+                        <input type="text" class="quiz-input" name="subj_q_${idx}" data-subj-text="${idx}" placeholder="${item.type === 'word' ? '請輸入答案（例如：12 平方公尺）' : '請輸入答案'}" autocomplete="off" />
                       </div>
                     ` : `
                       <div style="display:grid;gap:6px;">
@@ -2196,7 +2240,9 @@
             </div>
           ` : `
             <div style="padding:14px;border-radius:12px;background:#fff;border:1px dashed #cbbef0;font-size:14px;">
-              這一科的題目今天都已進入錯題冷卻，請明天再來挑戰！
+              ${(profileKey === 'bro' && safeSubjectKey === 'math')
+                ? '正在載入 <code>data/e4_math_2.json</code> 段考題庫中...（若一直未顯示，請確認檔案路徑正確或按上方重新出題）'
+                : '這一科的題目今天都已進入錯題冷卻，請明天再來挑戰！'}
             </div>
           `}
         `;
@@ -2264,6 +2310,8 @@
           questions.forEach((item, idx) => {
             const cards = panel.querySelectorAll('.subj-feedback');
             const fb = cards[idx] || null;
+            const explainText = item.explain || item.exp || item.explanation || '';
+
             if (isHandwritingQuestion(item)) {
               const card = panel.querySelector(`.hw-q-card[data-qidx="${idx}"]`);
               const judge = card?.dataset.hwJudge || '';
@@ -2274,8 +2322,8 @@
                   fb.style.display = 'block';
                   fb.style.color = '#5b5378';
                   fb.textContent = useMathG9Rule
-                    ? `⏺️ 未作答（不加也不扣）｜正解：${ansDisplay}｜${item.explain || ''}`
-                    : `⏺️ 未作答｜正解：${ansDisplay}｜${item.explain || ''}`;
+                    ? `⏺️ 未作答（不加也不扣）｜正解：${ansDisplay}｜${explainText}`
+                    : `⏺️ 未作答｜正解：${ansDisplay}｜${explainText}`;
                 }
                 return;
               }
@@ -2285,7 +2333,7 @@
                   correctCount += 1;
                   clearedNow.add(String(item.id));
                   fb.style.color = '#2b9348';
-                  fb.textContent = `✅ 手寫自評正確（已抽除，不再重複）！正解：${ansDisplay}｜${item.explain || ''}`;
+                  fb.textContent = `✅ 手寫自評正確（已抽除，不再重複）！正解：${ansDisplay}｜${explainText}`;
                 } else {
                   wrongCount += 1;
                   newlyWrongIds.push(`subj:${item.id}`);
@@ -2296,23 +2344,70 @@
                     q: item.q,
                     opts: item.opts,
                     ansText: ansDisplay,
-                    explain: item.explain || ''
+                    explain: explainText
                   });
                   fb.style.color = '#d9485f';
-                  fb.textContent = `❌ 手寫自評未通過（今日鎖定）｜正解：${ansDisplay}｜${item.explain || ''}`;
+                  fb.textContent = `❌ 手寫自評未通過（今日鎖定）｜正解：${ansDisplay}｜${explainText}`;
+                }
+              }
+              return;
+            }
+
+            const isTF = isTrueFalseQuestion(item);
+            const isCmp = isCompareQuestion(item);
+            const isFill = isFillTextQuestion(item);
+            const optsList = Array.isArray(item.opts) && item.opts.length
+              ? item.opts
+              : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : (isCmp ? ['>', '=', '<'] : [])));
+            const qText = item.q || item.question || '';
+
+            if (isFill) {
+              const textInput = panel.querySelector(`input[data-subj-text="${idx}"]`);
+              const userText = textInput ? textInput.value.trim() : '';
+              const expectedText = String(item.answer ?? item.ansText ?? item.ans ?? '').trim();
+
+              if (!userText) {
+                unansweredCount += 1;
+                if (fb) {
+                  fb.style.display = 'block';
+                  fb.style.color = '#5b5378';
+                  fb.textContent = useMathG9Rule
+                    ? `⏺️ 未作答（不加也不扣）｜正解：${expectedText}｜解析：${explainText}`
+                    : `⏺️ 未作答｜正解：${expectedText}｜解析：${explainText}`;
+                }
+                return;
+              }
+
+              const isCorrect = expectedText !== '' && normalizeLooseAnswer(userText) === normalizeLooseAnswer(expectedText);
+              if (fb) fb.style.display = 'block';
+              if (isCorrect) {
+                correctCount += 1;
+                clearedNow.add(String(item.id));
+                if (fb) {
+                  fb.style.color = '#2b9348';
+                  fb.textContent = `✅ 答對了（已抽除，不再重複）！解析：${explainText}`;
+                }
+              } else {
+                wrongCount += 1;
+                newlyWrongIds.push(`subj:${item.id}`);
+                newlyWrongEntries.push({
+                  key: `subj:${item.id}`,
+                  subject: meta.label,
+                  topic: item.topic || '綜合',
+                  q: qText,
+                  opts: optsList,
+                  ansText: expectedText,
+                  explain: explainText
+                });
+                if (fb) {
+                  fb.style.color = '#d9485f';
+                  fb.textContent = `❌ 答錯了（今日鎖定）｜你的答案：「${userText}」｜正解：${expectedText}。解析：${explainText}`;
                 }
               }
               return;
             }
 
             const checked = panel.querySelector(`input[name="subj_q_${idx}"]:checked`);
-            const isTF = item.type === 'true_false';
-            const optsList = Array.isArray(item.opts) && item.opts.length
-              ? item.opts
-              : (Array.isArray(item.options) ? item.options : (isTF ? ['是', '非'] : []));
-            const qText = item.q || item.question || '';
-            const explainText = item.explain || item.exp || item.explanation || '';
-
             if (!checked) {
               unansweredCount += 1;
               if (fb) {
@@ -2321,9 +2416,11 @@
                 const expectedIdx = resolveChoiceAnswerIndex(item, optsList);
                 const expectedLabel = isTF
                   ? resolveTrueFalseAnswer(item)
-                  : (expectedIdx >= 0 && optsList[expectedIdx] !== undefined
-                    ? `${['A', 'B', 'C', 'D'][expectedIdx] || (expectedIdx + 1)}. ${optsList[expectedIdx]}`
-                    : (item.answer || ''));
+                  : (isCmp
+                    ? String(item.answer ?? item.ans ?? '')
+                    : (expectedIdx >= 0 && optsList[expectedIdx] !== undefined
+                      ? `${['A', 'B', 'C', 'D'][expectedIdx] || (expectedIdx + 1)}. ${optsList[expectedIdx]}`
+                      : (item.answer || '')));
                 fb.textContent = useMathG9Rule
                   ? `⏺️ 未作答（不加也不扣）｜正解為 ${expectedLabel}。解析：${explainText}`
                   : `⏺️ 未作答｜正解為 ${expectedLabel}。解析：${explainText}`;
@@ -2339,6 +2436,11 @@
               const expectedTF = resolveTrueFalseAnswer(item);
               correctLabel = expectedTF;
               isCorrect = pickedTF === expectedTF;
+            } else if (isCmp) {
+              const pickedSym = checked.value;
+              const expectedSym = String(item.answer ?? item.ans ?? '').trim();
+              correctLabel = expectedSym;
+              isCorrect = normalizeLooseAnswer(pickedSym) === normalizeLooseAnswer(expectedSym);
             } else {
               const picked = Number(checked.value);
               const expectedIdx = resolveChoiceAnswerIndex(item, optsList);
@@ -3329,7 +3431,7 @@
           { profile: 'sis', subject: 'social', url: 'data/jhs9_social.json' },
           { profile: 'bro', subject: 'chinese', url: 'data/e4_chinese.json' },
           { profile: 'bro', subject: 'english', url: 'data/e4_english.json' },
-          { profile: 'bro', subject: 'math', url: 'data/e4_math.json' },
+          { profile: 'bro', subject: 'math', url: 'data/e4_math_2.json' },
           { profile: 'bro', subject: 'science', url: 'data/e4_science.json' },
           { profile: 'bro', subject: 'social', url: 'data/e4_social.json' }
         ];
@@ -3353,14 +3455,23 @@
                   if (!it) return;
                   const id = it.id || `${profile}_${subject}_${idx}`;
                   if (existIds.has(id)) return;
+                  const qText = String(it.q ?? it.question ?? '').trim();
+
+                  if (profile === 'bro' && subject === 'math') {
+                    if (/練習\s*#\d+/.test(qText)) return;
+                    if (/^\s*\d+\s*[×x*]\s*\d+\s*=\s*\?\s*$/i.test(qText)) return;
+                  }
+
                   const optsNorm = Array.isArray(it.opts)
                     ? it.opts
-                    : (Array.isArray(it.options) ? it.options : (it.type === 'true_false' ? ['是', '非'] : []));
+                    : (Array.isArray(it.options)
+                      ? it.options
+                      : (isTrueFalseQuestion(it) ? ['是', '非'] : (isCompareQuestion(it) ? ['>', '=', '<'] : [])));
                   const ansNorm = resolveChoiceAnswerIndex(it, optsNorm);
                   normalizedList.push({
                     ...it,
                     id,
-                    q: it.q ?? it.question ?? '',
+                    q: qText,
                     opts: optsNorm,
                     ans: ansNorm,
                     explain: it.explain ?? it.exp ?? it.explanation ?? ''
