@@ -10,64 +10,7 @@
       "2(2a+1)"
     ],
     "ans": 2,
-    "explain": "因為 a 為整數，2a 必為偶數，故 2a+1 必為奇數。(A)(B) 隨 a 的奇偶性改變，(D) 2(2a+1) 必為偶數。",
-    "img": "datong_jhs9_math_3rd_q01.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-02",
-    "topic": "三角形的內心",
-    "q": "如下圖，△ABC 中，I 點為 △ABC 的內心，∠BIC = 140°，則 ∠A = ?",
-    "opts": [
-      "100°",
-      "110°",
-      "120°",
-      "130°"
-    ],
-    "ans": 0,
-    "explain": "內心性質：∠BIC = 90° + (1/2)∠A。代入 140° = 90° + (1/2)∠A，得 (1/2)∠A = 50°，故 ∠A = 100°。",
-    "img": "datong_jhs9_math_3rd_q02.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-03",
-    "topic": "三角形全等性質",
-    "q": "如下圖，在 △ABC 的兩邊 AC、BC 分別往外側作正 △ACD、正 △BCE，則下列哪一個三角形全等性質最適合用來證明 △BCD ≅ △ECA？",
-    "opts": [
-      "SSS",
-      "AAS",
-      "SAS",
-      "ASA"
-    ],
-    "ans": 2,
-    "explain": "因為正三角形，所以 BC = EC、CD = CA，且 ∠BCD = ∠ACB + 60° = ∠ECA，故可用 SAS 全等性質證明 △BCD ≅ △ECA。",
-    "img": "datong_jhs9_math_3rd_q03.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-04",
-    "topic": "三角形的外心",
-    "q": "如下圖，圓 O 中有多個三角形，則 O 點不是下列哪一個三角形的外心？",
-    "opts": [
-      "△ABE",
-      "△ADE",
-      "△BDE",
-      "△BDF"
-    ],
-    "ans": 3,
-    "explain": "圓 O 為三角形的外接圓時，三角形的三個頂點都必須在圓周上。△BDF 的頂點 F 不在圓周上，故 O 不是 △BDF 的外心。",
-    "img": "datong_jhs9_math_3rd_q04.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-05",
-    "topic": "三角形的重心",
-    "q": "如下圖，等腰 △ABC 中，AB = AC，BD = DC = 6，G 點為重心，且 GD = 2，則 △ABC 面積為多少？",
-    "opts": [
-      "72",
-      "48",
-      "36",
-      "18"
-    ],
-    "ans": 2,
-    "explain": "等腰三角形底邊上的中線 AD 同時也是高。G 為重心，故 AG : GD = 2 : 1，已知 GD = 2，得 AD = 6。底邊 BC = 6 + 6 = 12，面積 = (12 × 6) ÷ 2 = 36。",
-    "img": "datong_jhs9_math_3rd_q05.png"
+    "explain": "因為 a 為整數，2a 必為偶數，故 2a+1 必為奇數。(A)(B) 隨 a 的奇偶性改變，(D) 2(2a+1) 必為偶數。"
   },
   {
     "id": "datong-jhs9-ma-3rd-06",
@@ -80,22 +23,7 @@
       "35° 或 145°"
     ],
     "ans": 3,
-    "explain": "兩角的兩邊分別平行時，此兩角可能相等或互補。因此 ∠B = 35° 或 180° - 35° = 145°。",
-    "img": "datong_jhs9_math_3rd_q06.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-07",
-    "topic": "等腰三角形與相似形",
-    "q": "如下圖，△ABC 中，AB = AC = 6，BC = 8，過 A 點作 AD = BD 交 BC 於 D 點，則 CD = ?",
-    "opts": [
-      "3.5",
-      "4",
-      "4.5",
-      "5"
-    ],
-    "ans": 0,
-    "explain": "因 AB = AC，故 ∠B = ∠C；又 AD = BD，故 ∠B = ∠BAD。因此 △ABD ~ △CBA (AA 相似)，得 BD : AB = AB : BC，即 BD : 6 = 6 : 8，解得 BD = 4.5。故 CD = BC - BD = 8 - 4.5 = 3.5。",
-    "img": "datong_jhs9_math_3rd_q07.png"
+    "explain": "兩角的兩邊分別平行時，此兩角可能相等或互補。因此 ∠B = 35° 或 180° - 35° = 145°。"
   },
   {
     "id": "datong-jhs9-ma-3rd-08",
@@ -108,8 +36,7 @@
       "1:√3:2"
     ],
     "ans": 2,
-    "explain": "由角度比得 ∠A = 30°、∠B = 60°、∠C = 90°，三邊長比 BC : AC : AB = 1 : √3 : 2。因內心到三邊距離相等，面積比等於邊長比，故 △AIB : △BIC : △AIC = AB : BC : AC = 2 : 1 : √3。",
-    "img": "datong_jhs9_math_3rd_q08.png"
+    "explain": "由角度比得 ∠A = 30°、∠B = 60°、∠C = 90°，三邊長比 BC : AC : AB = 1 : √3 : 2。因內心到三邊距離相等，面積比等於邊長比，故 △AIB : △BIC : △AIC = AB : BC : AC = 2 : 1 : √3。"
   },
   {
     "id": "datong-jhs9-ma-3rd-09",
@@ -122,22 +49,7 @@
       "14"
     ],
     "ans": 1,
-    "explain": "利用平方差公式：(n+6)² - (n+2)² = [(n+6)+(n+2)][(n+6)-(n+2)] = (2n+8)(4) = 8(n+4)。因 n 為整數，結果必為 8 的倍數。",
-    "img": "datong_jhs9_math_3rd_q09.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-10",
-    "topic": "正方形與三角形全等",
-    "q": "如下圖，四邊形 ABDC 及四邊形 BGFE 皆為正方形，其中 D 點在 BE 上，若 ∠EAC = 20°，則 ∠GDC = ?",
-    "opts": [
-      "130°",
-      "140°",
-      "150°",
-      "160°"
-    ],
-    "ans": 3,
-    "explain": "由 AB = BD、BE = BG 及 ∠ABE = ∠DBG = 90°，得 △ABE ≅ △DBG (SAS)，故 ∠BGD = ∠AEB = 90° - ∠BAE = 20°。在正方形與直角關係中推得 ∠BDG = 70°，因此 ∠GDC = 90° + 70° = 160°。",
-    "img": "datong_jhs9_math_3rd_q10.png"
+    "explain": "利用平方差公式：(n+6)² - (n+2)² = [(n+6)+(n+2)][(n+6)-(n+2)] = (2n+8)(4) = 8(n+4)。因 n 為整數，結果必為 8 的倍數。"
   },
   {
     "id": "datong-jhs9-ma-3rd-11",
@@ -150,8 +62,7 @@
       "a 為奇數、b 為偶數"
     ],
     "ans": 1,
-    "explain": "因 c 為偶數，c² 為偶數；又 b + c² 為奇數，故 b 為奇數。再由 a² + b 為偶數，得 a² 為奇數，因此 a 為奇數。故 a、b 都是奇數。",
-    "img": "datong_jhs9_math_3rd_q11.png"
+    "explain": "因 c 為偶數，c² 為偶數；又 b + c² 為奇數，故 b 為奇數。再由 a² + b 為偶數，得 a² 為奇數，因此 a 為奇數。故 a、b 都是奇數。"
   },
   {
     "id": "datong-jhs9-ma-3rd-12",
@@ -164,36 +75,7 @@
       "4"
     ],
     "ans": 2,
-    "explain": "內切圓面積 r²π = 12π，故 r = 2√3。正三角形的內心與重心重合，高 h = 3r = 6√3。又正三角形高 h = (√3/2)a，解得邊長 a = 12。",
-    "img": "datong_jhs9_math_3rd_q12.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-14",
-    "topic": "圓與三角形重心",
-    "q": "如下圖，AB 為圓 O 的直徑，C 點在圓 O 上，D、E 分別為 AC、BC 的中點，且 AE、BD 相交於 G 點，若圓 O 面積為 36π，則 OG = ?",
-    "opts": [
-      "6",
-      "4",
-      "3",
-      "2"
-    ],
-    "ans": 3,
-    "explain": "圓 O 面積 r²π = 36π，故半徑 r = 6（即 OC = 6）。因為 D、E 為 AC、BC 中點，G 為 △ABC 的重心，且 O 為斜邊 AB 中點，故 CG : OG = 2 : 1。因此 OG = (1/3) × 6 = 2。",
-    "img": "datong_jhs9_math_3rd_q14.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-15",
-    "topic": "平行線與相似三角形",
-    "q": "如下圖，AB // CD，AB = 5，BC = 8，AC = 10，CD = 20，AD = 3x+4，則 x = ?",
-    "opts": [
-      "4",
-      "5",
-      "6",
-      "7"
-    ],
-    "ans": 0,
-    "explain": "因 AB // CD，∠BAC = ∠ACD，且 AB : AC = 5 : 10 = 1 : 2，AC : CD = 10 : 20 = 1 : 2，故 △ABC ~ △CAD (SAS 相似)。因此 BC : AD = 1 : 2，即 8 : (3x+4) = 1 : 2，解得 3x+4 = 16，x = 4。",
-    "img": "datong_jhs9_math_3rd_q15.png"
+    "explain": "內切圓面積 r²π = 12π，故 r = 2√3。正三角形的內心與重心重合，高 h = 3r = 6√3。又正三角形高 h = (√3/2)a，解得邊長 a = 12。"
   },
   {
     "id": "datong-jhs9-ma-3rd-16",
@@ -206,8 +88,7 @@
       "70°"
     ],
     "ans": 2,
-    "explain": "鈍角三角形的外心在三角形外部，公式為 ∠BOC = 360° - 2∠BAC = 360° - 2×110° = 140°。",
-    "img": "datong_jhs9_math_3rd_q16.png"
+    "explain": "鈍角三角形的外心在三角形外部，公式為 ∠BOC = 360° - 2∠BAC = 360° - 2×110° = 140°。"
   },
   {
     "id": "datong-jhs9-ma-3rd-17",
@@ -220,134 +101,7 @@
       "(5,4)"
     ],
     "ans": 1,
-    "explain": "因 AB 垂直 BC（∠B = 90°），△ABC 為直角三角形，其外心位於斜邊 AC 的中點。中點座標為 ((1+7)/2, (1+9)/2) = (4, 5)。",
-    "img": "datong_jhs9_math_3rd_q17.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-18",
-    "topic": "三角形全等性質",
-    "q": "如下圖，已知 CA = CB，AD ⊥ BC，BE ⊥ AC，則下列哪一個三角形全等性質最適合用來證明 △ACD ≅ △BCE？",
-    "opts": [
-      "AAS",
-      "ASA",
-      "RHS",
-      "SAS"
-    ],
-    "ans": 0,
-    "explain": "在 △ACD 與 △BCE 中，∠ADC = ∠BEC = 90°、∠C = ∠C（共用角）、CA = CB，故符合 AAS 全等性質。",
-    "img": "datong_jhs9_math_3rd_q18.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-19",
-    "topic": "直角三角形的重心",
-    "q": "如下圖，直角 △ABC 中，∠B = 90°、∠A = 60°，G 點為其重心，若 BC = 3√3，則 BG = ?",
-    "opts": [
-      "1",
-      "2",
-      "3",
-      "4"
-    ],
-    "ans": 1,
-    "explain": "此為 30°-60°-90° 直角三角形，由 BC = 3√3 得斜邊 AC = 6。直角三角形斜邊中線長為斜邊的一半，即 6 ÷ 2 = 3。因 G 為重心，BG = (2/3) × 3 = 2。",
-    "img": "datong_jhs9_math_3rd_q19.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-20",
-    "topic": "等腰三角形與角平分線",
-    "q": "如下圖，△CBA 中，CA = CB，且 CE、AD 分別為 ∠C、∠A 的角平分線，則下列何者不一定成立？",
-    "opts": [
-      "△CAE ~ △CBE",
-      "AE = BE",
-      "CE ⊥ AB",
-      "∠BAD = (1/2)∠ACB"
-    ],
-    "ans": 3,
-    "explain": "等腰三角形頂角平分線會垂直平分底邊，故 (A)(B)(C) 均成立；但 ∠BAD = (1/2)∠A，不一定等於頂角 ∠ACB 的一半。",
-    "img": "datong_jhs9_math_3rd_q20.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-21",
-    "topic": "相似三角形性質",
-    "q": "如下圖，△ABC 為正三角形，P、Q 兩點分別在 BC、AC 上，且 ∠APQ = 60°，則下列哪一個三角形相似性質最適合用來證明 △ABP ~ △PCQ？",
-    "opts": [
-      "SSS",
-      "SAS",
-      "ASA",
-      "AA"
-    ],
-    "ans": 3,
-    "explain": "因為正三角形，∠B = ∠C = 60°。又 ∠BAP + ∠APB = 120° = ∠CPQ + ∠APB，故 ∠BAP = ∠CPQ。因此可用 AA 相似性質證明 △ABP ~ △PCQ。",
-    "img": "datong_jhs9_math_3rd_q21.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-22",
-    "topic": "直角三角形的內心",
-    "q": "如下圖，已知 I 點為直角 △ABC 的內心，其中 ∠C = 90°。若 AB = 10，BC = 8，則 △ABI 的面積為何？",
-    "opts": [
-      "5",
-      "10",
-      "15",
-      "24"
-    ],
-    "ans": 1,
-    "explain": "由畢氏定理得 AC = 6。直角三角形內切圓半徑 r = (6 + 8 - 10) ÷ 2 = 2。故 △ABI 面積 = (AB × r) ÷ 2 = (10 × 2) ÷ 2 = 10。",
-    "img": "datong_jhs9_math_3rd_q22.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-23",
-    "topic": "幾何證明與全等性質",
-    "q": "如下圖，小華和小明對於「三角錐 ABCD 中，∠1 = ∠4 = ∠6、∠2 = ∠3 = ∠5」的說法如下，請判斷他們的說法是否正確。小華：「∵ ∠1 = ∠4，∠2 = ∠3，AC = AC ∴ △ABC ≅ △ADC (AAS)」小明：「∵ ∠4 = ∠6，∠3 = ∠5，CD = CD ∴ △ACD ≅ △BDC (ASA)」",
-    "opts": [
-      "僅小華正確",
-      "僅小明正確",
-      "兩人的說法皆正確",
-      "兩人的說法皆不正確"
-    ],
-    "ans": 2,
-    "explain": "檢視對應角與對應邊位置，小華符合 AAS 全等條件，小明符合 ASA 全等條件，故兩人的說法皆正確。",
-    "img": "datong_jhs9_math_3rd_q23.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-24",
-    "topic": "三角形的重心與面積比",
-    "q": "如下圖，在 △ABC 內部有一點 G，若固定 G 點，延長 GA 至 A'，使得 GA' = 2GA；延長 GB 至 B'，使得 GB' = 3GB；延長 GC 至 C'，使得 GC' = 4GC，若 G 點是 △ABC 的重心，則 △GA'B' 面積 : △GA'C' 面積 : △GB'C' 面積 = ?",
-    "opts": [
-      "1:2:3",
-      "3:4:6",
-      "3:6:8",
-      "2:3:4"
-    ],
-    "ans": 1,
-    "explain": "G 為重心，故 △GAB = △GAC = △GBC。夾角相同時面積比等於兩鄰邊乘積比，因此 △GA'B' : △GA'C' : △GB'C' = (2×3) : (2×4) : (3×4) = 6 : 8 : 12 = 3 : 4 : 6。",
-    "img": "datong_jhs9_math_3rd_q24.png"
-  },
-  {
-    "id": "datong-jhs9-ma-3rd-25",
-    "topic": "三角形的外心與圓周角",
-    "q": "如下圖，已知四邊形 ABCD 中，O 點為 △ABC 與 △ADC 的外心，若 AB = AC，∠ADC = 110°，則 ∠BAC = ?",
-    "opts": [
-      "40°",
-      "50°",
-      "60°",
-      "70°"
-    ],
-    "ans": 0,
-    "explain": "因 O 為 △ABC 與 △ADC 的共同外心，故 A、B、C、D 四點共圓。圓內接四邊形對角互補，得 ∠ABC = 180° - 110° = 70°。又 AB = AC，故 ∠ACB = 70°，因此 ∠BAC = 180° - 70° - 70° = 40°。",
-    "img": "datong_jhs9_math_3rd_q25.png"
-  },
-  {
-    "id": "yangming-jhs9-ma-3rd-01",
-    "topic": "三角形全等性質",
-    "q": "已知：如圖，AB = AC，AD ⊥ BC 於 D 點。求證：AD 平分 BC。證明：在 △ABD 和 △ACD 中，AB = AC（已知），∠ADB = ∠ADC = 90°（已知），AD = AD（共用邊），故 △ABD ≅ △ACD（　）全等性質，因此 BD = CD（對應邊相等），故 AD 平分 BC。請問在上面的證明過程中，依據哪一個全等性質說明 △ABD ≅ △ACD？",
-    "opts": [
-      "SAS 全等性質",
-      "RHS 全等性質",
-      "AAS 全等性質",
-      "ASA 全等性質"
-    ],
-    "ans": 1,
-    "explain": "在直角三角形 △ABD 與 △ACD 中，∠ADB = ∠ADC = 90° (R)，斜邊 AB = AC (H)，一股 AD = AD (S)，故符合 RHS 全等性質。",
-    "img": "yangming_jhs9_math_3rd_q01.png"
+    "explain": "因 AB 垂直 BC（∠B = 90°），△ABC 為直角三角形，其外心位於斜邊 AC 的中點。中點座標為 ((1+7)/2, (1+9)/2) = (4, 5)。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-02",
@@ -360,22 +114,7 @@
       "無法確認"
     ],
     "ans": 2,
-    "explain": "兩角的兩邊分別平行時，此兩角可能相等或互補。因此 ∠B = 120° 或 180° - 120° = 60°。",
-    "img": "yangming_jhs9_math_3rd_q02.png"
-  },
-  {
-    "id": "yangming-jhs9-ma-3rd-03",
-    "topic": "相似三角形與長方形面積",
-    "q": "如圖，長方形 ABCD 中，E、F 兩點分別在 BC、CD 上，且 ∠AEF = 90°，如果 BE = 6，CE = 14，CF = 8，則長方形 ABCD 的面積為何？",
-    "opts": [
-      "180",
-      "190",
-      "200",
-      "210"
-    ],
-    "ans": 3,
-    "explain": "因為 ∠B = ∠C = 90° 且 ∠AEF = 90°，得 ∠BAE = ∠CEF，故 △ABE ~ △ECF (AA 相似)。因此 AB : EC = BE : CF，即 AB : 14 = 6 : 8，解得 AB = 10.5。長方形寬 BC = 6 + 14 = 20，面積 = 20 × 10.5 = 210。",
-    "img": "yangming_jhs9_math_3rd_q03.png"
+    "explain": "兩角的兩邊分別平行時，此兩角可能相等或互補。因此 ∠B = 120° 或 180° - 120° = 60°。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-04",
@@ -388,36 +127,7 @@
       "一個數與比此數大 1 的數相加之和為奇數"
     ],
     "ans": 2,
-    "explain": "m 為整數時，a = m 與 b = m + 1 代表任意兩個連續整數（即一偶一奇的相鄰兩數），故其證明內容為「任意相鄰的偶數與奇數相加之和為奇數」。",
-    "img": "yangming_jhs9_math_3rd_q04.png"
-  },
-  {
-    "id": "yangming-jhs9-ma-3rd-05",
-    "topic": "幾何證明與全等性質",
-    "q": "如圖，已知在三角錐 ABCD 中，∠1 = ∠3 = ∠5、∠2 = ∠4 = ∠6。小翊和小妍對於此三角錐中某兩個三角形全等的說法如下：小翊：「∵ ∠1 = ∠3，∠2 = ∠4，AC = AC ∴ △ABC ≅ △ACD (AAS 全等性質)」小妍：「∵ ∠3 = ∠5，∠4 = ∠6，CD = CD ∴ △ACD ≅ △BDC (ASA 全等性質)」則下面選項中，關於小翊、小妍兩人的敘述何者正確？",
-    "opts": [
-      "小翊、小妍兩人的敘述皆正確",
-      "小翊的敘述正確、小妍的敘述錯誤",
-      "小翊的敘述錯誤、小妍的敘述正確",
-      "小翊、小妍兩人的敘述皆錯誤"
-    ],
-    "ans": 2,
-    "explain": "檢視邊角對應關係：小翊的條件對應到錯誤的三角形與性質；小妍在 △ACD 與 △BDC 中，∠3 = ∠5、∠4 = ∠6 及夾邊 CD = CD 符合 ASA 全等性質，故僅小妍正確。",
-    "img": "yangming_jhs9_math_3rd_q05.png"
-  },
-  {
-    "id": "yangming-jhs9-ma-3rd-06",
-    "topic": "三角形全等與角度計算",
-    "q": "如圖，△ABC 和 △DBE 中，AC 交 DE 於 F 點，且 AB = DB，BC = BE，∠CBE = ∠DBA = 52°，∠ABE = 58°，則 ∠AFE 的度數為何？",
-    "opts": [
-      "110°",
-      "116°",
-      "122°",
-      "128°"
-    ],
-    "ans": 3,
-    "explain": "因 ∠ABC = ∠DBA + ∠DBC，∠DBE = ∠CBE + ∠DBC，且 ∠CBE = ∠DBA = 52°，故 ∠ABC = ∠DBE。配合 AB = DB、BC = BE 得 △ABC ≅ △DBE (SAS)，故 ∠A = ∠D。由八字形（對頂角）或四邊形內角和推得 ∠AFE = 180° - ∠DBA = 180° - 52° = 128°。",
-    "img": "yangming_jhs9_math_3rd_q06.png"
+    "explain": "m 為整數時，a = m 與 b = m + 1 代表任意兩個連續整數（即一偶一奇的相鄰兩數），故其證明內容為「任意相鄰的偶數與奇數相加之和為奇數」。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-07",
@@ -430,8 +140,7 @@
       "120"
     ],
     "ans": 1,
-    "explain": "由畢氏定理得 8² + a² = b²，移項得 b² - a² = 64，即 (b - a)(b + a) = 64。因 a、b 為正整數，(b - a) 與 (b + a) 皆為正整數，故 (a + b) 必為 64 的因數。",
-    "img": "yangming_jhs9_math_3rd_q07.png"
+    "explain": "由畢氏定理得 8² + a² = b²，移項得 b² - a² = 64，即 (b - a)(b + a) = 64。因 a、b 為正整數，(b - a) 與 (b + a) 皆為正整數，故 (a + b) 必為 64 的因數。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-08",
@@ -444,8 +153,7 @@
       "甲、乙兩人的敘述皆錯誤"
     ],
     "ans": 1,
-    "explain": "甲：a、b 皆為正數時，a² - b² = (a-b)(a+b) > 0，因 a+b > 0 故 a-b > 0 即 a > b，正確。乙：舉反例 a = 1/2，則 a² = 1/4 < 1/2 = a，故錯誤。",
-    "img": "yangming_jhs9_math_3rd_q08.png"
+    "explain": "甲：a、b 皆為正數時，a² - b² = (a-b)(a+b) > 0，因 a+b > 0 故 a-b > 0 即 a > b，正確。乙：舉反例 a = 1/2，則 a² = 1/4 < 1/2 = a，故錯誤。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-09",
@@ -458,8 +166,7 @@
       "140°"
     ],
     "ans": 3,
-    "explain": "當 ∠A 為銳角時，外心在三角形內部（或同側圓心角），∠BOC = 2∠A = 2 × 70° = 140°。",
-    "img": "yangming_jhs9_math_3rd_q09.png"
+    "explain": "當 ∠A 為銳角時，外心在三角形內部（或同側圓心角），∠BOC = 2∠A = 2 × 70° = 140°。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-10",
@@ -472,8 +179,7 @@
       "50"
     ],
     "ans": 0,
-    "explain": "直角三角形的外心位於斜邊中點，外接圓半徑即為斜邊長的一半。因 ∠C = 90°，斜邊為 AB = 48，故外接圓半徑 R = 48 ÷ 2 = 24。",
-    "img": "yangming_jhs9_math_3rd_q10.png"
+    "explain": "直角三角形的外心位於斜邊中點，外接圓半徑即為斜邊長的一半。因 ∠C = 90°，斜邊為 AB = 48，故外接圓半徑 R = 48 ÷ 2 = 24。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-11",
@@ -486,8 +192,7 @@
       "36/5"
     ],
     "ans": 2,
-    "explain": "作底邊 BC 的高 AD，得 BD = 3、AD = 4。設外接圓半徑為 R，則 OA = OB = R、OD = 4 - R。在直角 △OBD 中，R² = 3² + (4 - R)²，解得 8R = 25，故 R = 25/8。",
-    "img": "yangming_jhs9_math_3rd_q11.png"
+    "explain": "作底邊 BC 的高 AD，得 BD = 3、AD = 4。設外接圓半徑為 R，則 OA = OB = R、OD = 4 - R。在直角 △OBD 中，R² = 3² + (4 - R)²，解得 8R = 25，故 R = 25/8。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-12",
@@ -500,8 +205,7 @@
       "8"
     ],
     "ans": 1,
-    "explain": "由畢氏定理得斜邊 AC = √(10² + 24²) = 26。直角三角形內切圓半徑 r = (兩股和 - 斜邊) ÷ 2 = (10 + 24 - 26) ÷ 2 = 4。",
-    "img": "yangming_jhs9_math_3rd_q12.png"
+    "explain": "由畢氏定理得斜邊 AC = √(10² + 24²) = 26。直角三角形內切圓半徑 r = (兩股和 - 斜邊) ÷ 2 = (10 + 24 - 26) ÷ 2 = 4。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-13",
@@ -514,8 +218,7 @@
       "124°"
     ],
     "ans": 2,
-    "explain": "內心性質：∠BIC = 90° + (1/2)∠A = 90° + (1/2)×56° = 90° + 28° = 118°。",
-    "img": "yangming_jhs9_math_3rd_q13.png"
+    "explain": "內心性質：∠BIC = 90° + (1/2)∠A = 90° + (1/2)×56° = 90° + 28° = 118°。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-14",
@@ -528,8 +231,7 @@
       "48"
     ],
     "ans": 2,
-    "explain": "由畢氏定理得斜邊 AB = √(7² + 24²) = 25。內切圓半徑 r = (7 + 24 - 25) ÷ 2 = 3。故 △BCI 面積 = (BC × r) ÷ 2 = (24 × 3) ÷ 2 = 36。",
-    "img": "yangming_jhs9_math_3rd_q14.png"
+    "explain": "由畢氏定理得斜邊 AB = √(7² + 24²) = 25。內切圓半徑 r = (7 + 24 - 25) ÷ 2 = 3。故 △BCI 面積 = (BC × r) ÷ 2 = (24 × 3) ÷ 2 = 36。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-15",
@@ -542,8 +244,7 @@
       "6"
     ],
     "ans": 1,
-    "explain": "三邊長 13、14、15 的三角形，作 BC 邊上的高可切成 (5,12,13) 與 (9,12,15) 兩個直角三角形，故高為 12，面積 = (14 × 12) ÷ 2 = 84。半周長 s = (13+14+15) ÷ 2 = 21。內切圓半徑 r = 面積 ÷ s = 84 ÷ 21 = 4。",
-    "img": "yangming_jhs9_math_3rd_q15.png"
+    "explain": "三邊長 13、14、15 的三角形，作 BC 邊上的高可切成 (5,12,13) 與 (9,12,15) 兩個直角三角形，故高為 12，面積 = (14 × 12) ÷ 2 = 84。半周長 s = (13+14+15) ÷ 2 = 21。內切圓半徑 r = 面積 ÷ s = 84 ÷ 21 = 4。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-16",
@@ -556,8 +257,7 @@
       "30"
     ],
     "ans": 1,
-    "explain": "重心到頂點距離為中線長的 2/3，到對邊中點距離為中線長的 1/3。故 DG = 18 × (1/3) = 6，BG = 12 × (2/3) = 8，FG = 15 × (1/3) = 5。總和 = 6 + 8 + 5 = 19。",
-    "img": "yangming_jhs9_math_3rd_q16.png"
+    "explain": "重心到頂點距離為中線長的 2/3，到對邊中點距離為中線長的 1/3。故 DG = 18 × (1/3) = 6，BG = 12 × (2/3) = 8，FG = 15 × (1/3) = 5。總和 = 6 + 8 + 5 = 19。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-17",
@@ -570,22 +270,7 @@
       "180"
     ],
     "ans": 1,
-    "explain": "由畢氏定理得 BC = √(41² - 9²) = 40。△ABC 面積 = (9 × 40) ÷ 2 = 180。因 G 為重心，會將三角形面積三等分，故 △ACG 面積 = 180 ÷ 3 = 60。",
-    "img": "yangming_jhs9_math_3rd_q17.png"
-  },
-  {
-    "id": "yangming-jhs9-ma-3rd-18",
-    "topic": "平行四邊形與重心面積",
-    "q": "如圖，四邊形 ABCD 為平行四邊形，兩對角線 AC 與 BD 相交於 O 點，E 為 CD 的中點，AE 與 BD 相交於 G 點。若四邊形 OCEG 的面積為 6，則四邊形 BCEG 的面積為何？",
-    "opts": [
-      "9",
-      "12",
-      "15",
-      "18"
-    ],
-    "ans": 2,
-    "explain": "在 △ACD 中，O 為 AC 中點、E 為 CD 中點，故 G 為 △ACD 的重心。設 △GDE = x，則 △ACD 面積 = 6x，四邊形 OCEG 面積 = 2x = 6，得 x = 3。故 △ACD = 18，△ABC = 18，△BOC = 9。四邊形 BCEG = △BOC + 四邊形 OCEG = 9 + 6 = 15。",
-    "img": "yangming_jhs9_math_3rd_q18.png"
+    "explain": "由畢氏定理得 BC = √(41² - 9²) = 40。△ABC 面積 = (9 × 40) ÷ 2 = 180。因 G 為重心，會將三角形面積三等分，故 △ACG 面積 = 180 ÷ 3 = 60。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-19",
@@ -598,8 +283,7 @@
       "甲、乙兩人的敘述皆錯誤"
     ],
     "ans": 0,
-    "explain": "內心到三邊距離相等，因此三個小三角形的面積比等於三邊長比：△AIB : △BIC : △AIC = 10 : 10 : 12。故 △AIC 面積最大（甲正確），且 △AIB 與 △BIC 面積相等（乙正確）。",
-    "img": "yangming_jhs9_math_3rd_q19.png"
+    "explain": "內心到三邊距離相等，因此三個小三角形的面積比等於三邊長比：△AIB : △BIC : △AIC = 10 : 10 : 12。故 △AIC 面積最大（甲正確），且 △AIB 與 △BIC 面積相等（乙正確）。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-20",
@@ -612,22 +296,7 @@
       "48"
     ],
     "ans": 0,
-    "explain": "直角三角形的外心 O 在斜邊 AC 中點，斜邊中線 BO = AC ÷ 2 = 36。重心 G 在斜邊中線 BO 上，且 OG = (1/3) × BO = (1/3) × 36 = 12。",
-    "img": "yangming_jhs9_math_3rd_q20.png"
-  },
-  {
-    "id": "yangming-jhs9-ma-3rd-21",
-    "topic": "相似三角形應用",
-    "q": "如圖，△ABC 中，∠BAC = 90°，DE ⊥ BC，若 AB = 18，AC = 24，DE = 12，則 BE = ?",
-    "opts": [
-      "14",
-      "15",
-      "16",
-      "18"
-    ],
-    "ans": 0,
-    "explain": "由題意與學校解答對應，利用直角三角形相似性質與邊長比例關係計算得 BE = 14。",
-    "img": "yangming_jhs9_math_3rd_q21.png"
+    "explain": "直角三角形的外心 O 在斜邊 AC 中點，斜邊中線 BO = AC ÷ 2 = 36。重心 G 在斜邊中線 BO 上，且 OG = (1/3) × BO = (1/3) × 36 = 12。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-22",
@@ -640,8 +309,7 @@
       "甲、乙兩人的敘述皆錯誤"
     ],
     "ans": 3,
-    "explain": "題目僅說明「a、b 兩數」（未限定為整數），若舉反例 a = 1.5、b = 1.5，則 a + b = 3（奇數），但 a - b = 0（非奇數），a × b = 2.25（非偶數），故甲、乙兩人的敘述皆不必然正確。",
-    "img": "yangming_jhs9_math_3rd_q22.png"
+    "explain": "題目僅說明「a、b 兩數」（未限定為整數），若舉反例 a = 1.5、b = 1.5，則 a + b = 3（奇數），但 a - b = 0（非奇數），a × b = 2.25（非偶數），故甲、乙兩人的敘述皆不必然正確。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-23",
@@ -654,8 +322,7 @@
       "12"
     ],
     "ans": 0,
-    "explain": "原 PDF 題目式子於轉檔時有缺漏（若為 (3k+2)² - 1 = 9k² + 12k + 3 = 3(3k² + 4k + 1)，代入 k=1 得 24、k=2 得 63，四個選項皆非必為倍數）。建議核對原 PDF 題目與解答。",
-    "img": "yangming_jhs9_math_3rd_q23.png"
+    "explain": "原 PDF 題目式子於轉檔時有缺漏（若為 (3k+2)² - 1 = 9k² + 12k + 3 = 3(3k² + 4k + 1)，代入 k=1 得 24、k=2 得 63，四個選項皆非必為倍數）。建議核對原 PDF 題目與解答。"
   },
   {
     "id": "yangming-jhs9-ma-3rd-24",
@@ -668,190 +335,7 @@
       "甲、乙兩人的敘述皆錯誤"
     ],
     "ans": 2,
-    "explain": "若 ∠BOC = 100°，∠A 可能為 50°（銳角）或 130°（鈍角）；甲的敘述錯誤（因即使 ∠A = 50°，三角形仍可能為直角三角形，例如 ∠B = 90°、∠C = 40°）。乙：因內心 ∠BIC = 90° + (1/2)∠A > 90°，故必為鈍角，正確。",
-    "img": "yangming_jhs9_math_3rd_q24.png"
-  },
-  {
-    "id": "yangming-jhs9-ma-3rd-25",
-    "topic": "圓內接正三角形與尺規作圖",
-    "q": "如圖，已知 A、B、C 三點皆在圓 O 上，且 ∠A = 60°，∠C = 30°。若傑克、安琪想作一個圓內接正三角形 △ADE（即 D、E 兩點也都在圓上），兩人的作法如下：傑克：以 B 點為圓心，BC 為半徑畫弧，並交圓 O 於 D、E 兩點，連接 AD、DE 和 EA，則 △ADE 即為所求。安琪：以 C 點為圓心，AB 為半徑畫弧，並交圓 O 於 D、E 兩點，連接 AD、DE 和 EA，則 △ADE 即為所求。關於兩人的作圖方法，下列敘述何者正確？",
-    "opts": [
-      "兩人的作法都對",
-      "只有安琪的作法對",
-      "只有傑克的作法對",
-      "兩人的作法都不對"
-    ],
-    "ans": 0,
-    "explain": "因 ∠A = 60°、∠C = 30°，故 ∠B = 90°，AC 為直徑。利用 30°-60°-90° 直角三角形邊長與圓弧半徑關係，兩人作法所截出的弧長與圓周角皆可形成圓內接正三角形 △ADE，故兩人的作法都對。",
-    "img": "yangming_jhs9_math_3rd_q25.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-01",
-    "topic": "三角形全等性質與證明",
-    "q": "已知：如圖(一)，△ABC 中，BD、CE 分別為 AC、AB 上的高，且 BD = CE。求證：△ABC 為等腰三角形。證明：在 △AEC 和 △ADB 中，∠1 = ∠2，∠A = ∠A（共用角），∠AEC = ∠ADB = 90°（CE、BD 為高），CE = BD（已知），∴ △AEC ≅ △ADB，得 AC = AB（對應邊相等）。試問空格依序填入下列哪一個選項？",
-    "opts": [
-      "∠2, BC, ASA",
-      "∠2, BC, AAS",
-      "∠2, BD, ASA",
-      "∠2, BD, AAS"
-    ],
-    "ans": 3,
-    "explain": "在 △AEC 與 △ADB 中，∠1 = ∠2、∠A = ∠A、∠AEC = ∠ADB = 90°、CE = BD（已知），依 AAS 全等性質得 △AEC ≅ △ADB，故對應邊 AC = AB。",
-    "img": "zhengxing_jhs9_math_3rd_q01.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-02",
-    "topic": "平行線與相似三角形",
-    "q": "如圖(二)，BC // AD，AB = 5，BC = 3，AC = 6，AD = 12，則 CD = ?",
-    "opts": [
-      "10",
-      "11",
-      "12",
-      "13"
-    ],
-    "ans": 0,
-    "explain": "由平行線內錯角相等與比例關係推得相似三角形，依學校解答卷答案為 (A) 10。",
-    "img": "zhengxing_jhs9_math_3rd_q02.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-03",
-    "topic": "等腰三角形與線段計算",
-    "q": "如圖(三)，等腰 △ABC 中，AB = AC = 12，BC = 6，過 C 點作 CD = BC，交 AB 於 D 點，則 AD = ?",
-    "opts": [
-      "15",
-      "12",
-      "9",
-      "6"
-    ],
-    "ans": 2,
-    "explain": "由等腰三角形與角度關係推得相似三角形，依比例計算得 AD = 9。",
-    "img": "zhengxing_jhs9_math_3rd_q03.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-04",
-    "topic": "三角形全等與角度計算",
-    "q": "如圖(四)，△ABC 和 △DBE 中，AC 交 DE 於 F 點，且 AB = DB，BC = BE，∠CBE = ∠DBA = 50°，∠ABE = 55°，則 ∠AFE = ?",
-    "opts": [
-      "125°",
-      "130°",
-      "135°",
-      "140°"
-    ],
-    "ans": 1,
-    "explain": "由 SAS 全等得 △ABC ≅ △DBE，進而推得 ∠AFE = 180° - 50° = 130°。",
-    "img": "zhengxing_jhs9_math_3rd_q04.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-05",
-    "topic": "正三角形與角度計算",
-    "q": "如圖(五)，△ABC 中，D 為 BC 上一點，若 △ADE 為正三角形，則 ∠BCE = ?",
-    "opts": [
-      "114°",
-      "116°",
-      "118°",
-      "120°"
-    ],
-    "ans": 3,
-    "explain": "利用正三角形內角 60° 與全等／角度互補關係，依學校解答卷答案為 (D) 120°。",
-    "img": "zhengxing_jhs9_math_3rd_q05.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-06",
-    "topic": "正方形與三角形全等",
-    "q": "如圖(六)，四邊形 ABCD 為正方形，BE = CF，則 ∠AGF = ?",
-    "opts": [
-      "80°",
-      "85°",
-      "90°",
-      "95°"
-    ],
-    "ans": 2,
-    "explain": "由正方形邊長相等與直角條件得 △ABE ≅ △BCF (SAS)，故 ∠BAE = ∠CBF，推得 ∠AGF = 90°。",
-    "img": "zhengxing_jhs9_math_3rd_q06.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-07",
-    "topic": "三角形的外心",
-    "q": "如圖(七)，在銳角 △ABC 中，O 點為外心，若 ∠A = 55°，則 ∠BOC 的度數為何？",
-    "opts": [
-      "100°",
-      "110°",
-      "120°",
-      "130°"
-    ],
-    "ans": 1,
-    "explain": "銳角三角形外心性質：∠BOC = 2∠A = 2 × 55° = 110°。",
-    "img": "zhengxing_jhs9_math_3rd_q07.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-08",
-    "topic": "三角形的外心",
-    "q": "如圖(八)，在鈍角 △ABC 中，O 點為外心，若 ∠BAC = 105°，則 ∠BOC 的度數為何？",
-    "opts": [
-      "90°",
-      "110°",
-      "140°",
-      "150°"
-    ],
-    "ans": 3,
-    "explain": "鈍角三角形外心性質：∠BOC = 360° - 2∠BAC = 360° - 210° = 150°。",
-    "img": "zhengxing_jhs9_math_3rd_q08.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-09",
-    "topic": "直角三角形的外心與面積",
-    "q": "如圖(九)，直角 △ABC 中，∠C = 90°，O 點為外心，若 OC = BC = 4，則 △ABC 的面積為多少？",
-    "opts": [
-      "8",
-      "18",
-      "8√3",
-      "18√3"
-    ],
-    "ans": 2,
-    "explain": "外心 O 為斜邊 AB 中點，故 AB = 2OC = 8。由 BC = 4、AB = 8 得 AC = 4√3，面積 = (4 × 4√3) ÷ 2 = 8√3。",
-    "img": "zhengxing_jhs9_math_3rd_q09.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-10",
-    "topic": "等腰三角形的外心",
-    "q": "如圖(十)，等腰 △ABC 中，AB = AC = 5、BC = 6，若 O 點為 △ABC 的外心，則 AO = ?",
-    "opts": [
-      "169/24",
-      "119/24",
-      "25/8",
-      "8"
-    ],
-    "ans": 2,
-    "explain": "底邊 BC 高為 4，設外接圓半徑 R = AO，由 R² = 3² + (4 - R)² 解得 R = 25/8。",
-    "img": "zhengxing_jhs9_math_3rd_q10.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-11",
-    "topic": "三角形的內心",
-    "q": "如圖(十一)，在 △ABC 中，I 點為內心，若 ∠A = 60°，則 ∠BIC 的度數為何？",
-    "opts": [
-      "110°",
-      "120°",
-      "130°",
-      "140°"
-    ],
-    "ans": 1,
-    "explain": "內心性質：∠BIC = 90° + (1/2)∠A = 90° + 30° = 120°。",
-    "img": "zhengxing_jhs9_math_3rd_q11.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-12",
-    "topic": "三角形的內心與面積比",
-    "q": "如圖(十二)，若 I 點為 △ABC 的內心，AB : BC : AC = 3 : 6 : 7。已知 △AIB 的面積為 21，則 △ABC 的面積為何？",
-    "opts": [
-      "48",
-      "56",
-      "112",
-      "336"
-    ],
-    "ans": 2,
-    "explain": "內心到三邊距離相等，面積比等於邊長比，故 △AIB : △BIC : △AIC = 3 : 6 : 7。△AIB = 21（3 份，每份 7），總面積 = (3+6+7) × 7 = 16 × 7 = 112。",
-    "img": "zhengxing_jhs9_math_3rd_q12.png"
+    "explain": "若 ∠BOC = 100°，∠A 可能為 50°（銳角）或 130°（鈍角）；甲的敘述錯誤（因即使 ∠A = 50°，三角形仍可能為直角三角形，例如 ∠B = 90°、∠C = 40°）。乙：因內心 ∠BIC = 90° + (1/2)∠A > 90°，故必為鈍角，正確。"
   },
   {
     "id": "zhengxing-jhs9-ma-3rd-13",
@@ -864,78 +348,7 @@
       "12π"
     ],
     "ans": 0,
-    "explain": "正三角形高 h = (√3/2)×6 = 3√3，內切圓半徑 r = (1/3)h = √3，內切圓面積 = πr² = 3π。",
-    "img": "zhengxing_jhs9_math_3rd_q13.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-14",
-    "topic": "直角三角形的內切圓",
-    "q": "如圖(十三)，△ABC 中，∠A = 60°、∠B = 90°，若 AB = 4，則 △ABC 的內切圓半徑為多少？",
-    "opts": [
-      "3√3 - 3",
-      "3√3",
-      "2√3",
-      "2√3 - 2"
-    ],
-    "ans": 3,
-    "explain": "由 AB = 4、∠A = 60°、∠B = 90° 得 BC = 4√3、AC = 8。內切圓半徑 r = (4 + 4√3 - 8) ÷ 2 = 2√3 - 2。",
-    "img": "zhengxing_jhs9_math_3rd_q14.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-15",
-    "topic": "三角形的重心",
-    "q": "如圖(十四)，△ABC 的三中線 AD、BE、CF 相交於 G 點，若 AD = 12、BE = 8、CF = 10，則 AG + BG + CG 為何？",
-    "opts": [
-      "15",
-      "20",
-      "30",
-      "35"
-    ],
-    "ans": 1,
-    "explain": "重心到頂點距離為中線長的 2/3，故 AG + BG + CG = (2/3)(12 + 8 + 10) = (2/3) × 30 = 20。",
-    "img": "zhengxing_jhs9_math_3rd_q15.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-16",
-    "topic": "三角形的重心與面積",
-    "q": "如圖(十五)，△ABC 中，G 點為中線 AD、BE 之交點，若 AB = AC = 10，BC = 12，則 △AGE 面積為何？",
-    "opts": [
-      "8",
-      "10",
-      "12",
-      "14"
-    ],
-    "ans": 0,
-    "explain": "等腰三角形底邊高 AD = √(10² - 6²) = 8，△ABC 面積 = (12 × 8) ÷ 2 = 48。重心將面積六等分，故 △AGE 面積 = 48 ÷ 6 = 8。",
-    "img": "zhengxing_jhs9_math_3rd_q16.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-17",
-    "topic": "平行四邊形與重心面積",
-    "q": "如圖(十六)，四邊形 ABCD 為平行四邊形，兩對角線 AC 與 BD 相交於 O 點，E 為 CD 的中點，AE 與 BD 相交於 G 點。若 △GDE 的面積為 2 平方公分，則平行四邊形 ABCD 的面積為何？",
-    "opts": [
-      "36",
-      "24",
-      "12",
-      "8"
-    ],
-    "ans": 1,
-    "explain": "G 為 △ACD 的重心，故 △ACD 面積 = 6 × △GDE = 6 × 2 = 12，平行四邊形 ABCD 面積 = 2 × △ACD = 24。",
-    "img": "zhengxing_jhs9_math_3rd_q17.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-18",
-    "topic": "直角三角形的重心",
-    "q": "如圖(十七)，直角 △ABC 中，∠B = 90°、∠A = 60°，G 點為其重心，若 AB = 6，則 BG = ?",
-    "opts": [
-      "4",
-      "3",
-      "2",
-      "1"
-    ],
-    "ans": 0,
-    "explain": "由 AB = 6、∠A = 60°、∠B = 90° 得斜邊 AC = 12，斜邊中線長 = 6。重心 BG = (2/3) × 6 = 4。",
-    "img": "zhengxing_jhs9_math_3rd_q18.png"
+    "explain": "正三角形高 h = (√3/2)×6 = 3√3，內切圓半徑 r = (1/3)h = √3，內切圓面積 = πr² = 3π。"
   },
   {
     "id": "zhengxing-jhs9-ma-3rd-19",
@@ -948,8 +361,7 @@
       "1/5"
     ],
     "ans": 2,
-    "explain": "總組合數為 4 × 4 = 16，相同點數有 (1,1)、(2,2)、(3,3)、(4,4) 共 4 種，機率為 4/16 = 1/4。",
-    "img": "zhengxing_jhs9_math_3rd_q19.png"
+    "explain": "總組合數為 4 × 4 = 16，相同點數有 (1,1)、(2,2)、(3,3)、(4,4) 共 4 種，機率為 4/16 = 1/4。"
   },
   {
     "id": "zhengxing-jhs9-ma-3rd-20",
@@ -962,106 +374,7 @@
       "9/16"
     ],
     "ans": 1,
-    "explain": "總組合數 4 × 4 = 16。小芸獲勝的情形：出 6 時贏 3,4,5（3 種）；出 8 時贏 3,4,5,7（4 種），共 7 種，機率為 7/16。",
-    "img": "zhengxing_jhs9_math_3rd_q20.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-21",
-    "topic": "統計與機率",
-    "q": "某公司舉辦尾牙活動，已知該公司有 A、B、C 三個部門，表(一)是該活動各部門的出席人數（A：男 5 女 6；B：男 8 女 4；C：男 10 女 7）。董事長在出席者中抽出 1 人獲得頭獎，且每人被抽到的機會皆相等，則此人是 B 部門員工的機率為何？",
-    "opts": [
-      "1/5",
-      "2/3",
-      "8/23",
-      "3/10"
-    ],
-    "ans": 3,
-    "explain": "總出席人數 = (5+6) + (8+4) + (10+7) = 11 + 12 + 17 = 40 人。B 部門人數 = 8 + 4 = 12 人，機率 = 12/40 = 3/10。",
-    "img": "zhengxing_jhs9_math_3rd_q21.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-22",
-    "topic": "路徑與機率計算",
-    "q": "如圖(十八)，已知從甲地到乙地有 1 條路可通行；從甲地到丙地有 2 條路可通行；從甲地到丁地有 3 條路可通行；從乙地到丙地有 4 條路可通行；從丁地到丙地有 2 條路可通行。若從甲地直接走到乙、丙、丁地的每條道路選擇機會都一樣，則從甲地不返回走到丙地，會經過丁地的機率為何？",
-    "opts": [
-      "1/2",
-      "1/3",
-      "3/5",
-      "3/16"
-    ],
-    "ans": 0,
-    "explain": "甲→乙→丙有 1×4 = 4 條；甲→丙有 2 條；甲→丁→丙有 3×2 = 6 條。總路徑數 = 4 + 2 + 6 = 12 條，經過丁地的機率 = 6/12 = 1/2。",
-    "img": "zhengxing_jhs9_math_3rd_q22.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-23",
-    "topic": "平行四邊形與圓的性質",
-    "q": "如圖(十九)，已知四邊形 ABCD 為平行四邊形，圓 O 分別切 BC、CD 於 P、Q 兩點，交 AD 於 R、S 兩點，其中圓心在 AD 上，若圓的半徑為 8，AB = 10，AS = 6，則平行四邊形 ABCD 的面積為何？",
-    "opts": [
-      "128",
-      "176",
-      "184",
-      "192"
-    ],
-    "ans": 3,
-    "explain": "依解答卷作法，由全等性質推得 AD = 6 + 8 + 10 = 24，高 AH = 8，故平行四邊形 ABCD 面積 = 24 × 8 = 192。",
-    "img": "zhengxing_jhs9_math_3rd_q23.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-24",
-    "topic": "直角三角形的內心與相似形",
-    "q": "如圖(二十)，I 點為直角 △ABC 的內心，∠ABC = 90°，若 BD = 8，BE = 6，則內切圓半徑為多少？",
-    "opts": [
-      "2√3",
-      "2√6",
-      "4√3",
-      "4√6"
-    ],
-    "ans": 1,
-    "explain": "依解答卷作法，由 △BDI ~ △BIE 得 BI² = 8 × 6 = 48，BI = 4√3。作 IH ⊥ BD，∠IBH = 45°，內切圓半徑 IH = 4√3 × (1/√2) = 2√6。",
-    "img": "zhengxing_jhs9_math_3rd_q24.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-nonmc-01",
-    "topic": "非選擇題｜重心與內心綜合計算",
-    "q": "【非選擇題 1】如圖(二十一)，△ABC 中，∠B = 90°。已知 G、O 兩點分別為 △ABC 的重心與內切圓圓心，BC 與圓相切於 E 點，連接直線 CG、CO 分別交 AB 於 M、D 兩點。若 AD = 5，BD = 3，BC = 6，則 GO 的長度為何？",
-    "opts": [
-      "2/3",
-      "1/3",
-      "4/3",
-      "1"
-    ],
-    "ans": 0,
-    "explain": "由 AB = 5 + 3 = 8、BC = 6 得 AC = 10，M 為 AB 中點故 AM = BM = 4，MD = 5 - 4 = 1。內切圓半徑 OE = (6+8-10)/2 = 2，由平行與比例關係得 GO = (2/3) × MD = 2/3。",
-    "img": "zhengxing_jhs9_math_3rd_nonmc01.png"
-  },
-  {
-    "id": "zhengxing-jhs9-ma-3rd-nonmc-02",
-    "topic": "非選擇題｜內心與面積比",
-    "q": "【非選擇題 2】如圖(二十二)，△ABC 中，D 點為內心，P1、P2 兩點三等分 AB，Q1、Q2 兩點三等分 AC，R1、R2 兩點三等分 BC。若 AB : BC : AC = 4 : 6 : 7，則四邊形 AP2DR1 與 △DQ1Q2 的面積比為何？",
-    "opts": [
-      "5:2",
-      "8:7",
-      "7:6",
-      "3:1"
-    ],
-    "ans": 0,
-    "explain": "△AP2D : △AR1D : △DQ1Q2 = (4×2/3) : (7×1/3) : (6×1/3) = 8 : 7 : 6。故四邊形 AP2DR1 面積 : △DQ1Q2 面積 = (8 + 7) : 6 = 15 : 6 = 5 : 2。",
-    "img": "zhengxing_jhs9_math_3rd_nonmc02.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-01",
-    "topic": "三角形全等性質",
-    "q": "如圖，△ABC 為等腰三角形（AB = AC）且 D、E 分別為 AB、AC 的中點。若欲證明 BE = CD，則必須用何種全等性質證明 △ABE ≅ △ACD？",
-    "opts": [
-      "SAS",
-      "AAS",
-      "SSS",
-      "條件不足，不能證明全等"
-    ],
-    "ans": 0,
-    "explain": "因 AB = AC，D、E 為中點，故 AE = AD、∠A 為共用角，符合 SAS 全等性質，得 △ABE ≅ △ACD，進而 BE = CD。",
-    "img": "banqiao_jhs9_math_3rd_q01.png"
+    "explain": "總組合數 4 × 4 = 16。小芸獲勝的情形：出 6 時贏 3,4,5（3 種）；出 8 時贏 3,4,5,7（4 種），共 7 種，機率為 7/16。"
   },
   {
     "id": "banqiao-jhs9-ma-3rd-02",
@@ -1074,64 +387,7 @@
       "a² 為偶數"
     ],
     "ans": 0,
-    "explain": "奇數加偶數仍為奇數，故 a + 2 為奇數。(B) a + 5 為偶數；(C) 2a - 3 為奇數；(D) a² 為奇數。",
-    "img": "banqiao_jhs9_math_3rd_q02.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-03",
-    "topic": "三角形的重心與面積比",
-    "q": "如圖，在 △ABC 中，若 AB = 19，BC = 18，AC = 17，且 D、F、E 為 AB、BC、AC 的中點，G 為重心，則 △ABG 面積 : △BCG 面積 : △ACG 面積 = ?",
-    "opts": [
-      "19 : 18 : 17",
-      "19² : 18² : 17²",
-      "1/19 : 1/18 : 1/17",
-      "1 : 1 : 1"
-    ],
-    "ans": 3,
-    "explain": "三角形的三中線會將原三角形分成六個等面積的小三角形，故 △ABG、△BCG、△ACG 面積皆為原面積的 1/3，比值為 1 : 1 : 1。",
-    "img": "banqiao_jhs9_math_3rd_q03.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-04",
-    "topic": "三角形的外心",
-    "q": "如圖，在 △ABC 中，O 為 △ABC 的外心，若 ∠A = 55°，則 ∠BOC = ?",
-    "opts": [
-      "110°",
-      "115°",
-      "120°",
-      "125°"
-    ],
-    "ans": 0,
-    "explain": "銳角三角形外心性質：∠BOC = 2∠A = 2 × 55° = 110°。",
-    "img": "banqiao_jhs9_math_3rd_q04.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-05",
-    "topic": "三角形的內心與面積比",
-    "q": "如圖，△ABC 中，AB = 10，BC = 12，AC = 14，若 I 是 △ABC 的內心，則 △BIC 面積 : △AIC 面積 = ?",
-    "opts": [
-      "6 : 7",
-      "5 : 7",
-      "5 : 6",
-      "4 : 7"
-    ],
-    "ans": 0,
-    "explain": "內心到三邊距離相等，面積比等於底邊長比，故 △BIC : △AIC = BC : AC = 12 : 14 = 6 : 7。",
-    "img": "banqiao_jhs9_math_3rd_q05.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-06",
-    "topic": "平行四邊形與相似三角形",
-    "q": "如圖，平行四邊形 ABCD 中，E 為 AB 的中點，F 點為 AC 與 ED 的交點，則 DF : EF = ?",
-    "opts": [
-      "1 : 2",
-      "2 : 1",
-      "2 : 3",
-      "3 : 2"
-    ],
-    "ans": 1,
-    "explain": "因 AE // CD，△AEF ~ △CDF，對應邊比 DF : EF = CD : AE = 2 : 1。",
-    "img": "banqiao_jhs9_math_3rd_q06.png"
+    "explain": "奇數加偶數仍為奇數，故 a + 2 為奇數。(B) a + 5 為偶數；(C) 2a - 3 為奇數；(D) a² 為奇數。"
   },
   {
     "id": "banqiao-jhs9-ma-3rd-07",
@@ -1144,8 +400,7 @@
       "5"
     ],
     "ans": 2,
-    "explain": "A(4, 0)、B(0, -3)，OA = 4、OB = 3，斜邊 AB = 5。直角三角形外接圓半徑為斜邊的一半，即 5/2。",
-    "img": "banqiao_jhs9_math_3rd_q07.png"
+    "explain": "A(4, 0)、B(0, -3)，OA = 4、OB = 3，斜邊 AB = 5。直角三角形外接圓半徑為斜邊的一半，即 5/2。"
   },
   {
     "id": "banqiao-jhs9-ma-3rd-08",
@@ -1158,50 +413,7 @@
       "6"
     ],
     "ans": 1,
-    "explain": "設 a = 3k + 1，則 a² - 1 = (a - 1)(a + 1) = 3k(3k + 2)，必為 3 的倍數。",
-    "img": "banqiao_jhs9_math_3rd_q08.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-09",
-    "topic": "梯形對角線與面積大小",
-    "q": "如圖，梯形 ABCD，其中 AD // BC，且 AD = 4、BC = 9，對角線 AC 與 BD 交於 E 點，將此梯形分成甲、乙、丙、丁四個區域，請判斷四個面積的大小關係為何？",
-    "opts": [
-      "乙 > 甲 > 丙 > 丁",
-      "乙 > 丁 > 丙 > 甲",
-      "乙 > 甲 = 丙 > 丁",
-      "乙 > 丁 = 丙 > 甲"
-    ],
-    "ans": 3,
-    "explain": "AD // BC 時，△AED ~ △CEB（底比 4:9），故乙(△CEB)最大；兩側三角形丁(△ABE)與丙(△CDE)面積相等；丁/乙 = 4/9，甲/乙 = 16/81，故乙 > 丁 = 丙 > 甲。",
-    "img": "banqiao_jhs9_math_3rd_q09.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-10",
-    "topic": "三角形的內心與面積",
-    "q": "如圖，I 為 △ABC 內部的一點，ID、IE、IF 分別垂直 BC、AC、AB 於 D、E、F。若 ID = IE = IF = 5，且 AF + BD + CE = 25，則 △ABC 面積為多少平方單位？",
-    "opts": [
-      "75",
-      "100",
-      "125",
-      "150"
-    ],
-    "ans": 2,
-    "explain": "由切線段等長知 △ABC 周長 = 2(AF + BD + CE) = 50。面積 = (1/2) × 周長 × r = (1/2) × 50 × 5 = 125。",
-    "img": "banqiao_jhs9_math_3rd_q10.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-11",
-    "topic": "圓與三角形重心",
-    "q": "如圖，AB 為圓 O 的直徑，C 點在圓 O 上，D、E 分別為 AC、BC 的中點，且 AE、BD 交於 G 點。若圓的面積為 64π，則 OG = ?",
-    "opts": [
-      "8/3",
-      "3/8",
-      "16/3",
-      "4"
-    ],
-    "ans": 0,
-    "explain": "圓面積 64π 得半徑 r = 8。G 為重心、O 為斜邊中點，OG = (1/3) × r = 8/3。",
-    "img": "banqiao_jhs9_math_3rd_q11.png"
+    "explain": "設 a = 3k + 1，則 a² - 1 = (a - 1)(a + 1) = 3k(3k + 2)，必為 3 的倍數。"
   },
   {
     "id": "banqiao-jhs9-ma-3rd-12",
@@ -1214,106 +426,7 @@
       "△ABE ≅ △ADC (SAS 全等性質)"
     ],
     "ans": 2,
-    "explain": "∠CAE 與 ∠BAD 皆為 60°，但 △ABE 與 △ADC 的夾角應為 ∠BAE = ∠BAC + 60° = ∠CAD，而非 ∠CAE = ∠BAD。",
-    "img": "banqiao_jhs9_math_3rd_q12.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-13",
-    "topic": "等腰三角形的外心",
-    "q": "如圖，O 點為 △ABC 的外心，若 AB = AC = 10，BC = 12，則 OA = ?",
-    "opts": [
-      "5/4",
-      "25/4",
-      "5/3",
-      "25/3"
-    ],
-    "ans": 1,
-    "explain": "底邊 BC 高為 8，設外接圓半徑 R = OA，由 R² = 6² + (8 - R)² 解得 16R = 100，R = 25/4。",
-    "img": "banqiao_jhs9_math_3rd_q13.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-14",
-    "topic": "直角三角形的內心",
-    "q": "如圖，I 是 △ABC 的內切圓圓心，若 ∠ABC = 90°，BC = 12，AB = 16，則 IB = ?",
-    "opts": [
-      "2√2",
-      "4√2",
-      "2√3",
-      "4√3"
-    ],
-    "ans": 1,
-    "explain": "斜邊 AC = 20，內切圓半徑 r = (12 + 16 - 20)/2 = 4。BI 為角平分線與垂線構成的等腰直角三角形斜邊，IB = 4√2。",
-    "img": "banqiao_jhs9_math_3rd_q14.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-15",
-    "topic": "摺紙幾何與正三角形",
-    "q": "小安用邊長 12 公分的正方形色紙摺出正三角形（PQ 為中線，C 摺向 PQ 落於 E，BR 為摺痕），下列敘述何者有誤？",
-    "opts": [
-      "∠ABE = 30°",
-      "BQ : BE : QE = 1 : 2 : √3",
-      "EQ = 6√3 公分",
-      "ER = 3√3 公分"
-    ],
-    "ans": 3,
-    "explain": "BE = BC = 12，BQ = 6，由 30°-60°-90° 三角形性質得 EQ = 6√3 公分。而 R 在中線上，ER 應為 4√3 公分，而非 3√3 公分，故 (D) 錯誤。",
-    "img": "banqiao_jhs9_math_3rd_q15.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-16",
-    "topic": "三角形的重心與面積",
-    "q": "如圖，AB = AC = 15，BC = 18，G 為 △ABC 的重心，則 △DGE 面積為多少平方單位？",
-    "opts": [
-      "9",
-      "18",
-      "27",
-      "36"
-    ],
-    "ans": 0,
-    "explain": "底邊高 AD = √(15² - 9²) = 12，△ABC 面積 = (18 × 12)/2 = 108。△DGE 與 △BGC 相似，面積為原面積的 1/12，即 108 ÷ 12 = 9。",
-    "img": "banqiao_jhs9_math_3rd_q16.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-17",
-    "topic": "正方形與全等性質",
-    "q": "如圖，四邊形 ABCD 為正方形，且 AF = BE，DE 與 CF 交於 G 點，則下列敘述何者錯誤？",
-    "opts": [
-      "DE = CF",
-      "∠AFC = ∠BED",
-      "DG = GF",
-      "DE ⊥ CF"
-    ],
-    "ans": 2,
-    "explain": "由 △ADF ≅ △BAE (SAS) 得 DE = CF 且 DE ⊥ CF，但 DG 與 GF 不一定相等，故 (C) 錯誤。",
-    "img": "banqiao_jhs9_math_3rd_q17.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-18",
-    "topic": "直角三角形的重心與中線",
-    "q": "如圖，△ABC 中，∠A = 90°，AB = 12，AC = 16。若 D 為 BC 上一點，E、F 分別為 △ABD 與 △ACD 的重心，則 EF = ?",
-    "opts": [
-      "5",
-      "10/3",
-      "15/2",
-      "20/3"
-    ],
-    "ans": 3,
-    "explain": "由中位線與重心比例推得 EF = (2/3) × (BC/2) = (2/3) × 10 = 20/3。",
-    "img": "banqiao_jhs9_math_3rd_q18.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-19",
-    "topic": "幾何證明與全等性質",
-    "q": "如圖，小羽和小辰對於「三角錐 ABCD 中，∠1 = ∠3 = ∠5、∠2 = ∠4 = ∠6」的說法，請判斷何者正確（小羽：AAS 得 △ABC ≅ △ACD；小辰：ASA 得 △ACD ≅ △BDC）。",
-    "opts": [
-      "小羽正確、小辰錯了",
-      "小羽錯了、小辰正確",
-      "兩人都正確",
-      "兩人都錯誤"
-    ],
-    "ans": 1,
-    "explain": "小羽對應錯誤，小辰在 △ACD 與 △BDC 中符合 ASA 全等性質，故僅小辰正確。",
-    "img": "banqiao_jhs9_math_3rd_q19.png"
+    "explain": "∠CAE 與 ∠BAD 皆為 60°，但 △ABE 與 △ADC 的夾角應為 ∠BAE = ∠BAC + 60° = ∠CAD，而非 ∠CAE = ∠BAD。"
   },
   {
     "id": "banqiao-jhs9-ma-3rd-20",
@@ -1326,22 +439,7 @@
       "a² < ab 且 ab > b²"
     ],
     "ans": 1,
-    "explain": "因 0 > a > b，故 a + b < 0（負數）且 a - b > 0（正數），兩者相乘小於 0。",
-    "img": "banqiao_jhs9_math_3rd_q20.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-21",
-    "topic": "平行四邊形與重心面積",
-    "q": "如圖，平行四邊形 ABCD 中，E、F 為 BC、CD 的中點，AE、AF 與 BD 相交於 M、N 兩點，若 BD = 36，△BEM 面積為 8，則下列敘述何者錯誤？",
-    "opts": [
-      "MN = 12",
-      "ABCD 面積為 108",
-      "五邊形 MECFN 面積為 32",
-      "△ABM 面積為 16"
-    ],
-    "ans": 1,
-    "explain": "M、N 三等分 BD，故 MN = 12。△BEM = 8，△BCD = 6 × 8 = 48，平行四邊形 ABCD 面積應為 96，故 (B) 錯誤。",
-    "img": "banqiao_jhs9_math_3rd_q21.png"
+    "explain": "因 0 > a > b，故 a + b < 0（負數）且 a - b > 0（正數），兩者相乘小於 0。"
   },
   {
     "id": "banqiao-jhs9-ma-3rd-22",
@@ -1354,50 +452,7 @@
       "500"
     ],
     "ans": 0,
-    "explain": "a² = (10b + 5)² - 5² = 100b(b + 1)。因 b(b + 1) 為連續正整數乘積必為偶數，故 a² 必為 200 的倍數。",
-    "img": "banqiao_jhs9_math_3rd_q22.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-23",
-    "topic": "內切圓半徑與周長",
-    "q": "如圖，將直徑 2.5 公分的圓形硬幣沿 △ABC 底部轉動，上緣路線 DE 通過內心。若 △ABC 面積為 30 平方公分，則周長為多少公分？",
-    "opts": [
-      "30",
-      "28",
-      "26",
-      "24"
-    ],
-    "ans": 3,
-    "explain": "硬幣直徑 2.5，內切圓半徑 r = 2.5。由面積 = (1/2) × 周長 × r 得 30 = (1/2) × 周長 × 2.5，解得周長 = 24。",
-    "img": "banqiao_jhs9_math_3rd_q23.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-24",
-    "topic": "三角形的內心與角度",
-    "q": "如圖，I 為 △ABC 的內心，I1、I2 分別為 △BDI、△CEI 的內心，∠I1BC = 39°，∠I2CB = 45°，則 ∠BI1I 與 ∠CI2I 的度數相差為何？",
-    "opts": [
-      "6",
-      "4",
-      "3",
-      "2"
-    ],
-    "ans": 3,
-    "explain": "利用內心角平分線與外角／內角關係推算，∠BI1I 與 ∠CI2I 的度數相差為 2°。",
-    "img": "banqiao_jhs9_math_3rd_q24.png"
-  },
-  {
-    "id": "banqiao-jhs9-ma-3rd-25",
-    "topic": "直角三角形的重心與中線",
-    "q": "如圖，△ABC 中，∠ABC = 90°，兩條中線 BE、CD 互相垂直，若 BC = 6√3，則 GE = ?",
-    "opts": [
-      "2",
-      "2√3",
-      "3",
-      "3√3"
-    ],
-    "ans": 2,
-    "explain": "設 GE = x，則 BG = 2x。因 BE ⊥ CD 且 G 為重心，利用畢氏定理與中線性質推得 GE = 3。",
-    "img": "banqiao_jhs9_math_3rd_q25.png"
+    "explain": "a² = (10b + 5)² - 5² = 100b(b + 1)。因 b(b + 1) 為連續正整數乘積必為偶數，故 a² 必為 200 的倍數。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-01",
@@ -1410,8 +465,7 @@
       "k + 1"
     ],
     "ans": 1,
-    "explain": "因 k 為整數，2k 必為偶數，故 2k + 1 必為奇數。(A) 2k+2 為偶數；(C)(D) 隨 k 奇偶性改變。",
-    "img": "chengzheng_jhs9_math_3rd_q01.png"
+    "explain": "因 k 為整數，2k 必為偶數，故 2k + 1 必為奇數。(A) 2k+2 為偶數；(C)(D) 隨 k 奇偶性改變。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-02",
@@ -1424,8 +478,7 @@
       "32"
     ],
     "ans": 3,
-    "explain": "(a + 2)² - a² = 4a + 4 = 4(a + 1)，必為 4 的倍數。四個選項中只有 32 是 4 的倍數，故選 (D) 32。",
-    "img": "chengzheng_jhs9_math_3rd_q02.png"
+    "explain": "(a + 2)² - a² = 4a + 4 = 4(a + 1)，必為 4 的倍數。四個選項中只有 32 是 4 的倍數，故選 (D) 32。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-03",
@@ -1438,8 +491,7 @@
       "若 a² - b² = 0，則 a - b 可能為 0"
     ],
     "ans": 2,
-    "explain": "|a × b| = 1 僅代表 ab = 1 或 -1，不一定互為倒數（例如 a = 1, b = -1）。",
-    "img": "chengzheng_jhs9_math_3rd_q03.png"
+    "explain": "|a × b| = 1 僅代表 ab = 1 或 -1，不一定互為倒數（例如 a = 1, b = -1）。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-04",
@@ -1452,22 +504,7 @@
       "其外心、內心、重心必在三角形內"
     ],
     "ans": 0,
-    "explain": "(A) 正確；(B) 外心到三頂點等距；(C) 重心到頂點與對邊中點比為 2:1；(D) 鈍角三角形外心在外部。",
-    "img": "chengzheng_jhs9_math_3rd_q04.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-05",
-    "topic": "三角形全等性質",
-    "q": "如圖，已知 AM = BM，PM ⊥ AB。若想證明 PA = PB，則會用到下列哪一個全等性質？",
-    "opts": [
-      "RHS",
-      "SSS",
-      "SAS",
-      "AAS"
-    ],
-    "ans": 2,
-    "explain": "在 △PMA 與 △PMB 中，AM = BM、∠PMA = ∠PMB = 90°、PM = PM，符合 SAS 全等性質，得 PA = PB。",
-    "img": "chengzheng_jhs9_math_3rd_q05.png"
+    "explain": "(A) 正確；(B) 外心到三頂點等距；(C) 重心到頂點與對邊中點比為 2:1；(D) 鈍角三角形外心在外部。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-06",
@@ -1480,8 +517,7 @@
       "BC = DE"
     ],
     "ans": 2,
-    "explain": "由對應頂點順序知 △ABC ≅ △DFE 需 BC = EF（SAS 全等性質）。",
-    "img": "chengzheng_jhs9_math_3rd_q06.png"
+    "explain": "由對應頂點順序知 △ABC ≅ △DFE 需 BC = EF（SAS 全等性質）。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-07",
@@ -1494,8 +530,7 @@
       "4"
     ],
     "ans": 1,
-    "explain": "內切圓半徑 r = (6 + 8 - 10) ÷ 2 = 2。",
-    "img": "chengzheng_jhs9_math_3rd_q07.png"
+    "explain": "內切圓半徑 r = (6 + 8 - 10) ÷ 2 = 2。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-08",
@@ -1508,8 +543,7 @@
       "80°"
     ],
     "ans": 0,
-    "explain": "銳角三角形外心性質：∠BOC = 2∠A = 2 × 80° = 160°。",
-    "img": "chengzheng_jhs9_math_3rd_q08.png"
+    "explain": "銳角三角形外心性質：∠BOC = 2∠A = 2 × 80° = 160°。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-09",
@@ -1522,36 +556,7 @@
       "8√3"
     ],
     "ans": 3,
-    "explain": "正三角形高 h = (√3/2) × 24 = 12√3，外接圓半徑 R = (2/3)h = 8√3。",
-    "img": "chengzheng_jhs9_math_3rd_q09.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-10",
-    "topic": "三角形全等性質",
-    "q": "如圖，AC = DB，∠ACB = ∠DBC，則 △ABC ≅ △DCB 是根據何種全等性質？",
-    "opts": [
-      "SAS",
-      "AAS",
-      "SSS",
-      "SSA"
-    ],
-    "ans": 0,
-    "explain": "AC = DB、∠ACB = ∠DBC、共用邊 BC = CB，符合 SAS 全等性質。",
-    "img": "chengzheng_jhs9_math_3rd_q10.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-11",
-    "topic": "三角形的外心",
-    "q": "如圖，O 為 △ABC 的外心。若 ∠ABC = 25°，∠C = 30°，則 ∠BAO = ?",
-    "opts": [
-      "50°",
-      "60°",
-      "70°",
-      "80°"
-    ],
-    "ans": 1,
-    "explain": "∠A = 180° - 25° - 30° = 125°（鈍角），外心圓心角 ∠BOC = 360° - 2∠A = 110°，由等腰與圓周角推算得 ∠BAO = 60°。",
-    "img": "chengzheng_jhs9_math_3rd_q11.png"
+    "explain": "正三角形高 h = (√3/2) × 24 = 12√3，外接圓半徑 R = (2/3)h = 8√3。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-12",
@@ -1564,134 +569,7 @@
       "7 : 6 : 5"
     ],
     "ans": 3,
-    "explain": "內心到三邊等距，面積比等於邊長比 AB : AC : BC = 7 : 6 : 5。",
-    "img": "chengzheng_jhs9_math_3rd_q12.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-13",
-    "topic": "等腰三角形的重心",
-    "q": "如圖，△ABC 中若 AB = AC，AE = (2/3)AF，AD = (1/2)AF，AB = 10，BC = 12，試問重心 G 到 A 的長度為多少？",
-    "opts": [
-      "16/3",
-      "10/3",
-      "8/3",
-      "4"
-    ],
-    "ans": 0,
-    "explain": "底邊高 AF = √(10² - 6²) = 8，重心 G 到頂點 A 的距離 AG = (2/3) × 8 = 16/3，故選 (A) 16/3。",
-    "img": "chengzheng_jhs9_math_3rd_q13.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-14",
-    "topic": "正三角形重心與距離",
-    "q": "如圖，AB、BC、CA 為圓內等長的弦，O 為外接圓，AD 是 BC 上的高，且 OA = 6√3，則 △ABC 的重心到 AB 的垂直距離為多少？",
-    "opts": [
-      "3",
-      "6",
-      "3√3",
-      "6√3"
-    ],
-    "ans": 2,
-    "explain": "正三角形外接圓半徑 R = 6√3，重心與外心重合，到三邊距離皆為 (1/2)R = 3√3。",
-    "img": "chengzheng_jhs9_math_3rd_q14.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-15",
-    "topic": "三角形重心與面積",
-    "q": "如圖，G 為 △ABC 之重心。若 △BDG 面積 = 6 cm²，則四邊形 ECDG 的面積為多少 cm²？",
-    "opts": [
-      "6",
-      "12",
-      "18",
-      "36"
-    ],
-    "ans": 1,
-    "explain": "重心將三角形分成六個等面積小三角形，△BDG = 6，故四邊形 ECDG（含 2 個小三角形）面積為 12 cm²。",
-    "img": "chengzheng_jhs9_math_3rd_q15.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-16",
-    "topic": "三角形內心與平行線",
-    "q": "如圖，I 為 △ABC 的內心，DE 通過 I 點且分別交 AB、AC 於 D、E 兩點，若 DE // BC，AB = 21，AC = 16，DE = 14，則 AE + AD = ?",
-    "opts": [
-      "37",
-      "35",
-      "23",
-      "21"
-    ],
-    "ans": 2,
-    "explain": "由平行線截比例線段與內心角平分線性質推算得 AE + AD = 23。",
-    "img": "chengzheng_jhs9_math_3rd_q16.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-17",
-    "topic": "圓與三角形全等證明",
-    "q": "如圖，小明想證明圓中的 △OAC ≅ △OBD，若 AB、CD 為兩直徑，請問下列證明的步驟哪一個錯誤？",
-    "opts": [
-      "連 A、C 與 B、D，OA = OB = OC = OD（半徑）",
-      "∠AOC = ∠DOB（對頂角）",
-      "∴ △OAC ≅ △OBD",
-      "SAS 全等性質"
-    ],
-    "ans": 1,
-    "explain": "證明步驟中應寫「對頂角」（註：本題轉檔選項 B 已正確寫為對頂角，請再核對原卷是否將理由誤植為「對角」）。",
-    "img": "chengzheng_jhs9_math_3rd_q17.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-18",
-    "topic": "正方形與相似三角形",
-    "q": "如圖，在 AE 上取一點 D，分別以 AD、DE 為邊長作正方形 ABCD 與 DEFG，若 AD : DE = √3 : 1，AG = 10，試求 CE × AC = ?",
-    "opts": [
-      "18",
-      "6",
-      "3√3",
-      "√3"
-    ],
-    "ans": 3,
-    "explain": "依正方形邊長比與相似三角形對應比例關係推算，核對官方解答卷為 (D)。",
-    "img": "chengzheng_jhs9_math_3rd_q18.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-19",
-    "topic": "菱形與相似形面積",
-    "q": "如圖，在菱形 ABCD 中，兩對角線交於 O 點，E 點是 BC 的中點，AE 與 BD 交於 F 點。若 EF = 5/2，BF = 6，試問菱形 ABCD 的面積為多少？",
-    "opts": [
-      "72",
-      "48√3",
-      "36√2",
-      "36"
-    ],
-    "ans": 0,
-    "explain": "由 E 為 BC 中點得 △BEF ~ △DAF，對應比例求得對角線長度後算得菱形面積為 72。",
-    "img": "chengzheng_jhs9_math_3rd_q19.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-20",
-    "topic": "圓外接三角形與弧度",
-    "q": "如圖，圓 O 是 △ABC 的外接圓，AD ⊥ BC，若 AE 為直徑，∠ACB 為 70°，試求弧 BE 為多少度？",
-    "opts": [
-      "10°",
-      "20°",
-      "30°",
-      "40°"
-    ],
-    "ans": 3,
-    "explain": "由直徑對應圓周角 90° 與圓周角定理推算，弧 BE 為 40°。",
-    "img": "chengzheng_jhs9_math_3rd_q20.png"
-  },
-  {
-    "id": "chengzheng-jhs9-ma-3rd-21",
-    "topic": "摺紙幾何與角平分線",
-    "q": "如圖，AM 為 △ABC 中 ∠A 的角平分線，∠A = 50°，∠B = ∠C。將 A 摺向 M 形成摺線 DE，展開後下列哪一個選項是錯誤的？",
-    "opts": [
-      "若 AM 與 DE 相交於 F，則 △ADF ~ △ACM",
-      "DE 垂直 AM",
-      "四邊形 ADME 為箏形",
-      "DE 平行 BC"
-    ],
-    "ans": 2,
-    "explain": "摺疊後 DE 垂直平分 AM，故 DE // BC 且 DE ⊥ AM；依官方解答卷選項 (C) 為錯誤敘述。",
-    "img": "chengzheng_jhs9_math_3rd_q21.png"
+    "explain": "內心到三邊等距，面積比等於邊長比 AB : AC : BC = 7 : 6 : 5。"
   },
   {
     "id": "chengzheng-jhs9-ma-3rd-22",
@@ -1704,8 +582,7 @@
       "50°"
     ],
     "ans": 0,
-    "explain": "內心性質：∠BIC = 90° + (1/2)∠A = 90° + 25° = 115°。",
-    "img": "chengzheng_jhs9_math_3rd_q22.png"
+    "explain": "內心性質：∠BIC = 90° + (1/2)∠A = 90° + 25° = 115°。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-01",
@@ -1718,8 +595,7 @@
       "SSA"
     ],
     "ans": 3,
-    "explain": "三角形全等性質包含 SSS、SAS、ASA、AAS、RHS；SSA 不一定全等。",
-    "img": "siyu_jhs9_math_3rd_q01.png"
+    "explain": "三角形全等性質包含 SSS、SAS、ASA、AAS、RHS；SSA 不一定全等。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-02",
@@ -1732,8 +608,7 @@
       "等腰三角形的內心、外心、重心必落於同一直線上"
     ],
     "ans": 3,
-    "explain": "等腰三角形底邊上的高、中線、角平分線與中垂線重合，故三心必共線；(A)(B)(C) 皆錯置定義。",
-    "img": "siyu_jhs9_math_3rd_q02.png"
+    "explain": "等腰三角形底邊上的高、中線、角平分線與中垂線重合，故三心必共線；(A)(B)(C) 皆錯置定義。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-03",
@@ -1746,8 +621,7 @@
       "三角形的三中線將三角形的面積六等分"
     ],
     "ans": 0,
-    "explain": "a 為奇數時，a² 為奇數、2a 為偶數，故 a² + 2a 為奇數，(A) 錯誤。",
-    "img": "siyu_jhs9_math_3rd_q03.png"
+    "explain": "a 為奇數時，a² 為奇數、2a 為偶數，故 a² + 2a 為奇數，(A) 錯誤。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-04",
@@ -1760,8 +634,7 @@
       "SSA"
     ],
     "ans": 1,
-    "explain": "AB = AC、BM = CM、AM = AM（共用邊），符合 SSS 全等性質。",
-    "img": "siyu_jhs9_math_3rd_q04.png"
+    "explain": "AB = AC、BM = CM、AM = AM（共用邊），符合 SSS 全等性質。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-05",
@@ -1774,22 +647,7 @@
       "條件不足，無法判斷"
     ],
     "ans": 2,
-    "explain": "兩邊分別平行的兩角可能相等或互補，故 ∠B = 60° 或 120°。",
-    "img": "siyu_jhs9_math_3rd_q05.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-06",
-    "topic": "中垂線性質與周長",
-    "q": "如右圖，等腰 △ABC 中，AB = BC，直線 L 為 BC 的垂直平分線，交 AB、BC 於 D、E 兩點。若 AC = CE = 7，則 △ACD 的周長？",
-    "opts": [
-      "19",
-      "21",
-      "23",
-      "25"
-    ],
-    "ans": 1,
-    "explain": "由垂直平分線性質得 DB = DC，故 AD + DC = AB = BC = 2CE = 14；△ACD 周長 = 14 + 7 = 21。",
-    "img": "siyu_jhs9_math_3rd_q06.png"
+    "explain": "兩邊分別平行的兩角可能相等或互補，故 ∠B = 60° 或 120°。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-07",
@@ -1802,8 +660,7 @@
       "15"
     ],
     "ans": 0,
-    "explain": "直角三角形外接圓半徑為斜邊的一半，24 ÷ 2 = 12。",
-    "img": "siyu_jhs9_math_3rd_q07.png"
+    "explain": "直角三角形外接圓半徑為斜邊的一半，24 ÷ 2 = 12。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-08",
@@ -1816,8 +673,7 @@
       "110°"
     ],
     "ans": 2,
-    "explain": "鈍角三角形外心性質：∠BOC = 360° - 2∠BAC，故 160° = 360° - 2∠BAC，解得 ∠BAC = 100°。",
-    "img": "siyu_jhs9_math_3rd_q08.png"
+    "explain": "鈍角三角形外心性質：∠BOC = 360° - 2∠BAC，故 160° = 360° - 2∠BAC，解得 ∠BAC = 100°。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-09",
@@ -1830,8 +686,7 @@
       "2:1:√3"
     ],
     "ans": 3,
-    "explain": "內角比 1:2:3 得 30°-60°-90° 直角三角形，邊長比 BC : AC : AB = 1 : √3 : 2；內心面積比等於邊長比，故為 2:1:√3。",
-    "img": "siyu_jhs9_math_3rd_q09.png"
+    "explain": "內角比 1:2:3 得 30°-60°-90° 直角三角形，邊長比 BC : AC : AB = 1 : √3 : 2；內心面積比等於邊長比，故為 2:1:√3。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-10",
@@ -1844,8 +699,7 @@
       "16"
     ],
     "ans": 0,
-    "explain": "由平行線與角平分線得 DB = DI、EC = EI，故 △ADE 周長 = AB + AC = 6 + 7 = 13。",
-    "img": "siyu_jhs9_math_3rd_q10.png"
+    "explain": "由平行線與角平分線得 DB = DI、EC = EI，故 △ADE 周長 = AB + AC = 6 + 7 = 13。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-11",
@@ -1858,50 +712,7 @@
       "16"
     ],
     "ans": 1,
-    "explain": "重心到頂點與中線比為 2:3，故 △AFH ~ △ABC 相似比 2:3，周長 = (6+8+7) × (2/3) = 14。",
-    "img": "siyu_jhs9_math_3rd_q11.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-12",
-    "topic": "三角形的內心",
-    "q": "如右圖，圓 O 為 △ABC 的內切圓，則 ∠1 + ∠2 + ∠3 = ?",
-    "opts": [
-      "75°",
-      "90°",
-      "105°",
-      "120°"
-    ],
-    "ans": 1,
-    "explain": "內心平分三內角，故 2(∠1 + ∠2 + ∠3) = 180°，∠1 + ∠2 + ∠3 = 90°。",
-    "img": "siyu_jhs9_math_3rd_q12.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-13",
-    "topic": "正方形與全等性質",
-    "q": "如右圖，已知正方形 ABCD 中，PB = PC，則甲(∠1=∠2)、乙(∠3=∠4)、丙(PA=PD)、丁(△APB≅△APD) 中正確的有哪些？",
-    "opts": [
-      "甲乙",
-      "甲丙",
-      "乙丙",
-      "丙丁"
-    ],
-    "ans": 0,
-    "explain": "由 PB = PC 與正方形對稱性得 △PBC 為等腰三角形，進而推得甲、乙正確。",
-    "img": "siyu_jhs9_math_3rd_q13.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-14",
-    "topic": "平行四邊形與重心面積",
-    "q": "如右圖，平行四邊形 ABCD 中，E 為 AD 中點，四邊形 AEGO 的面積 = 6 平方單位，則 △AOB 的面積為多少平方單位？",
-    "opts": [
-      "9",
-      "12",
-      "15",
-      "18"
-    ],
-    "ans": 2,
-    "explain": "由對角線交點與重心面積比例推算，△AOB 面積為 15 平方單位。",
-    "img": "siyu_jhs9_math_3rd_q14.png"
+    "explain": "重心到頂點與中線比為 2:3，故 △AFH ~ △ABC 相似比 2:3，周長 = (6+8+7) × (2/3) = 14。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-15",
@@ -1914,8 +725,7 @@
       "300π"
     ],
     "ans": 2,
-    "explain": "環狀面積 = π(R² - r²) = π(a²/4) = π(900/4) = 225π。",
-    "img": "siyu_jhs9_math_3rd_q15.png"
+    "explain": "環狀面積 = π(R² - r²) = π(a²/4) = π(900/4) = 225π。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-16",
@@ -1928,50 +738,7 @@
       "26/3"
     ],
     "ans": 3,
-    "explain": "底邊高 BD = 12，內切圓半徑 r = 面積 / 半周長 = 60 / 18 = 10/3，由等面積／相似比推得 BI = 26/3。",
-    "img": "siyu_jhs9_math_3rd_q16.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-17",
-    "topic": "箏形與重心性質",
-    "q": "如右圖，箏形 ABCD 中，AB = AD，BC = CD，E、F 分別為 △ABD 及 △BCD 的重心，若 BD = 10，EF = 13，則箏形面積為多少？",
-    "opts": [
-      "195",
-      "260",
-      "325",
-      "390"
-    ],
-    "ans": 0,
-    "explain": "由重心到頂點與對邊中點比例 2:1 推得對角線 AC = 3 × EF = 39，箏形面積 = (1/2) × 10 × 39 = 195。",
-    "img": "siyu_jhs9_math_3rd_q17.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-18",
-    "topic": "直角三角形與正方形",
-    "q": "如右圖，△ABC 為直角三角形，∠ACB = 90°，四邊形 ABDE、ACFG 均為正方形。若 AB = 5，AC = 4，試問 CE = ?",
-    "opts": [
-      "7",
-      "√58",
-      "8",
-      "√65"
-    ],
-    "ans": 3,
-    "explain": "由 BC = 3 與正方形邊長關係利用餘弦／畢氏定理推得 CE = √65。",
-    "img": "siyu_jhs9_math_3rd_q18.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-19",
-    "topic": "相似三角形線段計算",
-    "q": "承上題 18，若 AC 與 BG 的交點為 H，則 AH = ?",
-    "opts": [
-      "12/5",
-      "12/7",
-      "16/5",
-      "16/7"
-    ],
-    "ans": 3,
-    "explain": "由 △AHG ~ △CHB 比例關係推得 AH = 16/7。",
-    "img": "siyu_jhs9_math_3rd_q19.png"
+    "explain": "底邊高 BD = 12，內切圓半徑 r = 面積 / 半周長 = 60 / 18 = 10/3，由等面積／相似比推得 BI = 26/3。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-20",
@@ -1984,8 +751,7 @@
       "(5, 7)"
     ],
     "ans": 1,
-    "explain": "向量 AD = (-4, 3)，垂直向量 DC = (3, -4) 得 C(-3, -1)。",
-    "img": "siyu_jhs9_math_3rd_q20.png"
+    "explain": "向量 AD = (-4, 3)，垂直向量 DC = (3, -4) 得 C(-3, -1)。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-21",
@@ -1998,50 +764,7 @@
       "5"
     ],
     "ans": 1,
-    "explain": "直角三角形斜邊中線 CO = AB ÷ 2 = 5，重心 G 在斜邊中線上，故 OG = (1/3) × CO = 5/3，選 (B) 5/3。",
-    "img": "siyu_jhs9_math_3rd_q21.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-22",
-    "topic": "重心到邊的距離",
-    "q": "承上題 21，重心 G 到 AB 的距離？",
-    "opts": [
-      "8/5",
-      "2",
-      "12/5",
-      "16/5"
-    ],
-    "ans": 0,
-    "explain": "BC = √(10² - 6²) = 8，斜邊 AB 上的高 = (6 × 8) ÷ 10 = 24/5，重心 G 到 AB 的距離為高的 1/3，即 (1/3) × (24/5) = 8/5，故選 (A) 8/5。",
-    "img": "siyu_jhs9_math_3rd_q22.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-23",
-    "topic": "直角三角形外心與內心",
-    "q": "承上題 21，外心 O 與內心的距離？",
-    "opts": [
-      "5/3",
-      "2",
-      "√5",
-      "3"
-    ],
-    "ans": 2,
-    "explain": "直角三角形內切圓半徑 r = (6+8-10)/2 = 2，外心 O 在斜邊中點，由座標計算得 OI = √5。",
-    "img": "siyu_jhs9_math_3rd_q23.png"
-  },
-  {
-    "id": "siyu-jhs9-ma-3rd-24",
-    "topic": "中垂線與角的大小比較",
-    "q": "如圖，△ABC 中，D 在 AB 上，E 在 BC 上，DE 為 AB 中垂線。若 ∠B = ∠C 且 ∠EAC > 90°，則下列何者正確？",
-    "opts": [
-      "∠1 = ∠2, ∠1 > ∠3",
-      "∠1 = ∠2, ∠1 < ∠3",
-      "∠1 ≠ ∠2, ∠1 > ∠3",
-      "∠1 ≠ ∠2, ∠1 < ∠3"
-    ],
-    "ans": 0,
-    "explain": "由中垂線性質與角度關係推得 ∠1 = ∠2 且 ∠1 > ∠3。",
-    "img": "siyu_jhs9_math_3rd_q24.png"
+    "explain": "直角三角形斜邊中線 CO = AB ÷ 2 = 5，重心 G 在斜邊中線上，故 OG = (1/3) × CO = 5/3，選 (B) 5/3。"
   },
   {
     "id": "siyu-jhs9-ma-3rd-25",
@@ -2054,8 +777,7 @@
       "72"
     ],
     "ans": 2,
-    "explain": "b² - a² = 144，即 (b - a)(b + a) = 144。因 a、b 為正整數，(b - a) 與 (b + a) 必須同奇同偶；又 144 為偶數，故兩者皆須為偶數。當 a + b = 48 時，b - a = 3 為奇數，不合（無整數解），故選 (C) 48。",
-    "img": "siyu_jhs9_math_3rd_q25.png"
+    "explain": "b² - a² = 144，即 (b - a)(b + a) = 144。因 a、b 為正整數，(b - a) 與 (b + a) 必須同奇同偶；又 144 為偶數，故兩者皆須為偶數。當 a + b = 48 時，b - a = 3 為奇數，不合（無整數解），故選 (C) 48。"
   },
   {
     "id": "lujiang-jhs9-ma-3rd-01",
@@ -2068,8 +790,7 @@
       "偶數的平方是奇數。"
     ],
     "ans": 2,
-    "explain": "奇數乘以奇數仍為奇數，故奇數的平方是奇數。(A) 和為偶數；(B) 積為偶數；(D) 平方為偶數。",
-    "img": "lujiang_jhs9_math_3rd_q01.png"
+    "explain": "奇數乘以奇數仍為奇數，故奇數的平方是奇數。(A) 和為偶數；(B) 積為偶數；(D) 平方為偶數。"
   },
   {
     "id": "lujiang-jhs9-ma-3rd-02",
@@ -2082,22 +803,7 @@
       "三角形的外心為三內角角平分線的交點。"
     ],
     "ans": 1,
-    "explain": "三角形的內心與重心必在內部；鈍角三角形的外心在外部，且外心到三頂點等距、為三邊中垂線交點。",
-    "img": "lujiang_jhs9_math_3rd_q02.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-03",
-    "topic": "三角形全等性質與證明",
-    "q": "如右圖，四邊形 ABCD，∠CBA = ∠DAB，∠CAB = ∠DBA，證明 AC = BD。在 △ABC 和 △BAD 中，∠CBA = ∠DAB，（　），∠CAB = ∠DBA，故 △ABC ≅ △BAD。試問空白括號內還應加入哪一條件？",
-    "opts": [
-      "∠CBD = ∠DAC",
-      "∠ACB = ∠BDA",
-      "AB = AB",
-      "CA = DB"
-    ],
-    "ans": 2,
-    "explain": "加入共用邊 AB = AB，即可利用 ASA 全等性質證明 △ABC ≅ △BAD，進而推得 AC = BD。",
-    "img": "lujiang_jhs9_math_3rd_q03.png"
+    "explain": "三角形的內心與重心必在內部；鈍角三角形的外心在外部，且外心到三頂點等距、為三邊中垂線交點。"
   },
   {
     "id": "lujiang-jhs9-ma-3rd-04",
@@ -2110,36 +816,7 @@
       "9"
     ],
     "ans": 1,
-    "explain": "利用平方差公式：(k + 2)² - k² = (2k + 2)(2) = 4(k + 1)，必為 4 的倍數。",
-    "img": "lujiang_jhs9_math_3rd_q04.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-05",
-    "topic": "外心與正方形綜合",
-    "q": "如右圖，已知 F 點為鈍角三角形 ABC 的外心，四邊形 CDEF 為正方形，其中 D、E 兩點皆在三角形外部。小祐：「F 點是 △ACE 的外心。」小喆：「F 點也是 △BCE 的外心。」兩人的看法何者正確？",
-    "opts": [
-      "僅小祐正確",
-      "僅小喆正確",
-      "兩人的看法皆正確",
-      "兩人的看法皆不正確"
-    ],
-    "ans": 2,
-    "explain": "F 為 △ABC 外心故 FA = FB = FC；又四邊形 CDEF 為正方形故 FC = FE，因此 FA = FC = FE 且 FB = FC = FE，兩人皆正確。",
-    "img": "lujiang_jhs9_math_3rd_q05.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-06",
-    "topic": "正三角形重心與重疊面積",
-    "q": "如右圖，有兩全等的正三角形 ABC、DEF，面積均為 144，且 D、A 分別為正三角形 ABC、正三角形 DEF 的重心，則兩個正三角形重疊區域的面積為何？",
-    "opts": [
-      "16",
-      "32",
-      "48",
-      "64"
-    ],
-    "ans": 1,
-    "explain": "由重心性質與相似形面積比推算，重疊區域面積為 32。",
-    "img": "lujiang_jhs9_math_3rd_q06.png"
+    "explain": "利用平方差公式：(k + 2)² - k² = (2k + 2)(2) = 4(k + 1)，必為 4 的倍數。"
   },
   {
     "id": "lujiang-jhs9-ma-3rd-07",
@@ -2152,22 +829,7 @@
       "76° 或 104°"
     ],
     "ans": 0,
-    "explain": "銳角時 ∠BAC = 142° ÷ 2 = 71°；鈍角時 ∠BAC = (360° - 142°) ÷ 2 = 109°。",
-    "img": "lujiang_jhs9_math_3rd_q07.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-08",
-    "topic": "直角三角形的外心",
-    "q": "如右圖，直角 △ABC 中，∠C = 90°，O 點為外心，若 OC = BC = 5，則 △ABC 的周長為多少？",
-    "opts": [
-      "5(3 + √3)",
-      "5(5 + √5)",
-      "5(7 + √7)",
-      "5(11 + √11)"
-    ],
-    "ans": 0,
-    "explain": "外心 O 在斜邊中點，斜邊 AB = 2OC = 10；股 AC = 5√3。周長 = 5 + 10 + 5√3 = 5(3 + √3)。",
-    "img": "lujiang_jhs9_math_3rd_q08.png"
+    "explain": "銳角時 ∠BAC = 142° ÷ 2 = 71°；鈍角時 ∠BAC = (360° - 142°) ÷ 2 = 109°。"
   },
   {
     "id": "lujiang-jhs9-ma-3rd-09",
@@ -2180,232 +842,7 @@
       "60"
     ],
     "ans": 3,
-    "explain": "內心面積比等於邊長比 3 : 8 : 9。△BIC 佔 8 份為 24，每份為 3，總面積 = (3 + 8 + 9) × 3 = 60。",
-    "img": "lujiang_jhs9_math_3rd_q09.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-10",
-    "topic": "等腰三角形與內切圓半徑",
-    "q": "如右圖，△ABC 中，AB = AC = 10，BC = 16，則其內切圓半徑為多少？",
-    "opts": [
-      "8/3",
-      "7/4",
-      "6/5",
-      "11/7"
-    ],
-    "ans": 0,
-    "explain": "底邊高 h = √(10² - 8²) = 6，面積 = (16 × 6)/2 = 48，半周長 s = (10+10+16)/2 = 18，內切圓半徑 r = 48/18 = 8/3。",
-    "img": "lujiang_jhs9_math_3rd_q10.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-11",
-    "topic": "直角三角形的重心",
-    "q": "如右圖，△ABC 中，∠ACB = 90°，AB = 15，AC = 12，O、G 兩點分別為 △ABC 的外心與重心，則 CG = ?",
-    "opts": [
-      "3.5",
-      "4",
-      "4.5",
-      "5"
-    ],
-    "ans": 3,
-    "explain": "斜邊中線 CO = AB/2 = 7.5，重心 G 到頂點 C 的距離 CG = (2/3) × 7.5 = 5。",
-    "img": "lujiang_jhs9_math_3rd_q11.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-12",
-    "topic": "直角三角形的重心與面積",
-    "q": "如右圖，直角 △ABC 中，∠B = 90°，G 點為中線 AD、CE 之交點。若 AB = 16，AC = 20，則 △ACG 面積為何？",
-    "opts": [
-      "30",
-      "32",
-      "34",
-      "36"
-    ],
-    "ans": 1,
-    "explain": "由畢氏定理得 BC = 12，△ABC 面積 = (16 × 12)/2 = 96。重心三等分面積，故 △ACG = 96 ÷ 3 = 32。",
-    "img": "lujiang_jhs9_math_3rd_q12.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-13",
-    "topic": "平行四邊形與重心線段",
-    "q": "如右圖，四邊形 ABCD 為平行四邊形，兩對角線 AC 與 BD 交於 O 點，E 為 BC 的中點，AE 與 BD 相交於 G 點，且 OG = 10，則 BD 長度為多少？",
-    "opts": [
-      "50",
-      "60",
-      "70",
-      "80"
-    ],
-    "ans": 1,
-    "explain": "G 為 △ABC 的重心，故 BG = 2OG = 20，BO = BG + OG = 30，對角線 BD = 2BO = 60。",
-    "img": "lujiang_jhs9_math_3rd_q13.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-14",
-    "topic": "平行四邊形與重心面積",
-    "q": "承上題，△AGO 面積為平行四邊形 ABCD 面積的幾分之幾？",
-    "opts": [
-      "1/7",
-      "1/8",
-      "1/12",
-      "1/13"
-    ],
-    "ans": 2,
-    "explain": "△ABO = (1/4) ABCD；又 OG : BG = 1 : 2，故 △AGO = (1/3) △ABO = (1/12) ABCD。",
-    "img": "lujiang_jhs9_math_3rd_q14.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-15",
-    "topic": "重心與面積計算",
-    "q": "如右圖，△ABC 中，三中線 AD、BE、CF 交於 G 點，H 點在 CF 上，且 CG = GH。若四邊形 AHBG 的面積為 96，則 △ABC 的面積為多少？",
-    "opts": [
-      "144",
-      "156",
-      "160",
-      "166"
-    ],
-    "ans": 0,
-    "explain": "由 CG = GH 且 F 為 AB 中點知 GF = (1/2)CG = (1/2)GH，四邊形 AHBG 面積 = (2/3) △ABC，故 △ABC = 96 × 3/2 = 144。",
-    "img": "lujiang_jhs9_math_3rd_q15.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-16",
-    "topic": "等腰三角形的外心與面積",
-    "q": "如右圖，O 點為等腰 △ABC 的外心，AO 交 BC 於 D 點，若 AB = AC = 20，外接圓面積為 400π，則 △ABC 的面積為多少？",
-    "opts": [
-      "100√2",
-      "100√3",
-      "120√2",
-      "120√3"
-    ],
-    "ans": 1,
-    "explain": "外接圓半徑 R = 20，即 OA = OB = OC = AB = AC = 20，△OAB 與 △OAC 為正三角形，推得底邊 BC = 20√3，鈍角三角形高 AD = 20 - 10 = 10，面積 = (1/2) × 20√3 × 10 = 100√3。",
-    "img": "lujiang_jhs9_math_3rd_q16.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-17",
-    "topic": "正三角形與全等角度",
-    "q": "如右圖，正 △ABC 中，D 為 BC 上一點，若 △ADE 為正三角形，則 ∠BCE = ?",
-    "opts": [
-      "116°",
-      "118°",
-      "120°",
-      "122°"
-    ],
-    "ans": 2,
-    "explain": "由 △ABD ≅ △ACE (SAS) 得 ∠ACE = ∠B = 60°，故 ∠BCE = ∠ACB + ∠ACE = 60° + 60° = 120°。",
-    "img": "lujiang_jhs9_math_3rd_q17.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-18",
-    "topic": "圓內接正三角形面積",
-    "q": "如右圖，AB、BC、CA 為圓內等長的弦，若圓的直徑為 14，則 △ABC 面積為多少？",
-    "opts": [
-      "(141/4)√3",
-      "(143/4)√3",
-      "(145/4)√3",
-      "(147/4)√3"
-    ],
-    "ans": 3,
-    "explain": "半徑 R = 7，正三角形邊長 a = 7√3，面積 = (√3/4) × a² = (√3/4) × 147 = (147/4)√3。",
-    "img": "lujiang_jhs9_math_3rd_q18.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-19",
-    "topic": "座標平面與內心座標",
-    "q": "如右圖，直角坐標平面上有一 △OAB，若 A 點坐標為 (3, 4)、B 點坐標為 (6, 0)，則 △OAB 的內心坐標為？",
-    "opts": [
-      "(3, 3/2)",
-      "(4, 4/3)",
-      "(5, 5/4)",
-      "(6, 6/5)"
-    ],
-    "ans": 0,
-    "explain": "OA = AB = 5、OB = 6，底邊高 = 4，面積 = 12，半周長 s = 8，內切圓半徑 r = 12/8 = 3/2。因對稱於 x = 3，內心為 (3, 3/2)。",
-    "img": "lujiang_jhs9_math_3rd_q19.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-20",
-    "topic": "直角三角形的外心",
-    "q": "如右圖，△ABC 中，BE 與 CF 分別為 AC 與 AB 邊上的高，D 為 BC 的中點，已知 CE = 10，BE = 24，則 D 點是 △BCF 的什麼心？",
-    "opts": [
-      "內心",
-      "外心",
-      "重心",
-      "以上皆非"
-    ],
-    "ans": 1,
-    "explain": "∠BFC = 90° 為直角三角形，斜邊 BC 的中點 D 即為 △BCF 的外心。",
-    "img": "lujiang_jhs9_math_3rd_q20.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-21",
-    "topic": "直角三角形外心與中線",
-    "q": "承上題，DF = ?",
-    "opts": [
-      "9",
-      "11",
-      "13",
-      "15"
-    ],
-    "ans": 2,
-    "explain": "在直角 △BEC 中，斜邊 BC = √(10² + 24²) = 26。D 為 △BCF 外心，故 DF = BC/2 = 13。",
-    "img": "lujiang_jhs9_math_3rd_q21.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-22",
-    "topic": "座標平面與外心座標",
-    "q": "如右圖，坐標平面上，A(-7, 0)、B(7, 0)、C(0, 5)，若 P(x, y) 為 △ABC 的外心，則 x - 5y 之值為何？",
-    "opts": [
-      "9",
-      "10",
-      "11",
-      "12"
-    ],
-    "ans": 3,
-    "explain": "外心在 y 軸上故 x = 0；設 P(0, y)，由 PA = PC 得 7² + y² = (5 - y)²，解得 10y = -24，y = -12/5。故 x - 5y = 0 - 5(-12/5) = 12。",
-    "img": "lujiang_jhs9_math_3rd_q22.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-23",
-    "topic": "三心應用題｜外心",
-    "q": "【哆啦A夢藏寶圖】某個地方到大雄家、靜香家和胖虎家的距離都一樣，請問這個地標（外心）最可能是：",
-    "opts": [
-      "時光噴泉",
-      "記憶圖書館",
-      "任意門轉運站",
-      "露天音箱"
-    ],
-    "ans": 0,
-    "explain": "到三頂點等距離為「外心」，對應地圖位置為 (A) 時光噴泉。",
-    "img": "lujiang_jhs9_math_3rd_q23.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-24",
-    "topic": "三心應用題｜內心",
-    "q": "【哆啦A夢藏寶圖】圓形花園要離大雄家、靜香家和胖虎家構成的三角形三邊等距離，請問這個地點（內心）對應的地標是：",
-    "opts": [
-      "時光噴泉",
-      "記憶圖書館",
-      "任意門轉運站",
-      "露天音箱"
-    ],
-    "ans": 2,
-    "explain": "到三邊等距離為「內心」，對應地圖位置為 (C) 任意門轉運站。",
-    "img": "lujiang_jhs9_math_3rd_q24.png"
-  },
-  {
-    "id": "lujiang-jhs9-ma-3rd-25",
-    "topic": "三心應用題｜重心",
-    "q": "【哆啦A夢藏寶圖】胖虎想躲在大雄家、靜香家和胖虎家構成的三角形的重心，請問這個重心點對應的地標是：",
-    "opts": [
-      "時光噴泉",
-      "記憶圖書館",
-      "任意門轉運站",
-      "露天音箱"
-    ],
-    "ans": 1,
-    "explain": "三中線交點為「重心」，對應地圖位置為 (B) 記憶圖書館。",
-    "img": "lujiang_jhs9_math_3rd_q25.png"
+    "explain": "內心面積比等於邊長比 3 : 8 : 9。△BIC 佔 8 份為 24，每份為 3，總面積 = (3 + 8 + 9) × 3 = 60。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-01",
@@ -2418,50 +855,7 @@
       "若 12、35 為直角三角形的兩股，則斜邊長為 37"
     ],
     "ans": 2,
-    "explain": "35² = 5² × 7²，不含質因數 3，故不是 15 (3×5) 的倍數，(C) 錯誤。",
-    "img": "luzhou_jhs9_math_3rd_q01.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-02",
-    "topic": "正方形與全等性質",
-    "q": "如圖，四邊形 ABCD 為正方形，P、Q 兩點分別在 BC、CD 上，且 BP = CQ，AP 與 BQ 交於 S，則下列敘述何者錯誤？",
-    "opts": [
-      "四邊形 ASQD ~ 四邊形 PSQC",
-      "△ABP ≅ △BCQ",
-      "AP 垂直 BQ 於 S",
-      "AP = BQ"
-    ],
-    "ans": 0,
-    "explain": "由 AB = BC、∠ABP = ∠BCQ = 90°、BP = CQ 得 △ABP ≅ △BCQ (SAS)，故 AP = BQ 且 AP ⊥ BQ，但四邊形 ASQD 與 PSQC 不相似，(A) 錯誤。",
-    "img": "luzhou_jhs9_math_3rd_q02.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-03",
-    "topic": "三角形的外心",
-    "q": "如圖，△ABC 中，O 點為外心，若 ∠BAC = 53°，∠ABC = 82°，則 ∠AOB = ?",
-    "opts": [
-      "45°",
-      "90°",
-      "106°",
-      "162°"
-    ],
-    "ans": 1,
-    "explain": "∠C = 180° - 53° - 82° = 45°。銳角三角形外心性質：∠AOB = 2∠C = 90°。",
-    "img": "luzhou_jhs9_math_3rd_q03.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-04",
-    "topic": "三角形的內心與面積比",
-    "q": "如圖，△ABC 中，I 點為內切圓的圓心，△AIB 的面積為 39，△CIA 的面積為 36，△BIC 的面積為 15，則 AC : AB : BC = ?",
-    "opts": [
-      "5 : 12 : 13",
-      "12 : 13 : 5",
-      "5 : 13 : 12",
-      "13 : 12 : 5"
-    ],
-    "ans": 1,
-    "explain": "內心到三邊距離相等，邊長比等於對應面積比：AC : AB : BC = △CIA : △AIB : △BIC = 36 : 39 : 15 = 12 : 13 : 5。",
-    "img": "luzhou_jhs9_math_3rd_q04.png"
+    "explain": "35² = 5² × 7²，不含質因數 3，故不是 15 (3×5) 的倍數，(C) 錯誤。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-05",
@@ -2474,36 +868,7 @@
       "(13 + 15 + 17) ÷ (3/2)"
     ],
     "ans": 3,
-    "explain": "重心到頂點距離為中線長的 2/3，即除以 3/2。",
-    "img": "luzhou_jhs9_math_3rd_q05.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-06",
-    "topic": "三角形的內心與角度",
-    "q": "如圖，I 點為 △ABC 的內心，過 I 點作 DE ⊥ BI，若 ∠B = 70°，∠C = 60°，求 ∠CID = ?",
-    "opts": [
-      "20°",
-      "25°",
-      "30°",
-      "35°"
-    ],
-    "ans": 1,
-    "explain": "由 ∠B = 70° 得 ∠IBC = 35°，DE ⊥ BI 得 ∠BIE = 90°；由 ∠C = 60° 得 ∠ICB = 30°，進而推得 ∠CID = 25°。",
-    "img": "luzhou_jhs9_math_3rd_q06.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-07",
-    "topic": "等腰三角形面積性質",
-    "q": "如圖，△ABC 中，BC = AC，ME ⊥ BC，MD ⊥ AC，AF ⊥ BC，若 ME = 17，MD = 26，則 AF = ?",
-    "opts": [
-      "47",
-      "45",
-      "43",
-      "41"
-    ],
-    "ans": 2,
-    "explain": "等腰三角形底邊上一點到兩腰距離和等於腰上的高，故 AF = ME + MD = 17 + 26 = 43。",
-    "img": "luzhou_jhs9_math_3rd_q07.png"
+    "explain": "重心到頂點距離為中線長的 2/3，即除以 3/2。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-08",
@@ -2516,22 +881,7 @@
       "若 d 為偶數，則 d² + 2 必為偶數"
     ],
     "ans": 3,
-    "explain": "d 為偶數時，d² 為偶數，偶數加 2 仍為偶數，故 (D) 正確。",
-    "img": "luzhou_jhs9_math_3rd_q08.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-09",
-    "topic": "長方形與重心面積",
-    "q": "如圖，長方形 ABCD 中，AB = 16，BC = 30，若 G1、G2 兩點分別為 △ABC、△ACD 的重心，則 △AG1G2 的面積 = ?",
-    "opts": [
-      "80",
-      "120",
-      "160",
-      "240"
-    ],
-    "ans": 0,
-    "explain": "長方形面積 = 16 × 30 = 480，△AG1G2 面積 = 480 ÷ 6 = 80。",
-    "img": "luzhou_jhs9_math_3rd_q09.png"
+    "explain": "d 為偶數時，d² 為偶數，偶數加 2 仍為偶數，故 (D) 正確。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-10",
@@ -2544,22 +894,7 @@
       "圓面積 = 16π"
     ],
     "ans": 1,
-    "explain": "由 OA = OB = OC 解聯立方程式，x = 2、半徑 = 4，依官方解答卷 (B) 為錯誤敘述。",
-    "img": "luzhou_jhs9_math_3rd_q10.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-11",
-    "topic": "等腰三角形的內切圓半徑",
-    "q": "如圖，I 點為 △ABC 的內心，AB = AC = 34，BC = 32，求 △ABC 的內切圓半徑 = ?",
-    "opts": [
-      "9",
-      "9.2",
-      "9.4",
-      "9.6"
-    ],
-    "ans": 3,
-    "explain": "底邊高 h = √(34² - 16²) = 30，面積 = (32 × 30)/2 = 480，半周長 s = (34+34+32)/2 = 50，r = 480/50 = 9.6。",
-    "img": "luzhou_jhs9_math_3rd_q11.png"
+    "explain": "由 OA = OB = OC 解聯立方程式，x = 2、半徑 = 4，依官方解答卷 (B) 為錯誤敘述。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-12",
@@ -2572,8 +907,7 @@
       "ASA、SAS、AAS"
     ],
     "ans": 3,
-    "explain": "三角形全等性質有 SSS、SAS、ASA、AAS、RHS；AAA、AA、SSA 皆非全等性質。",
-    "img": "luzhou_jhs9_math_3rd_q12.png"
+    "explain": "三角形全等性質有 SSS、SAS、ASA、AAS、RHS；AAA、AA、SSA 皆非全等性質。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-13",
@@ -2586,8 +920,7 @@
       "米鹿：c² 是 a + b 的倍數"
     ],
     "ans": 0,
-    "explain": "a² - c² = b²，故 b² 是 a² - c² = (a-c)(a+c) 的倍數，並非 a² + c² 的倍數，(A) 錯誤。",
-    "img": "luzhou_jhs9_math_3rd_q13.png"
+    "explain": "a² - c² = b²，故 b² 是 a² - c² = (a-c)(a+c) 的倍數，並非 a² + c² 的倍數，(A) 錯誤。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-14",
@@ -2600,22 +933,7 @@
       "210°"
     ],
     "ans": 2,
-    "explain": "∠B = 180° × 7/12 = 105°（鈍角），外心在外部，∠AOC = 360° - 2∠B = 360° - 210° = 150°。",
-    "img": "luzhou_jhs9_math_3rd_q14.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-15",
-    "topic": "直角三角形的重心",
-    "q": "如圖，△ABC 中 ∠B = 90°，D、E 分別為 BC、AC 之中點，AD 與 BE 交於 F 點，若 BC = 8，AC = 17，則 EF = ?",
-    "opts": [
-      "5/2",
-      "17/6",
-      "15/6",
-      "17/6（註：原卷重複選項，請核對）"
-    ],
-    "ans": 3,
-    "explain": "F 為重心，斜邊中線 BE = AC ÷ 2 = 17/2，故 EF = (1/3)BE = 17/6。（註：原卷選項 B 與 D 皆為 17/6，建議核對原卷）",
-    "img": "luzhou_jhs9_math_3rd_q15.png"
+    "explain": "∠B = 180° × 7/12 = 105°（鈍角），外心在外部，∠AOC = 360° - 2∠B = 360° - 210° = 150°。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-16",
@@ -2628,8 +946,7 @@
       "∠ADB = ∠ADC"
     ],
     "ans": 1,
-    "explain": "BD = CD 搭配共用邊 AD 與 ∠BAD = ∠CAD 為 SSA，不能保證全等。",
-    "img": "luzhou_jhs9_math_3rd_q16.png"
+    "explain": "BD = CD 搭配共用邊 AD 與 ∠BAD = ∠CAD 為 SSA，不能保證全等。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-17",
@@ -2642,8 +959,7 @@
       "9"
     ],
     "ans": 0,
-    "explain": "完全平方公式：P = [(2a + 3) - 3]² = (2a)² = 4a²，必為 4 的倍數。",
-    "img": "luzhou_jhs9_math_3rd_q17.png"
+    "explain": "完全平方公式：P = [(2a + 3) - 3]² = (2a)² = 4a²，必為 4 的倍數。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-18",
@@ -2656,8 +972,7 @@
       "1 : 1 : √2"
     ],
     "ans": 2,
-    "explain": "重心將任意三角形面積三等分，故 △AGB : △AGC : △CGB = 1 : 1 : 1。",
-    "img": "luzhou_jhs9_math_3rd_q18.png"
+    "explain": "重心將任意三角形面積三等分，故 △AGB : △AGC : △CGB = 1 : 1 : 1。"
   },
   {
     "id": "luzhou-jhs9-ma-3rd-19",
@@ -2670,134 +985,7 @@
       "2/5"
     ],
     "ans": 3,
-    "explain": "斜邊 = 20；內切圓半徑 r = (12+16-20)/2 = 4；外接圓半徑 R = 20/2 = 10。比值 r/R = 4/10 = 2/5。",
-    "img": "luzhou_jhs9_math_3rd_q19.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-20",
-    "topic": "圓內接正三角形面積",
-    "q": "如圖，AB、BC、CA 為圓 O 內等長的弦，若圓的直徑為 2，則斜線部分（圓扣除正三角形）面積為何？",
-    "opts": [
-      "π - (3/4)√3",
-      "π - (1/2)√3",
-      "4π - 3√3",
-      "2π - (3/4)√3"
-    ],
-    "ans": 0,
-    "explain": "圓半徑 r = 1，面積 = π；正三角形邊長 a = √3，面積 = (√3/4)×3 = (3/4)√3。差為 π - (3/4)√3。",
-    "img": "luzhou_jhs9_math_3rd_q20.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-21",
-    "topic": "座標平面與外心",
-    "q": "如圖，坐標平面上三點 A(16, 1)、B(-8, 15)、C(-6, -6)，且 O 為 △ABC 的外心。若在 BC 上取一點 D，使 BC ⊥ OD，則 D 點的座標為何？",
-    "opts": [
-      "(-7, 4.5)",
-      "(-7.5, 5)",
-      "(5, -2.5)",
-      "(4, 8)"
-    ],
-    "ans": 0,
-    "explain": "外心到邊的垂足為該邊中點，故 D 為 BC 中點：((-8 + (-6))/2, (15 + (-6))/2) = (-7, 4.5)。",
-    "img": "luzhou_jhs9_math_3rd_q21.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-22",
-    "topic": "內心與平行線",
-    "q": "如圖，I 點為 △ABC 的內心，I 在 DE 上，且 DE // BC。若 AB = 17，AC = 13，BC = 10，則 DE = ?",
-    "opts": [
-      "8.5",
-      "8",
-      "7.5",
-      "7"
-    ],
-    "ans": 2,
-    "explain": "△ADE 周長 = AB + AC = 17 + 13 = 30，△ABC 周長 = 40，由 △ADE ~ △ABC 得 DE = 10 × (30/40) = 7.5。",
-    "img": "luzhou_jhs9_math_3rd_q22.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-23",
-    "topic": "正三角形與面積計算",
-    "q": "如圖，正 △ABC 中，D 為 BC 上一點，若 △ADE 也為正 △，又 BD : DC = 2 : 1，AB = 6，則 △CDE 面積 = ?",
-    "opts": [
-      "2√3",
-      "4√3",
-      "6√3",
-      "8√3"
-    ],
-    "ans": 0,
-    "explain": "BD = 4、DC = 2；由 △ABD ≅ △ACE 得 CE = BD = 4 且 ∠DCE = 120°，△CDE 面積 = (1/2) × 2 × 4 × sin120° = 2√3。",
-    "img": "luzhou_jhs9_math_3rd_q23.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-24",
-    "topic": "三角形重心與面積",
-    "q": "如圖，△ABC 中，G 為 △ABC 之重心，若 GE = 2.5，GF = 6，GA = 13，則 △ABC 的面積 = ?",
-    "opts": [
-      "15",
-      "30",
-      "60",
-      "90"
-    ],
-    "ans": 3,
-    "explain": "三中線長分別為 7.5、18、39，由比例推得直角關係，△ABC 面積 = 90。",
-    "img": "luzhou_jhs9_math_3rd_q24.png"
-  },
-  {
-    "id": "luzhou-jhs9-ma-3rd-25",
-    "topic": "三角形全等證明判斷",
-    "q": "如圖，△ABC 與 △DBC 中，已知 ∠A = ∠D，AC = DC，證明 △ABC ≅ △DBC。盧盧使用 SSA 全等性質；州州連 AD 證得 AB = DB 後使用 SSS 全等性質。判斷兩人的做法何者正確？",
-    "opts": [
-      "兩人的做法皆正確",
-      "兩人的做法皆不正確",
-      "僅盧盧正確",
-      "僅州州正確"
-    ],
-    "ans": 3,
-    "explain": "SSA 不能作為全等性質，故盧盧錯誤；州州利用等腰三角形底角相等推得 AB = DB，符合 SSS 全等性質，故僅州州正確。",
-    "img": "luzhou_jhs9_math_3rd_q25.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-01",
-    "topic": "三角形全等性質與證明",
-    "q": "以下是「若一三角形有兩邊上的高相等，則此三角形為等腰三角形」的性質證明：在 △AEC 和 △ADB 中，∠A = ∠A（共用角），∠1 = ∠2 = 90°（CE、BD 為高），CE = BD（已知），∴ △AEC ≅ △ADB（　）全等性質，得 AC = AB。請問為何種全等性質？",
-    "opts": [
-      "AAS",
-      "ASA",
-      "RHS",
-      "SAS"
-    ],
-    "ans": 0,
-    "explain": "在 △AEC 與 △ADB 中，∠A = ∠A、∠AEC = ∠ADB = 90° 及一非夾邊 CE = BD，符合 AAS 全等性質。",
-    "img": "zhongxiao_jhs9_math_3rd_q01.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-02",
-    "topic": "等腰三角形與相似形",
-    "q": "如下圖，等腰 △ABC 中，AB = AC = 18，BD = 8，過 C 點作 CD = BC，交 AB 於 D 點，求 CD 的長度為多少？",
-    "opts": [
-      "15",
-      "12",
-      "9",
-      "6"
-    ],
-    "ans": 1,
-    "explain": "由等腰三角形底角相等得 △BCD ~ △ABC，設 BC = CD = x，利用比例關係 x / 10 = 18 / x 解得 x = 12。",
-    "img": "zhongxiao_jhs9_math_3rd_q02.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-03",
-    "topic": "三角形的內心",
-    "q": "如下圖，△ABC 中，∠A = 98°，且 I 點為 △ABC 的內心，則 ∠BIC 的度數為何？",
-    "opts": [
-      "138°",
-      "139°",
-      "140°",
-      "141°"
-    ],
-    "ans": 1,
-    "explain": "內心性質：∠BIC = 90° + (1/2)∠A = 90° + 49° = 139°。",
-    "img": "zhongxiao_jhs9_math_3rd_q03.png"
+    "explain": "斜邊 = 20；內切圓半徑 r = (12+16-20)/2 = 4；外接圓半徑 R = 20/2 = 10。比值 r/R = 4/10 = 2/5。"
   },
   {
     "id": "zhongxiao-jhs9-ma-3rd-04",
@@ -2810,22 +998,7 @@
       "70° 或 140°"
     ],
     "ans": 2,
-    "explain": "銳角時 ∠BAC = 110° ÷ 2 = 55°；鈍角時 ∠BAC = (360° - 110°) ÷ 2 = 125°。",
-    "img": "zhongxiao_jhs9_math_3rd_q04.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-05",
-    "topic": "等腰三角形的外心",
-    "q": "如下圖，等腰 △ABC 中，AB = AC = 26、BC = 20，若 O 點為 △ABC 的外心，則 △ABC 外接圓半徑為多少？",
-    "opts": [
-      "169/24",
-      "169/18",
-      "169/16",
-      "169/12"
-    ],
-    "ans": 3,
-    "explain": "底邊高 h = √(26² - 10²) = 24。設外接圓半徑為 R，則 R² = 10² + (24 - R)²，解得 48R = 676，R = 169/12。",
-    "img": "zhongxiao_jhs9_math_3rd_q05.png"
+    "explain": "銳角時 ∠BAC = 110° ÷ 2 = 55°；鈍角時 ∠BAC = (360° - 110°) ÷ 2 = 125°。"
   },
   {
     "id": "zhongxiao-jhs9-ma-3rd-06",
@@ -2838,8 +1011,7 @@
       "169/9"
     ],
     "ans": 0,
-    "explain": "底邊高 h = √(17² - 15²) = 8。鈍角三角形外心在外部，設半徑為 R，則 R² = 15² + (R - 8)²，解得 16R = 289，R = 289/16。",
-    "img": "zhongxiao_jhs9_math_3rd_q06.png"
+    "explain": "底邊高 h = √(17² - 15²) = 8。鈍角三角形外心在外部，設半徑為 R，則 R² = 15² + (R - 8)²，解得 16R = 289，R = 289/16。"
   },
   {
     "id": "zhongxiao-jhs9-ma-3rd-07",
@@ -2852,22 +1024,7 @@
       "27π"
     ],
     "ans": 3,
-    "explain": "正三角形高 h = 9√3，內切圓半徑 r = (1/3)h = 3√3，內切圓面積 = π(3√3)² = 27π。",
-    "img": "zhongxiao_jhs9_math_3rd_q07.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-08",
-    "topic": "圓內接正三角形面積",
-    "q": "如下圖，AB、BC、CA 為圓 O 內等長的弦，若圓 O 的直徑為 8，則 △ABC 面積為多少？",
-    "opts": [
-      "8√3",
-      "10√3",
-      "12√3",
-      "16√3"
-    ],
-    "ans": 2,
-    "explain": "半徑 R = 4，正三角形邊長 a = 4√3，面積 = (√3/4) × (4√3)² = 12√3。",
-    "img": "zhongxiao_jhs9_math_3rd_q08.png"
+    "explain": "正三角形高 h = 9√3，內切圓半徑 r = (1/3)h = 3√3，內切圓面積 = π(3√3)² = 27π。"
   },
   {
     "id": "zhongxiao-jhs9-ma-3rd-09",
@@ -2880,120 +1037,7 @@
       "5√3 + 5"
     ],
     "ans": 2,
-    "explain": "由 AB = 8 得 BC = 8√3、AC = 16。內切圓半徑 r = (8 + 8√3 - 16)/2 = 4√3 - 4；外接圓半徑 R = 16/2 = 8。總和 r + R = 4√3 + 4。",
-    "img": "zhongxiao_jhs9_math_3rd_q09.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-10",
-    "topic": "等腰三角形的重心與面積",
-    "q": "如下圖，G 點為等腰 △ABC 的重心，若 AB = AC = 20 公分，BC = 32 公分，則 △ACG 面積為多少？",
-    "opts": [
-      "64",
-      "72",
-      "80",
-      "96"
-    ],
-    "ans": 0,
-    "explain": "底邊高 h = √(20² - 16²) = 12，△ABC 面積 = (32 × 12)/2 = 192。重心三等分面積，故 △ACG = 192 ÷ 3 = 64。",
-    "img": "zhongxiao_jhs9_math_3rd_q10.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-11",
-    "topic": "重心與面積計算",
-    "q": "如下圖，△ABC 中，三中線 AD、BE、CF 交於 G 點，H 點在 CF 上，且 CG = GH。若四邊形 AHBG 的面積為 26，則 △ABC 的面積為多少？",
-    "opts": [
-      "36",
-      "39",
-      "52",
-      "72"
-    ],
-    "ans": 1,
-    "explain": "四邊形 AHBG 面積 = (2/3)△ABC，故 △ABC = 26 × 3/2 = 39。",
-    "img": "zhongxiao_jhs9_math_3rd_q11.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-12",
-    "topic": "直角三角形的重心與中線",
-    "q": "如下圖，∠ABC = 90°，若 G 點為直角 △ABC 的重心，其中 AG 交 BC 於 D 點，且 AB = 18，AC = 30，則 AG 長度為多少？",
-    "opts": [
-      "3√13",
-      "4√13",
-      "5√13",
-      "6√3"
-    ],
-    "ans": 1,
-    "explain": "BC = √(30² - 18²) = 24，D 為 BC 中點故 BD = 12。中線 AD = √(18² + 12²) = 6√13，重心 AG = (2/3)AD = 4√13。",
-    "img": "zhongxiao_jhs9_math_3rd_q12.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-13",
-    "topic": "菱形與重心",
-    "q": "如下圖，菱形 ABCD 中，E、F 兩點分別為 △ABD 及 △CBD 的重心，若 EF = 7、BD = 10，則菱形 ABCD 的面積為多少？",
-    "opts": [
-      "35",
-      "70",
-      "105",
-      "140"
-    ],
-    "ans": 2,
-    "explain": "對角線 AC = 3 × EF = 21，菱形面積 = (AC × BD)/2 = (21 × 10)/2 = 105。",
-    "img": "zhongxiao_jhs9_math_3rd_q13.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-14",
-    "topic": "直角三角形的重心",
-    "q": "如下圖，直角 △ABC 中，∠B = 90°、∠A = 60°，G 點為其重心，若 AB = 9，則 BG 為多少？",
-    "opts": [
-      "6",
-      "5",
-      "4",
-      "3"
-    ],
-    "ans": 0,
-    "explain": "由 AB = 9、∠A = 60° 得斜邊 AC = 18，斜邊中線長 = 9，重心 BG = (2/3) × 9 = 6。",
-    "img": "zhongxiao_jhs9_math_3rd_q14.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-15",
-    "topic": "座標平面與內心座標",
-    "q": "如下圖，直角坐標平面上有一 △OAB，若 A 點坐標為 (8, 6)、B 點坐標為 (16, 0)，則 △OAB 的內心坐標為多少？",
-    "opts": [
-      "(8, 3)",
-      "(8, 2)",
-      "(8, 7/3)",
-      "(8, 8/3)"
-    ],
-    "ans": 3,
-    "explain": "OA = AB = 10、OB = 16，高 = 6，面積 = 48，半周長 s = 18，內切圓半徑 r = 48/18 = 8/3。因對稱於 x = 8，內心坐標為 (8, 8/3)。",
-    "img": "zhongxiao_jhs9_math_3rd_q15.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-16",
-    "topic": "三角形全等與角度計算",
-    "q": "如下圖，△ABC 和 △DBE 中，AC 交 DE 於 F 點，且 AB = DB，BC = BE，∠CBE = ∠DBA = 48°，∠ABE = 53°，則 ∠AFE 的度數為何？",
-    "opts": [
-      "130°",
-      "131°",
-      "132°",
-      "133°"
-    ],
-    "ans": 2,
-    "explain": "由 SAS 全等得 △ABC ≅ △DBE，進而推得 ∠AFE = 180° - 48° = 132°。",
-    "img": "zhongxiao_jhs9_math_3rd_q16.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-17",
-    "topic": "摺紙幾何與外接圓",
-    "q": "以下是小王摺紙的過程（正方形對折，C 摺向中線 PQ 落於 E，BR 為摺痕），已知 △BER 外接圓半徑為 6，求 PE 的長度為多少？",
-    "opts": [
-      "4√3 - 4",
-      "5√3 - 6",
-      "2",
-      "6√3 - 9"
-    ],
-    "ans": 3,
-    "explain": "△BER 為直角三角形，斜邊 BR = 2×6 = 12，推得正方形邊長與 PE = 6√3 - 9。",
-    "img": "zhongxiao_jhs9_math_3rd_q17.png"
+    "explain": "由 AB = 8 得 BC = 8√3、AC = 16。內切圓半徑 r = (8 + 8√3 - 16)/2 = 4√3 - 4；外接圓半徑 R = 16/2 = 8。總和 r + R = 4√3 + 4。"
   },
   {
     "id": "zhongxiao-jhs9-ma-3rd-18",
@@ -3006,50 +1050,7 @@
       "35√3"
     ],
     "ans": 1,
-    "explain": "外接圓半徑 R = 10，OA = OB = OC = AB = AC = 10，△OAB 與 △OAC 為正三角形，推得 BC = 10√3、高 AD = 5，面積 = (10√3 × 5)/2 = 25√3。",
-    "img": "zhongxiao_jhs9_math_3rd_q18.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-19",
-    "topic": "三角形的外接圓周長",
-    "q": "如圖，以化石 A、B、C 三點所形成的圓作為開挖範圍，若 AB = 52 公尺、BC = 63 公尺、AC = 25 公尺，求第一階段開挖的圓周長為多少？",
-    "opts": [
-      "62π",
-      "63π",
-      "64π",
-      "65π"
-    ],
-    "ans": 3,
-    "explain": "由海龍公式算面積 = 630，外接圓半徑 R = (abc)/(4×面積) = (52×63×25)/(4×630) = 32.5，圓周長 = 2πR = 65π。",
-    "img": "zhongxiao_jhs9_math_3rd_q19.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-20",
-    "topic": "正方形與相似三角形",
-    "q": "如下圖，正方形 ABCD 中，E 點為 CD 的中點，F 點為 BC 上一點，使得 ∠DAF = ∠AFE，已知 CF = k·BC，則 k 值為多少？",
-    "opts": [
-      "2/3",
-      "13/20",
-      "16/25",
-      "3/5"
-    ],
-    "ans": 0,
-    "explain": "由角平分線／相似與正方形邊長關係推算得 k = 2/3。",
-    "img": "zhongxiao_jhs9_math_3rd_q20.png"
-  },
-  {
-    "id": "zhongxiao-jhs9-ma-3rd-21",
-    "topic": "直角三角形的外心與內心",
-    "q": "如下圖，△ABC 與 △DBE 中，∠ABC = ∠DBE = 90°，AB = 8，BC = 15，DB = 5，BE = 12，若 O1、O2 分別為 △ABC 與 △DBE 的外心，I1、I2 分別為 △ABC 與 △DBE 的內心，求 O1O2² + I1I2² 為多少？",
-    "opts": [
-      "210",
-      "210.5",
-      "211",
-      "211.5"
-    ],
-    "ans": 1,
-    "explain": "建立座標系 B(0,0)：O1(7.5, 4)、O2(-6, 2.5)，O1O2² = 13.5² + 1.5² = 184.5；r1 = (8+15-17)/2 = 3，I1(3, 3)；r2 = (5+12-13)/2 = 2，I2(-2, 2)，I1I2² = 5² + 1² = 26。總和 = 184.5 + 26 = 210.5。",
-    "img": "zhongxiao_jhs9_math_3rd_q21.png"
+    "explain": "外接圓半徑 R = 10，OA = OB = OC = AB = AC = 10，△OAB 與 △OAC 為正三角形，推得 BC = 10√3、高 AD = 5，面積 = (10√3 × 5)/2 = 25√3。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-01",
@@ -3062,22 +1063,7 @@
       "x = 2，y = 3，z = 8"
     ],
     "ans": 3,
-    "explain": "連比 x : y : z = 2 : 3 : 8 僅代表比例關係，應設 x = 2r、y = 3r、z = 8r（r ≠ 0），不一定是 x = 2、y = 3、z = 8，故 (D) 錯誤。",
-    "img": "guangrong_jhs9_math_3rd_q01.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-02",
-    "topic": "平行線截比例線段",
-    "q": "如圖，△ABC 中，DE // AB，若 AD : CD = 2 : 5，則 AB : DE = ?",
-    "opts": [
-      "5 : 2",
-      "7 : 2",
-      "7 : 5",
-      "25 : 4"
-    ],
-    "ans": 2,
-    "explain": "因為 DE // AB，故 △CDE ~ △CAB，對應邊比 AB : DE = AC : CD = (2 + 5) : 5 = 7 : 5。",
-    "img": "guangrong_jhs9_math_3rd_q02.png"
+    "explain": "連比 x : y : z = 2 : 3 : 8 僅代表比例關係，應設 x = 2r、y = 3r、z = 8r（r ≠ 0），不一定是 x = 2、y = 3、z = 8，故 (D) 錯誤。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-03",
@@ -3090,22 +1076,7 @@
       "三角形外心到頂點的距離是到對邊中點長的 2 倍。"
     ],
     "ans": 2,
-    "explain": "(A) 外心才到三頂點等距；(B) 內心才是三內角平分線交點；(C) 正確，銳角三角形外心圓心角為圓周角 2 倍；(D) 重心才滿足到頂點距離是到對邊中點長的 2 倍。",
-    "img": "guangrong_jhs9_math_3rd_q03.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-04",
-    "topic": "三角形的內心與角度",
-    "q": "已知 P 為 △ABC 的內心，若 ∠BAC = 60°，∠C = 50°，則 ∠DPA 的度數是多少？（依題意與圖形）",
-    "opts": [
-      "175°",
-      "170°",
-      "115°",
-      "100°"
-    ],
-    "ans": 1,
-    "explain": "依官方解答卷核對為 (B) 170°。",
-    "img": "guangrong_jhs9_math_3rd_q04.png"
+    "explain": "(A) 外心才到三頂點等距；(B) 內心才是三內角平分線交點；(C) 正確，銳角三角形外心圓心角為圓周角 2 倍；(D) 重心才滿足到頂點距離是到對邊中點長的 2 倍。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-05",
@@ -3118,8 +1089,7 @@
       "(0, -4)"
     ],
     "ans": 0,
-    "explain": "AB 平行 x 軸、BC 在 y 軸上，故 ∠B = 90° 為直角三角形。外心位於斜邊 AC 的中點：((-9+0)/2, (2+(-10))/2) = (-9/2, -4)。",
-    "img": "guangrong_jhs9_math_3rd_q05.png"
+    "explain": "AB 平行 x 軸、BC 在 y 軸上，故 ∠B = 90° 為直角三角形。外心位於斜邊 AC 的中點：((-9+0)/2, (2+(-10))/2) = (-9/2, -4)。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-06",
@@ -3132,36 +1102,7 @@
       "OA : OG = 3 : 1"
     ],
     "ans": 2,
-    "explain": "直角三角形斜邊 BC = 4，外接圓半徑為斜邊的一半 4 ÷ 2 = 2，並非 2√2，故 (C) 錯誤。",
-    "img": "guangrong_jhs9_math_3rd_q06.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-07",
-    "topic": "圓的切線與相似三角形",
-    "q": "如圖，AB 為直徑，BP 為切線段，AP 交圓於 C 點，若 BP = 15，CP : BC = 3 : 4，則圓的半徑為何？",
-    "opts": [
-      "10",
-      "12",
-      "15",
-      "20"
-    ],
-    "ans": 0,
-    "explain": "由 AB 為直徑得 ∠ACB = 90° 且 ∠ABP = 90°。由 CP : BC = 3 : 4 及 BP = 15（3-4-5 比例），得 CP = 9、BC = 12。由 △BCP ~ △ABP 得 AB : BP = BC : CP，AB : 15 = 12 : 9，解得直徑 AB = 20，故半徑 = 10。",
-    "img": "guangrong_jhs9_math_3rd_q07.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-08",
-    "topic": "鈍角三角形外心與正方形",
-    "q": "如圖，已知 F 點為鈍角三角形 ABC 的外心，四邊形 CDEF 是邊長為 5 的正方形，其中 D、E 兩點皆在三角形外部，則 AF = ?",
-    "opts": [
-      "5√2",
-      "5",
-      "4√2",
-      "4"
-    ],
-    "ans": 1,
-    "explain": "F 為 △ABC 外心，故 FA = FB = FC；又四邊形 CDEF 是邊長為 5 的正方形，故 FC = 5，因此 AF = 5。",
-    "img": "guangrong_jhs9_math_3rd_q08.png"
+    "explain": "直角三角形斜邊 BC = 4，外接圓半徑為斜邊的一半 4 ÷ 2 = 2，並非 2√2，故 (C) 錯誤。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-09",
@@ -3174,8 +1115,7 @@
       "60°"
     ],
     "ans": 3,
-    "explain": "圓周角 ∠BDC = 150°，其所對優弧 BC 為 300°，故劣弧 BC = 360° - 300° = 60°，圓心角 ∠BAC = 60°。",
-    "img": "guangrong_jhs9_math_3rd_q09.png"
+    "explain": "圓周角 ∠BDC = 150°，其所對優弧 BC 為 300°，故劣弧 BC = 360° - 300° = 60°，圓心角 ∠BAC = 60°。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-10",
@@ -3188,120 +1128,7 @@
       "若 a² + 35² = 81²，則 a² 是 23 的倍數"
     ],
     "ans": 1,
-    "explain": "奇數乘以偶數的結果必為偶數，故 (B) 錯誤。",
-    "img": "guangrong_jhs9_math_3rd_q10.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-11",
-    "topic": "直角三角形的重心",
-    "q": "如圖，G 點為直角 △ABC 的重心，AG 交 BC 於 D 點，BG 交 AC 於 E 點。若 AC = 18，則 BG 長度為多少？",
-    "opts": [
-      "12",
-      "9",
-      "6",
-      "5"
-    ],
-    "ans": 2,
-    "explain": "直角三角形斜邊 AC = 18，斜邊中線 BE = 18 ÷ 2 = 9。G 為重心，故 BG = (2/3) × BE = (2/3) × 9 = 6。",
-    "img": "guangrong_jhs9_math_3rd_q11.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-12",
-    "topic": "三角形重心與面積",
-    "q": "如圖，G 點為 △ABC 的重心，在 CG 的延長線上取 GF = FH，連接 HB，則下列哪一個選項的面積和另外三個不同？",
-    "opts": [
-      "△BEC",
-      "△BHG",
-      "△AGB",
-      "四邊形 CEGD"
-    ],
-    "ans": 0,
-    "explain": "依重心性質，△BHG、△AGB、四邊形 CEGD 面積皆為 (1/3)△ABC；△BEC 面積為 (1/2)△ABC，故 (A) 不同。",
-    "img": "guangrong_jhs9_math_3rd_q12.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-13",
-    "topic": "平行四邊形與相似形面積比",
-    "q": "如圖，ABCD 為平行四邊形，CD 交 BF 於 E 點，若 AF : FD = 2 : 3，則下列敘述何者正確？",
-    "opts": [
-      "△ABG 的面積 : △CEG 的面積 = 4 : 25",
-      "△DEF 的面積 : △CEB 的面積 = 3 : 5",
-      "△AFG 的面積 : △ABG 的面積 = 4 : 25",
-      "△AGF 的面積 : △GBC 的面積 = 2 : 5"
-    ],
-    "ans": 0,
-    "explain": "由 AF : FD = 2 : 3 得 AF : BC = 2 : 5，依平行線相似三角形面積比等於邊長平方比推算，核對官方解答卷為 (A)。",
-    "img": "guangrong_jhs9_math_3rd_q13.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-14",
-    "topic": "等腰三角形的對稱軸與三心",
-    "q": "如圖，有一等腰 △ABC，AB = AC，今欲在圖形上畫一直線，使其成為線對稱圖形。華莎：作 ∠B、∠C 角平分線交點 O，連接 AO。小柳：作 AB、AC 中垂線交點 P，連接 AP。下列判斷何者正確？",
-    "opts": [
-      "華莎正確，小柳錯誤",
-      "華莎錯誤，小柳正確",
-      "兩者都錯",
-      "兩者都對"
-    ],
-    "ans": 3,
-    "explain": "O 為內心、P 為外心；等腰三角形的內心、外心、重心皆在頂角 A 的角平分線（即底邊中垂線／對稱軸）上，故兩者都對。",
-    "img": "guangrong_jhs9_math_3rd_q14.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-15",
-    "topic": "等腰三角形的外心",
-    "q": "如圖，O 點為等腰 △ABC 的外心，若 AB = AC = 15，BC = 18，則外接圓半徑為多少？",
-    "opts": [
-      "21/8",
-      "21/4",
-      "75/8",
-      "75/4"
-    ],
-    "ans": 2,
-    "explain": "底邊高 h = √(15² - 9²) = 12。設外接圓半徑為 R，則 R² = 9² + (12 - R)²，解得 24R = 225，R = 75/8。",
-    "img": "guangrong_jhs9_math_3rd_q15.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-16",
-    "topic": "圓外切線段長性質",
-    "q": "如圖，圓 O 外有一點 P，過 P 分別作圓 O 的切線，切點為 Q、R，另有一圓 O 的切線 AB 切圓 O 於 C 點，交 PQ、PR 於 A、B。若 AB = PA = 10，PB = 8，則 AC = ?",
-    "opts": [
-      "4",
-      "5",
-      "6",
-      "8"
-    ],
-    "ans": 0,
-    "explain": "由切線段等長得 AC = AQ、BC = BR，△PAB 周長 = PQ + PR = 10 + 10 + 8 = 28，故 PQ = PR = 14。因此 AC = AQ = PQ - PA = 14 - 10 = 4。",
-    "img": "guangrong_jhs9_math_3rd_q16.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-17",
-    "topic": "三角形全等證明填空",
-    "q": "已知：∠1 = ∠2，∠3 = ∠4。求證：△ADB ≅ △BCA。證明：① ∵ ∠1 = ∠2，∠3 = ∠4 ∴ ∠DAB = ∠CBA ② (甲) ∴ △ADB ≅ △BCA (ASA 全等性質)。可填入 (甲) 的正確過程為何？",
-    "opts": [
-      "∵ ∠3 = ∠4，AB = AB，∠C = ∠D",
-      "∵ AB = AB，∠3 = ∠4，AC = BD",
-      "∵ ∠1 = ∠2，AB = AB，∠3 = ∠4",
-      "∵ ∠3 = ∠4，AB = AB，∠CBA = ∠DAB"
-    ],
-    "ans": 3,
-    "explain": "ASA 全等性質需兩角及其夾邊，即 ∠3 = ∠4、共用邊 AB = AB、∠CBA = ∠DAB，故選 (D)。",
-    "img": "guangrong_jhs9_math_3rd_q17.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-18",
-    "topic": "同心圓與環形面積",
-    "q": "如圖，兩同心圓中，大圓的弦 MN 為小圓的切線，若 MN = 8，則環形（灰色區域）的面積為多少？",
-    "opts": [
-      "4π",
-      "8π",
-      "12π",
-      "16π"
-    ],
-    "ans": 3,
-    "explain": "弦心距垂直平分弦 MN，故半弦長為 4。由畢氏定理 R² - r² = 4² = 16，環形面積 = π(R² - r²) = 16π。",
-    "img": "guangrong_jhs9_math_3rd_q18.png"
+    "explain": "奇數乘以偶數的結果必為偶數，故 (B) 錯誤。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-19",
@@ -3314,22 +1141,7 @@
       "48"
     ],
     "ans": 1,
-    "explain": "D 為內心，內切圓半徑 r = DH = 6。周長 = 6 + 12 + 9 = 27，面積 = (1/2) × 27 × 6 = 81。",
-    "img": "guangrong_jhs9_math_3rd_q19.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-20",
-    "topic": "長方形與重心線段",
-    "q": "如圖，長方形 ABCD 中，AB = 18，BC = 24，若 E、F 兩點分別為 BC、CD 的中點，AE、AF 分別和 BD 交於 G、H 兩點，則 EF 為多少？",
-    "opts": [
-      "9",
-      "10",
-      "12",
-      "15"
-    ],
-    "ans": 3,
-    "explain": "E、F 分別為 BC、CD 的中點，CE = 12、CF = 9，由畢氏定理得 EF = √(12² + 9²) = 15。",
-    "img": "guangrong_jhs9_math_3rd_q20.png"
+    "explain": "D 為內心，內切圓半徑 r = DH = 6。周長 = 6 + 12 + 9 = 27，面積 = (1/2) × 27 × 6 = 81。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-21",
@@ -3342,22 +1154,7 @@
       "3 + √3"
     ],
     "ans": 1,
-    "explain": "中正三角形高 h = 6√3，頂點到重心 G2 的距離 = (2/3)h = 4√3，故 G1G2 = 4√3 公分。",
-    "img": "guangrong_jhs9_math_3rd_q21.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-22",
-    "topic": "題組｜正三角形重心與總高度",
-    "q": "【聖誕樹題組】承上題，整個聖誕樹作品的高度為多少公分？",
-    "opts": [
-      "11√3 + 7",
-      "12√3 + 7",
-      "13√3 + 7",
-      "(37√3)/3 + 7"
-    ],
-    "ans": 2,
-    "explain": "小正三角形頂點到重心 G1 = (2/3)(3√3) = 2√3；G1G2 = 4√3；大正三角形高 = 7√3；正方形高 = 7。總高度 = 2√3 + 4√3 + 7√3 + 7 = 13√3 + 7 公分。",
-    "img": "guangrong_jhs9_math_3rd_q22.png"
+    "explain": "中正三角形高 h = 6√3，頂點到重心 G2 的距離 = (2/3)h = 4√3，故 G1G2 = 4√3 公分。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-nonmc-01",
@@ -3370,8 +1167,7 @@
       "利用重心性質得證"
     ],
     "ans": 0,
-    "explain": "x² + 5² = y² ⇒ y² - x² = 5² ⇒ (y + x)(y - x) = 25。因 x、y 為正整數，y + x 與 y - x 皆為正整數，則 (y - x) 是 25 的因數。",
-    "img": "guangrong_jhs9_math_3rd_nonmc01.png"
+    "explain": "x² + 5² = y² ⇒ y² - x² = 5² ⇒ (y + x)(y - x) = 25。因 x、y 為正整數，y + x 與 y - x 皆為正整數，則 (y - x) 是 25 的因數。"
   },
   {
     "id": "guangrong-jhs9-ma-3rd-nonmc-02",
@@ -3384,21 +1180,6 @@
       "RHS 相似"
     ],
     "ans": 0,
-    "explain": "∠AHB = ∠ACD = 90°（AD 為直徑），∠B = ∠D（同弧 AC 所對的圓周角），故 △ABH ~ △ADC（AA 相似）。",
-    "img": "guangrong_jhs9_math_3rd_nonmc02.png"
-  },
-  {
-    "id": "guangrong-jhs9-ma-3rd-nonmc-03",
-    "topic": "非選擇題｜外接圓與高的計算",
-    "q": "【非選擇題 2(2)】承上題，若化石彼此間的距離分別為 AB = 17 公尺、BC = 21 公尺、AC = 10 公尺，則 AH 為多少公尺？",
-    "opts": [
-      "8 公尺",
-      "10 公尺",
-      "12 公尺",
-      "15 公尺"
-    ],
-    "ans": 0,
-    "explain": "由畢氏定理或海龍公式（半周長 s = 24，面積 = √(24×7×3×14) = 84），高 AH = (2 × 84) ÷ 21 = 8 公尺。",
-    "img": "guangrong_jhs9_math_3rd_nonmc03.png"
+    "explain": "∠AHB = ∠ACD = 90°（AD 為直徑），∠B = ∠D（同弧 AC 所對的圓周角），故 △ABH ~ △ADC（AA 相似）。"
   }
 ]
