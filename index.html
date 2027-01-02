@@ -122,7 +122,6 @@
   <main id="content" class="card"></main>
 
   <script src="app.js" defer></script>
-  <!-- 已移除 question_generator.js，改為僅從 data/ 內 JSON 載入題庫 -->
   <script>
     (function () {
       const RIVALS_RANKS = [
@@ -153,6 +152,8 @@
       const MAX_LEVEL = RIVALS_RANKS.length;
       const BASE_CORRECT_R = 5;
       const BASE_WRONG_R = -8;
+      const MATH_G9_CORRECT_R = 5;
+      const MATH_G9_WRONG_R = -2;
       const ATTACK_BOOST_STEP_PCT = 10;
       const QUIZ_BATCH_COUNT = 5;
       const PROGRESS_STORAGE_PREFIX = 'rivals_progress_v1_';
@@ -179,7 +180,6 @@
       const WAVE_SEEKER_IMG_SRC = '波導探求者.jpg';
       const MIN_PHYSICAL_RCOIN_REDEEM = 500;
 
-      // 幸運轉輪改為每次消耗 50 把鑰匙
       const LUCKY_WHEEL_COST_KEYS = 50;
       const LUCKY_WHEEL_SLICES = [
         { label: '600 R',    r: 600, weight: 1,  again: false },
@@ -248,6 +248,14 @@
           if (foundIdx >= 0) return foundIdx;
         }
         return -1;
+      }
+
+      function isMathGrade9Rule(profileKey, subjectKey) {
+        return (profileKey === 'sis' || profileKey === 'bro' ? profileKey : 'bro') === 'sis' && subjectKey === 'math';
+      }
+
+      function calcMathGrade9R(correctCount, wrongCount) {
+        return round1((Number(correctCount) || 0) * MATH_G9_CORRECT_R + (Number(wrongCount) || 0) * MATH_G9_WRONG_R);
       }
 
       function calcBatchTieredR(totalQ, correctCount) {
@@ -1357,7 +1365,7 @@
 
       function calcMiguVocab20R(totalQ, correctCount) {
         if (totalQ === 20) {
-          if (correctCount === 20) return 200; // 5 * 20 = 100 + bonus 100
+          if (correctCount === 20) return 200;
           if (correctCount >= 16) return 100;
         }
         return 0;
@@ -2028,6 +2036,7 @@
         const profileKey = getCurrentProfileKey() || 'bro';
         const cfg = getBankConfigForProfile(profileKey);
         const meta = SUBJECT_META.find((m) => m.key === safeSubjectKey) || SUBJECT_META[0];
+        const useMathG9Rule = isMathGrade9Rule(profileKey, safeSubjectKey);
 
         let panel = root.querySelector('#rivalsSubjectQuizPanel');
         if (!panel) {
@@ -2058,6 +2067,9 @@
         const cleared = getClearedQuestionsSet(profileKey, safeSubjectKey);
 
         const activeEff = getEffectiveSubjectPct(profileKey, safeSubjectKey);
+        const ruleDescription = useMathG9Rule
+          ? 'RB 規則（國三數學新制）：每答對 1 題 <b>+5 RB</b>、答錯 1 題 <b>-2 RB</b>、未作答 <b>0 RB</b>（不加也不扣；答對抽除，不再重複）'
+          : 'RB 規則：對5題 <b>+10 RB</b>、對4題 <b>+5 RB</b>、對3題 <b>0 RB</b>、對2題 <b>-5 RB</b>、對1題 <b>-10 RB</b>、對0題 <b>-20 RB</b>（答對抽除，不再重複）';
 
         panel.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px;">
@@ -2075,7 +2087,7 @@
                 </span>
               </div>
               <div style="font-size:13px;opacity:.8;margin-top:4px;">
-                本次抽 ${questions.length} 題（已答對抽除 ${pickedPack.clearedCount} 題・今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜RB 規則：對5題 <b>+10 RB</b>、對4題 <b>+5 RB</b>、對3題 <b>0 RB</b>、對2題 <b>-5 RB</b>、對1題 <b>-10 RB</b>、對0題 <b>-20 RB</b>（答對抽除，不再重複）
+                本次抽 ${questions.length} 題（已答對抽除 ${pickedPack.clearedCount} 題・今日錯題鎖定 ${pickedPack.blockedCount} 題${pickedPack.cycleReset ? '・已自動重置新一輪' : ''}）｜${ruleDescription}
               </div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -2201,6 +2213,7 @@
 
           let correctCount = 0;
           let wrongCount = 0;
+          let unansweredCount = 0;
           const newlyWrongIds = [];
           const newlyWrongEntries = [];
           const clearedNow = getClearedQuestionsSet(profileKey, safeSubjectKey);
@@ -2210,8 +2223,19 @@
             const fb = cards[idx] || null;
             if (isHandwritingQuestion(item)) {
               const card = panel.querySelector(`.hw-q-card[data-qidx="${idx}"]`);
-              const judge = card?.dataset.hwJudge || 'wrong';
+              const judge = card?.dataset.hwJudge || '';
               const ansDisplay = item.ansText || '（依課本／老師解答）';
+              if (!judge) {
+                unansweredCount += 1;
+                if (fb) {
+                  fb.style.display = 'block';
+                  fb.style.color = '#5b5378';
+                  fb.textContent = useMathG9Rule
+                    ? `⏺️ 未作答（不加也不扣）｜正解：${ansDisplay}｜${item.explain || ''}`
+                    : `⏺️ 未作答｜正解：${ansDisplay}｜${item.explain || ''}`;
+                }
+                return;
+              }
               if (fb) {
                 fb.style.display = 'block';
                 if (judge === 'right') {
@@ -2246,16 +2270,34 @@
             const qText = item.q || item.question || '';
             const explainText = item.explain || item.exp || item.explanation || '';
 
+            if (!checked) {
+              unansweredCount += 1;
+              if (fb) {
+                fb.style.display = 'block';
+                fb.style.color = '#5b5378';
+                const expectedIdx = resolveChoiceAnswerIndex(item, optsList);
+                const expectedLabel = isTF
+                  ? resolveTrueFalseAnswer(item)
+                  : (expectedIdx >= 0 && optsList[expectedIdx] !== undefined
+                    ? `${['A', 'B', 'C', 'D'][expectedIdx] || (expectedIdx + 1)}. ${optsList[expectedIdx]}`
+                    : (item.answer || ''));
+                fb.textContent = useMathG9Rule
+                  ? `⏺️ 未作答（不加也不扣）｜正解為 ${expectedLabel}。解析：${explainText}`
+                  : `⏺️ 未作答｜正解為 ${expectedLabel}。解析：${explainText}`;
+              }
+              return;
+            }
+
             let isCorrect = false;
             let correctLabel = '';
 
             if (isTF) {
-              const pickedTF = checked ? checked.value : '';
+              const pickedTF = checked.value;
               const expectedTF = resolveTrueFalseAnswer(item);
               correctLabel = expectedTF;
               isCorrect = pickedTF === expectedTF;
             } else {
-              const picked = checked ? Number(checked.value) : -1;
+              const picked = Number(checked.value);
               const expectedIdx = resolveChoiceAnswerIndex(item, optsList);
               correctLabel = expectedIdx >= 0 && optsList[expectedIdx] !== undefined
                 ? `${['A', 'B', 'C', 'D'][expectedIdx] || (expectedIdx + 1)}. ${optsList[expectedIdx]}`
@@ -2298,13 +2340,17 @@
           }
 
           panel.dataset.submitted = '1';
-          const deltaR = calcBatchTieredR(questions.length, correctCount);
+          const deltaR = useMathG9Rule
+            ? calcMathGrade9R(correctCount, wrongCount)
+            : calcBatchTieredR(questions.length, correctCount);
+          const signDeltaR = deltaR >= 0 ? `+${deltaR}` : `${deltaR}`;
           appendStudyLog(profileKey, {
             subjectKey: safeSubjectKey,
             subjectLabel: meta.label,
             totalQ: questions.length,
             correct: correctCount,
             wrong: wrongCount,
+            unanswered: unansweredCount,
             deltaR
           });
 
@@ -2313,13 +2359,15 @@
           const result = adjustProgress(
             correctCount,
             deltaR,
-            `${meta.label}（對 ${correctCount} / ${questions.length}，+${deltaR} RB）`
+            `${meta.label}（對 ${correctCount} / 錯 ${wrongCount} / 未作答 ${unansweredCount}，${signDeltaR} RB）`
           );
 
           const summary = panel.querySelector('#subjectScoreSummary');
           const signR = result.deltaR >= 0 ? `+${result.deltaR}` : `${result.deltaR}`;
           if (summary) {
-            summary.textContent = `對 ${correctCount} / ${questions.length}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜答對 ${correctCount} 題已抽除`;
+            summary.textContent = useMathG9Rule
+              ? `對 ${correctCount} / 錯 ${wrongCount} / 未作答 ${unansweredCount}（共 ${questions.length} 題）｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜答對 ${correctCount} 題已抽除`
+              : `對 ${correctCount} / ${questions.length}｜結算：鑰匙+${result.deltaKeys} / R幣${signR}｜答對 ${correctCount} 題已抽除`;
           }
         });
       }
@@ -2544,6 +2592,9 @@
         if (!root) return;
         const buffs = getSubjectBuffs(profileKey);
         const studentName = profileKey === 'bro' ? '阿珠' : '米菇';
+        const ruleSummary = profileKey === 'sis'
+          ? '國三數學新制：對+5、錯-2、未作答0｜其餘5題階梯：對5題+10、對4題+5、對3題0、對2題-5、對1題-10、對0題-20 RB'
+          : '5題隨機出題 RB 階梯：對5題 +10、對4題 +5、對3題 0、對2題 -5、對1題 -10、對0題 -20 RB';
         let banner = root.querySelector('#rivalsBuffBanner');
         if (!banner) {
           banner = document.createElement('section');
@@ -2555,7 +2606,7 @@
 
         banner.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-            <b style="font-size:14px;">⚡ ${studentName} 課目 BUFF 狀態｜5題隨機出題 RB 階梯：對5題 +10、對4題 +5、對3題 0、對2題 -5、對1題 -10、對0題 -20 RB</b>
+            <b style="font-size:14px;">⚡ ${studentName} 課目 BUFF 狀態｜${ruleSummary}</b>
             <span style="font-size:12px;color:#5b5378;">可至「家長 → 設定」調整</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -2626,7 +2677,7 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
             <div>
               <h3 style="margin:0;">⚡ 家長設定：學習報告、英文抽考單字、R幣修改與紀錄</h3>
-              <div style="font-size:13px;opacity:.8;">5 題隨機出題 RB 階梯：對5題 +10、對4題 +5、對3題 0、對2題 -5、對1題 -10、對0題 -20 RB（答對題目自動抽除不再重複）。</div>
+              <div style="font-size:13px;opacity:.8;">國三數學：對+5、錯-2、未作答0；其餘 5 題階梯：對5題+10、對4題+5、對3題0、對2題-5、對1題-10、對0題-20 RB（答對題目自動抽除不再重複）。</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <select id="parentBuffStudentSelect" style="padding:6px 10px;border-radius:8px;border:1px solid #cbbef0;font-weight:700;">
@@ -2685,7 +2736,8 @@
                 <div style="margin-top:6px;display:grid;gap:4px;font-size:12px;color:#5b5378;">
                   ${studyLogs.slice(0, 20).map((log) => {
                     const signR = (log.deltaR || 0) >= 0 ? `+${round1(log.deltaR)}` : `${round1(log.deltaR)}`;
-                    return `<div>• ${log.time}｜<b>${log.subjectLabel}</b>｜${log.totalQ} 題（對 ${log.correct} / 錯 ${log.wrong}）｜R幣 ${signR}</div>`;
+                    const unansPart = typeof log.unanswered === 'number' ? `／未作答 ${log.unanswered}` : '';
+                    return `<div>• ${log.time}｜<b>${log.subjectLabel}</b>｜${log.totalQ} 題（對 ${log.correct}／錯 ${log.wrong}${unansPart}）｜R幣 ${signR}</div>`;
                   }).join('')}
                 </div>
               </details>
